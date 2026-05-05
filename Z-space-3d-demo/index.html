@@ -1,0 +1,187 @@
+
+<h2 class="sr-only">Interactive 3D Z-space scene with six depth layers, a rotating wireframe cube at center, and mouse-driven parallax revealing depth from −580px to +400px.</h2>
+<style>
+@keyframes floatA{0%,100%{translate:0 0}50%{translate:0 -9px}}
+@keyframes floatB{0%,100%{translate:0 0}50%{translate:0 7px}}
+@keyframes blink{0%,100%{opacity:.4}50%{opacity:1}}
+@keyframes scan{from{transform:translateY(-100%)}to{transform:translateY(600px)}}
+@keyframes fadein{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+.face{position:absolute;width:84px;height:84px;border:1px solid rgba(70,205,255,.42);background:rgba(40,140,200,.03)}
+.chip{border-radius:4px;padding:6px 10px;white-space:nowrap;animation-duration:inherit}
+.badge{border-radius:99px;padding:3px 10px;font-family:var(--font-mono);font-size:10px;white-space:nowrap}
+</style>
+
+<div style="padding:.5rem 0;animation:fadein .5s ease-out both">
+<div id="sw" style="position:relative;height:540px;overflow:hidden;background:#050810;border-radius:12px;cursor:crosshair;user-select:none">
+
+  <!-- scanline -->
+  <div style="position:absolute;inset:0;pointer-events:none;z-index:30;overflow:hidden;opacity:.04">
+    <div style="position:absolute;width:100%;height:2px;background:#46cdff;animation:scan 5s linear infinite"></div>
+  </div>
+
+  <!-- depth legend -->
+  <div style="position:absolute;top:14px;left:16px;z-index:20;pointer-events:none">
+    <div style="font-family:var(--font-mono);font-size:8px;color:rgba(70,205,255,.35);letter-spacing:.1em;line-height:2">
+      Z +400 ▪ FRONT<br>
+      Z +250 ▪ CARD<br>
+      Z &nbsp;±0 &nbsp;▪ CORE<br>
+      Z −150 ▪ PANEL<br>
+      Z −350 ▪ SHARD<br>
+      Z −580 ▪ GRID
+    </div>
+  </div>
+
+  <!-- hint -->
+  <div style="position:absolute;bottom:13px;right:15px;z-index:20;pointer-events:none;font-family:var(--font-mono);font-size:9px;color:rgba(255,255,255,.18)">move mouse → explore depth</div>
+
+  <!-- perspective root -->
+  <div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;perspective:980px;perspective-origin:50% 46%">
+
+    <div id="world" style="position:relative;width:560px;height:400px;transform-style:preserve-3d;will-change:transform">
+
+      <!-- ═══ Z −580: dot grid ═══ -->
+      <div style="position:absolute;left:-200px;top:-200px;width:960px;height:800px;transform:translateZ(-580px);opacity:.22;pointer-events:none">
+        <svg width="960" height="800" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <pattern id="gp" x="0" y="0" width="36" height="36" patternUnits="userSpaceOnUse">
+              <circle cx="0" cy="0" r="1.2" fill="#46cdff"/>
+              <circle cx="36" cy="0" r="1.2" fill="#46cdff"/>
+              <circle cx="0" cy="36" r="1.2" fill="#46cdff"/>
+              <circle cx="36" cy="36" r="1.2" fill="#46cdff"/>
+            </pattern>
+          </defs>
+          <rect width="960" height="800" fill="url(#gp)"/>
+        </svg>
+      </div>
+
+      <!-- ═══ Z −350: floating data shards ═══ -->
+      <div style="position:absolute;left:28px;top:64px;transform:translateZ(-350px) rotateY(-10deg);animation:floatA 5.5s ease-in-out infinite">
+        <div class="chip" style="border:1px solid rgba(70,205,255,.28);background:rgba(5,18,38,.72)">
+          <div style="font-family:var(--font-mono);font-size:8px;color:rgba(70,205,255,.45);letter-spacing:.1em">EVENT STREAM</div>
+          <div style="font-family:var(--font-mono);font-size:11px;color:rgba(70,205,255,.82);margin-top:2px">e→047 usr:alice</div>
+        </div>
+      </div>
+
+      <div style="position:absolute;right:36px;top:72px;transform:translateZ(-350px) rotateY(9deg);animation:floatB 6.2s ease-in-out infinite">
+        <div class="chip" style="border:1px solid rgba(245,166,35,.24);background:rgba(22,12,3,.72)">
+          <div style="font-family:var(--font-mono);font-size:8px;color:rgba(245,166,35,.45);letter-spacing:.1em">LATENCY</div>
+          <div style="font-family:var(--font-mono);font-size:11px;color:rgba(245,166,35,.82);margin-top:2px">Δ 12.4 ms</div>
+        </div>
+      </div>
+
+      <div style="position:absolute;left:70px;bottom:78px;transform:translateZ(-350px) rotateY(-7deg);animation:floatA 7s ease-in-out infinite .6s">
+        <div class="chip" style="border:1px solid rgba(120,88,210,.26);background:rgba(10,5,24,.72)">
+          <div style="font-family:var(--font-mono);font-size:8px;color:rgba(120,88,210,.45);letter-spacing:.1em">NODES ACTIVE</div>
+          <div style="font-family:var(--font-mono);font-size:11px;color:rgba(120,88,210,.82);margin-top:2px">3 / 3 online</div>
+        </div>
+      </div>
+
+      <div style="position:absolute;right:60px;bottom:90px;transform:translateZ(-350px) rotateY(8deg);animation:floatB 5s ease-in-out infinite .3s">
+        <div class="chip" style="border:1px solid rgba(50,210,130,.22);background:rgba(3,18,12,.72)">
+          <div style="font-family:var(--font-mono);font-size:8px;color:rgba(50,210,130,.45);letter-spacing:.1em">RECONSTRUCT</div>
+          <div style="font-family:var(--font-mono);font-size:11px;color:rgba(50,210,130,.82);margin-top:2px">bob → done</div>
+        </div>
+      </div>
+
+      <!-- ═══ Z −150: mid panels ═══ -->
+      <div style="position:absolute;left:0;top:50%;margin-top:-72px;transform:translateZ(-150px) rotateY(-6deg);width:152px">
+        <div style="border:0.5px solid rgba(70,205,255,.18);background:rgba(8,18,38,.55);border-radius:7px;padding:13px 14px">
+          <div style="font-family:var(--font-mono);font-size:8px;color:rgba(70,205,255,.38);letter-spacing:.08em;margin-bottom:9px">IDENTITY GRAPH</div>
+          <div style="display:flex;flex-direction:column;gap:5px">
+            <div style="height:2.5px;background:rgba(70,205,255,.5);border-radius:2px;width:70%"></div>
+            <div style="height:2.5px;background:rgba(70,205,255,.28);border-radius:2px;width:44%"></div>
+            <div style="height:2.5px;background:rgba(70,205,255,.18);border-radius:2px;width:86%"></div>
+            <div style="height:2.5px;background:rgba(70,205,255,.38);border-radius:2px;width:56%"></div>
+            <div style="height:2.5px;background:rgba(70,205,255,.22);border-radius:2px;width:33%"></div>
+          </div>
+        </div>
+      </div>
+
+      <div style="position:absolute;right:0;top:50%;margin-top:-72px;transform:translateZ(-150px) rotateY(6deg);width:152px">
+        <div style="border:0.5px solid rgba(245,166,35,.18);background:rgba(22,14,5,.55);border-radius:7px;padding:13px 14px">
+          <div style="font-family:var(--font-mono);font-size:8px;color:rgba(245,166,35,.38);letter-spacing:.08em;margin-bottom:9px">STATE VECTOR</div>
+          <div style="display:flex;flex-direction:column;gap:5px">
+            <div style="height:2.5px;background:rgba(245,166,35,.5);border-radius:2px;width:88%"></div>
+            <div style="height:2.5px;background:rgba(245,166,35,.2);border-radius:2px;width:32%"></div>
+            <div style="height:2.5px;background:rgba(245,166,35,.38);border-radius:2px;width:64%"></div>
+            <div style="height:2.5px;background:rgba(245,166,35,.28);border-radius:2px;width:50%"></div>
+            <div style="height:2.5px;background:rgba(245,166,35,.18);border-radius:2px;width:76%"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- connector lines at Z=0 -->
+      <div style="position:absolute;inset:0;transform:translateZ(0);pointer-events:none;opacity:.12">
+        <svg width="560" height="400" style="position:absolute;inset:0;overflow:visible">
+          <line x1="152" y1="200" x2="238" y2="200" stroke="#46cdff" stroke-width=".5" stroke-dasharray="5 4"/>
+          <line x1="408" y1="200" x2="322" y2="200" stroke="#f5a623" stroke-width=".5" stroke-dasharray="5 4"/>
+        </svg>
+      </div>
+
+      <!-- ═══ Z 0: rotating wireframe cube ═══ -->
+      <div style="position:absolute;left:50%;top:50%;margin-left:-42px;margin-top:-42px;transform-style:preserve-3d">
+        <div id="cube" style="width:84px;height:84px;transform-style:preserve-3d">
+          <div class="face" style="transform:translateZ(42px)"></div>
+          <div class="face" style="transform:rotateY(180deg) translateZ(42px)"></div>
+          <div class="face" style="transform:rotateY(90deg) translateZ(42px)"></div>
+          <div class="face" style="transform:rotateY(-90deg) translateZ(42px)"></div>
+          <div class="face" style="transform:rotateX(90deg) translateZ(42px)"></div>
+          <div class="face" style="transform:rotateX(-90deg) translateZ(42px)"></div>
+        </div>
+        <!-- core pulse -->
+        <div style="position:absolute;left:50%;top:50%;width:8px;height:8px;margin:-4px;border-radius:50%;background:#46cdff;animation:blink 1.8s ease-in-out infinite"></div>
+      </div>
+
+      <!-- ═══ Z +250: main card ═══ -->
+      <div style="position:absolute;left:50%;top:50%;transform:translateZ(250px) translate(-50%,-50%);width:228px">
+        <div style="border:0.5px solid rgba(255,255,255,.11);background:rgba(6,10,26,.9);border-radius:9px;padding:18px 20px;backdrop-filter:blur(0)">
+          <div style="font-family:var(--font-mono);font-size:8px;color:rgba(70,205,255,.48);letter-spacing:.12em;margin-bottom:10px">Z-SPACE / 3D HTML</div>
+          <div style="font-size:14px;font-weight:500;color:rgba(255,255,255,.88);margin-bottom:8px;line-height:1.4">Six layers of depth,<br>one perspective origin.</div>
+          <div style="font-family:var(--font-mono);font-size:10px;color:rgba(255,255,255,.28);line-height:1.8">
+            z-range: −580 → +400 px<br>
+            parallax: mouse-driven<br>
+            core: CSS 3D cube
+          </div>
+        </div>
+      </div>
+
+      <!-- ═══ Z +400: foreground badges ═══ -->
+      <div style="position:absolute;left:86px;top:84px;transform:translateZ(400px);animation:floatB 4.2s ease-in-out infinite">
+        <div class="badge" style="background:rgba(70,205,255,.14);border:0.5px solid rgba(70,205,255,.4);color:rgba(70,205,255,.92)">● live</div>
+      </div>
+
+      <div style="position:absolute;right:94px;top:106px;transform:translateZ(400px);animation:floatA 5.4s ease-in-out infinite .9s">
+        <div class="badge" style="background:rgba(245,166,35,.12);border:0.5px solid rgba(245,166,35,.38);color:rgba(245,166,35,.92)">⌘ 3d</div>
+      </div>
+
+      <div style="position:absolute;left:50%;margin-left:-28px;bottom:66px;transform:translateZ(400px);animation:floatA 6.1s ease-in-out infinite 1.4s">
+        <div class="badge" style="background:rgba(120,88,210,.12);border:0.5px solid rgba(120,88,210,.38);color:rgba(120,88,210,.92)">∞ depth</div>
+      </div>
+
+    </div>
+  </div>
+</div>
+</div>
+
+<script>
+const sw=document.getElementById('sw');
+const world=document.getElementById('world');
+const cube=document.getElementById('cube');
+let tx=0,ty=0,cx=0,cy=0,ang=0;
+
+sw.addEventListener('mousemove',e=>{
+  const r=sw.getBoundingClientRect();
+  tx=(e.clientX-r.left-r.width/2)/(r.width/2)*15;
+  ty=(e.clientY-r.top-r.height/2)/(r.height/2)*11;
+});
+sw.addEventListener('mouseleave',()=>{tx=0;ty=0;});
+
+(function tick(){
+  cx+=(tx-cx)*.07;
+  cy+=(ty-cy)*.07;
+  world.style.transform=`rotateX(${-cy}deg) rotateY(${cx}deg)`;
+  ang+=.38;
+  cube.style.transform=`rotateY(${ang}deg) rotateX(${ang*.37}deg)`;
+  requestAnimationFrame(tick);
+})();
+</script>

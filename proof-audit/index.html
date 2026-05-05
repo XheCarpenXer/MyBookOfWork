@@ -1,0 +1,1397 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PROOF AUDIT — Verifiable AI Code Review</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #000000;
+    --bg1: #0c0c0c;
+    --bg2: #141414;
+    --bg3: #1c1c1c;
+    --border: #2a2a2a;
+    --border-bright: #404040;
+    --text: #ffffff;
+    --text2: #c8c8c8;
+    --green: #00ff88;
+    --green-dim: #00cc6a;
+    --amber: #ffcc00;
+    --red: #ff3c3c;
+    --blue: #4da6ff;
+    --purple: #c084fc;
+    --mono: 'IBM Plex Mono', monospace;
+    --sans: 'IBM Plex Sans', sans-serif;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    min-height: 100vh;
+    line-height: 1.5;
+  }
+
+  /* ─── HEADER ─── */
+  header {
+    border-bottom: 1px solid var(--border);
+    padding: 16px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: sticky;
+    top: 0;
+    background: var(--bg);
+    z-index: 100;
+  }
+
+  .logo {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .logo-icon {
+    width: 32px;
+    height: 32px;
+    background: var(--green);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: var(--mono);
+    font-weight: 700;
+    font-size: 14px;
+    color: #000;
+    letter-spacing: -1px;
+  }
+
+  .logo-text {
+    font-family: var(--mono);
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--text);
+  }
+
+  .logo-sub {
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--green);
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+  }
+
+  .header-status {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+  }
+
+  .status-pill {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--text2);
+  }
+
+  .status-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--border-bright);
+  }
+
+  .status-dot.green { background: var(--green); box-shadow: 0 0 6px var(--green); }
+  .status-dot.amber { background: var(--amber); box-shadow: 0 0 6px var(--amber); }
+  .status-dot.red { background: var(--red); }
+
+  /* ─── LAYOUT ─── */
+  .layout {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    grid-template-rows: auto 1fr;
+    height: calc(100vh - 57px);
+  }
+
+  /* ─── CONFIG BAR ─── */
+  .config-bar {
+    grid-column: 1 / -1;
+    border-bottom: 1px solid var(--border);
+    padding: 12px 24px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    background: var(--bg1);
+  }
+
+  .config-label {
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--text2);
+    white-space: nowrap;
+  }
+
+  .config-input {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    color: var(--text);
+    font-family: var(--mono);
+    font-size: 12px;
+    padding: 6px 10px;
+    outline: none;
+    transition: border-color 0.15s;
+  }
+
+  .config-input:focus { border-color: var(--green); }
+
+  .config-input.wide { width: 220px; }
+  .config-input.narrow { width: 140px; }
+
+  select.config-input {
+    cursor: pointer;
+    appearance: none;
+    padding-right: 28px;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%23808080'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 8px center;
+  }
+
+  .config-sep {
+    width: 1px;
+    height: 24px;
+    background: var(--border);
+  }
+
+  .btn {
+    font-family: var(--mono);
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    padding: 8px 20px;
+    border: none;
+    cursor: pointer;
+    transition: all 0.15s;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .btn-primary {
+    background: var(--green);
+    color: #000;
+  }
+
+  .btn-primary:hover { background: #00e87a; }
+  .btn-primary:active { transform: scale(0.98); }
+  .btn-primary:disabled { background: var(--bg3); color: var(--border-bright); cursor: not-allowed; transform: none; }
+
+  .btn-ghost {
+    background: transparent;
+    color: var(--text2);
+    border: 1px solid var(--border);
+  }
+
+  .btn-ghost:hover { border-color: var(--border-bright); color: var(--text); }
+  .btn-ghost:disabled { opacity: 0.4; cursor: not-allowed; }
+
+  /* ─── LEFT PANEL: EDITOR ─── */
+  .panel-left {
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  .panel-header {
+    padding: 10px 16px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: var(--bg1);
+  }
+
+  .panel-title {
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--text2);
+  }
+
+  .panel-badge {
+    font-family: var(--mono);
+    font-size: 10px;
+    padding: 2px 7px;
+    border: 1px solid var(--border);
+    color: var(--text2);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+
+  .code-editor {
+    flex: 1;
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--mono);
+    font-size: 13px;
+    line-height: 1.7;
+    padding: 20px;
+    border: none;
+    outline: none;
+    resize: none;
+    width: 100%;
+    tab-size: 2;
+  }
+
+  .code-editor::placeholder { color: #444; }
+
+  .editor-footer {
+    border-top: 1px solid var(--border);
+    padding: 8px 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: var(--bg1);
+  }
+
+  .editor-stats {
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--text2);
+    letter-spacing: 0.1em;
+  }
+
+  /* ─── RIGHT PANEL: PROOF CHAIN ─── */
+  .panel-right {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  .proof-scroll {
+    flex: 1;
+    overflow-y: auto;
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .proof-scroll::-webkit-scrollbar { width: 4px; }
+  .proof-scroll::-webkit-scrollbar-track { background: var(--bg); }
+  .proof-scroll::-webkit-scrollbar-thumb { background: var(--border-bright); }
+
+  /* ─── EMPTY STATE ─── */
+  .empty-state {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    height: 100%;
+    gap: 16px;
+    color: var(--border-bright);
+  }
+
+  .empty-grid {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 4px;
+    width: 120px;
+    height: 120px;
+  }
+
+  .empty-cell {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    animation: pulse-cell 3s ease-in-out infinite;
+  }
+
+  .empty-cell:nth-child(odd) { animation-delay: 0.5s; }
+  .empty-cell:nth-child(3n) { animation-delay: 1s; }
+
+  @keyframes pulse-cell {
+    0%, 100% { background: var(--bg2); border-color: var(--border); }
+    50% { background: var(--bg3); border-color: var(--border-bright); }
+  }
+
+  .empty-text {
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    text-align: center;
+  }
+
+  /* ─── PROOF NODES ─── */
+  .proof-node {
+    border: 1px solid var(--border);
+    background: var(--bg1);
+    animation: node-appear 0.3s ease;
+  }
+
+  @keyframes node-appear {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .node-header {
+    padding: 10px 14px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: var(--bg2);
+  }
+
+  .node-seq {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--text2);
+    letter-spacing: 0.1em;
+  }
+
+  .node-type {
+    font-family: var(--mono);
+    font-size: 10px;
+    padding: 2px 8px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    font-weight: 600;
+  }
+
+  .type-init { background: var(--bg3); color: var(--text2); border: 1px solid var(--border-bright); }
+  .type-review { background: transparent; color: var(--green); border: 1px solid var(--green); }
+  .type-loading { background: transparent; color: var(--amber); border: 1px solid var(--amber); }
+
+  .node-body { padding: 14px; display: flex; flex-direction: column; gap: 10px; }
+
+  .hash-row {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+  }
+
+  .hash-label {
+    font-family: var(--mono);
+    font-size: 9px;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--text2);
+  }
+
+  .hash-value {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--text);
+    word-break: break-all;
+    background: var(--bg);
+    padding: 5px 8px;
+    border: 1px solid var(--border);
+  }
+
+  .hash-value.green { color: var(--green); border-color: #1a3d2b; background: #050f09; }
+  .hash-value.blue { color: var(--blue); border-color: #1a2a3d; background: #05080f; }
+  .hash-value.amber { color: var(--amber); border-color: #3d330a; background: #0f0c05; }
+
+  /* ─── REVIEW RESULT ─── */
+  .review-result {
+    border-top: 1px solid var(--border);
+    margin-top: 4px;
+    padding-top: 12px;
+  }
+
+  .result-summary {
+    font-family: var(--sans);
+    font-size: 13px;
+    color: var(--text);
+    line-height: 1.6;
+    margin-bottom: 10px;
+  }
+
+  .issues-list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .issue-item {
+    padding: 8px 10px;
+    border-left: 3px solid;
+    background: var(--bg);
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+  }
+
+  .issue-item.high { border-color: var(--red); }
+  .issue-item.medium { border-color: var(--amber); }
+  .issue-item.low { border-color: var(--blue); }
+
+  .issue-meta {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .issue-severity {
+    font-family: var(--mono);
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    padding: 1px 6px;
+  }
+
+  .sev-high { background: var(--red); color: #000; }
+  .sev-medium { background: var(--amber); color: #000; }
+  .sev-low { background: var(--blue); color: #000; }
+
+  .issue-type {
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--text2);
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+  }
+
+  .issue-line {
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--text2);
+  }
+
+  .issue-message {
+    font-family: var(--sans);
+    font-size: 12px;
+    color: var(--text);
+    line-height: 1.5;
+  }
+
+  .no-issues {
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--green);
+    padding: 8px 10px;
+    border: 1px solid #1a3d2b;
+    background: #050f09;
+  }
+
+  /* ─── LOADING NODE ─── */
+  .loading-node {
+    border: 1px solid var(--amber);
+    background: var(--bg1);
+    padding: 16px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    animation: node-appear 0.3s ease;
+  }
+
+  .spinner {
+    width: 16px;
+    height: 16px;
+    border: 2px solid var(--bg3);
+    border-top-color: var(--amber);
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+    flex-shrink: 0;
+  }
+
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .loading-text {
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--amber);
+    letter-spacing: 0.1em;
+  }
+
+  /* ─── CHAIN CONNECTOR ─── */
+  .chain-connector {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 0 14px;
+  }
+
+  .chain-line {
+    width: 1px;
+    height: 16px;
+    background: var(--border-bright);
+    margin: 0 auto;
+  }
+
+  .chain-arrow {
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--border-bright);
+    text-align: center;
+    display: block;
+  }
+
+  /* ─── PROOF CERTIFICATE ─── */
+  .proof-cert {
+    border: 1px solid var(--green);
+    background: #030a05;
+    animation: node-appear 0.4s ease;
+  }
+
+  .cert-header {
+    padding: 12px 16px;
+    background: var(--green);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .cert-title {
+    font-family: var(--mono);
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: #000;
+  }
+
+  .cert-badge {
+    font-family: var(--mono);
+    font-size: 10px;
+    font-weight: 600;
+    color: #000;
+    background: rgba(0,0,0,0.15);
+    padding: 2px 8px;
+    letter-spacing: 0.1em;
+  }
+
+  .cert-body { padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+
+  .cert-stat-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+
+  .cert-stat {
+    background: var(--bg1);
+    border: 1px solid var(--border);
+    padding: 10px;
+  }
+
+  .cert-stat-label {
+    font-family: var(--mono);
+    font-size: 9px;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--text2);
+    margin-bottom: 4px;
+  }
+
+  .cert-stat-value {
+    font-family: var(--mono);
+    font-size: 20px;
+    font-weight: 700;
+    color: var(--text);
+  }
+
+  .cert-stat-value.green { color: var(--green); }
+  .cert-stat-value.red { color: var(--red); }
+  .cert-stat-value.amber { color: var(--amber); }
+
+  .cert-actions {
+    display: flex;
+    gap: 8px;
+    margin-top: 4px;
+  }
+
+  /* ─── ERROR ─── */
+  .error-box {
+    border: 1px solid var(--red);
+    background: #0f0505;
+    padding: 14px;
+    display: flex;
+    gap: 12px;
+    align-items: flex-start;
+    animation: node-appear 0.3s ease;
+  }
+
+  .error-icon {
+    font-family: var(--mono);
+    font-size: 14px;
+    color: var(--red);
+    flex-shrink: 0;
+    margin-top: 1px;
+  }
+
+  .error-content {}
+
+  .error-title {
+    font-family: var(--mono);
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--red);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    margin-bottom: 4px;
+  }
+
+  .error-msg {
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--text);
+    line-height: 1.6;
+  }
+
+  /* ─── TOOLTIP ─── */
+  .copy-btn {
+    background: none;
+    border: 1px solid var(--border);
+    color: var(--text2);
+    font-family: var(--mono);
+    font-size: 9px;
+    padding: 2px 6px;
+    cursor: pointer;
+    letter-spacing: 0.1em;
+    transition: all 0.15s;
+  }
+  .copy-btn:hover { border-color: var(--green); color: var(--green); }
+
+  /* ─── SCROLLBAR ─── */
+  * { scrollbar-width: thin; scrollbar-color: var(--border-bright) var(--bg); }
+
+  /* ─── BLINKING CURSOR ─── */
+  @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0; } }
+  .cursor { display: inline-block; width: 8px; height: 14px; background: var(--green); animation: blink 1s step-end infinite; vertical-align: text-bottom; }
+
+  /* ─── ISSUE COUNT BADGE ─── */
+  .issue-counts {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+
+  .count-badge {
+    font-family: var(--mono);
+    font-size: 10px;
+    padding: 2px 7px;
+    font-weight: 600;
+  }
+
+  .count-badge.high { background: var(--red); color: #000; }
+  .count-badge.medium { background: var(--amber); color: #000; }
+  .count-badge.low { background: var(--blue); color: #000; }
+  .count-badge.ok { background: var(--green); color: #000; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">
+    <div class="logo-icon">PC</div>
+    <div>
+      <div class="logo-text">Proof Audit</div>
+      <div class="logo-sub">Verifiable AI Code Review</div>
+    </div>
+  </div>
+  <div class="header-status">
+    <div class="status-pill">
+      <div class="status-dot" id="ollamaDot"></div>
+      <span id="ollamaStatus">Ollama — checking...</span>
+    </div>
+    <div class="status-pill">
+      <div class="status-dot green"></div>
+      <span>Engine v1 — ready</span>
+    </div>
+  </div>
+</header>
+
+<div class="layout">
+
+  <!-- CONFIG BAR -->
+  <div class="config-bar">
+    <span class="config-label">Ollama Host</span>
+    <input type="text" class="config-input wide" id="ollamaHost" value="http://localhost:11434" placeholder="http://localhost:11434">
+    <div class="config-sep"></div>
+    <span class="config-label">Model</span>
+    <input type="text" class="config-input narrow" id="ollamaModel" value="mistral" placeholder="mistral">
+    <div class="config-sep"></div>
+    <span class="config-label">Language</span>
+    <select class="config-input" id="langSelect">
+      <option value="javascript">JavaScript</option>
+      <option value="typescript">TypeScript</option>
+      <option value="python">Python</option>
+      <option value="rust">Rust</option>
+      <option value="go">Go</option>
+      <option value="solidity">Solidity</option>
+      <option value="sql">SQL</option>
+      <option value="bash">Bash</option>
+    </select>
+    <div class="config-sep"></div>
+    <button class="btn btn-primary" id="runBtn" onclick="runAudit()">
+      <span>▶</span> Run Audit
+    </button>
+    <button class="btn btn-ghost" id="clearBtn" onclick="clearAll()">Clear</button>
+  </div>
+
+  <!-- LEFT: EDITOR -->
+  <div class="panel-left">
+    <div class="panel-header">
+      <span class="panel-title">Source Code</span>
+      <div style="display:flex;gap:8px;align-items:center;">
+        <span class="panel-badge" id="charCount">0 chars</span>
+        <span class="panel-badge" id="lineCount">0 lines</span>
+      </div>
+    </div>
+    <textarea class="code-editor" id="codeInput" spellcheck="false" placeholder="// Paste or type your code here...
+// Press ▶ Run Audit to get a cryptographically-sealed AI review.
+
+function authenticate(user, password) {
+  const query = 'SELECT * FROM users WHERE name = ' + user;
+  return db.execute(query);
+}
+
+function transferFunds(from, to, amount) {
+  balance[from] -= amount;
+  balance[to] += amount;
+}"></textarea>
+    <div class="editor-footer">
+      <span class="editor-stats" id="inputCidDisplay">INPUT CID — none</span>
+      <span class="editor-stats">SHA-256 / Canonical JSON</span>
+    </div>
+  </div>
+
+  <!-- RIGHT: PROOF CHAIN -->
+  <div class="panel-right">
+    <div class="panel-header">
+      <span class="panel-title">Proof Chain</span>
+      <span class="panel-badge" id="dagSizeLabel">DAG — 0 nodes</span>
+    </div>
+    <div class="proof-scroll" id="proofPanel">
+      <div class="empty-state" id="emptyState">
+        <div class="empty-grid">
+          <div class="empty-cell"></div><div class="empty-cell"></div><div class="empty-cell"></div><div class="empty-cell"></div><div class="empty-cell"></div>
+          <div class="empty-cell"></div><div class="empty-cell"></div><div class="empty-cell"></div><div class="empty-cell"></div><div class="empty-cell"></div>
+          <div class="empty-cell"></div><div class="empty-cell"></div><div class="empty-cell"></div><div class="empty-cell"></div><div class="empty-cell"></div>
+          <div class="empty-cell"></div><div class="empty-cell"></div><div class="empty-cell"></div><div class="empty-cell"></div><div class="empty-cell"></div>
+          <div class="empty-cell"></div><div class="empty-cell"></div><div class="empty-cell"></div><div class="empty-cell"></div><div class="empty-cell"></div>
+        </div>
+        <div class="empty-text">Awaiting code input<br>and audit execution</div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+// ═══════════════════════════════════════════════════════
+// PROOF-COMPUTE ENGINE (browser port)
+// ═══════════════════════════════════════════════════════
+
+// Canonical JSON
+function canonical(value, path = []) {
+  if (value === null) return 'null';
+  const t = typeof value;
+  if (t === 'boolean') return value ? 'true' : 'false';
+  if (t === 'number') {
+    if (!Number.isFinite(value)) throw new Error(`Non-finite: ${value}`);
+    if (!Number.isSafeInteger(value)) throw new Error(`Non-safe integer: ${value}`);
+    return String(value);
+  }
+  if (t === 'string') return JSON.stringify(value);
+  if (t === 'object') {
+    if (Array.isArray(value)) {
+      return '[' + value.map((v, i) => canonical(v, [...path, i])).join(',') + ']';
+    }
+    const keys = Object.keys(value).sort();
+    const pairs = keys.map(k => {
+      if (value[k] === undefined) throw new Error(`Undefined at key "${k}"`);
+      return JSON.stringify(k) + ':' + canonical(value[k], [...path, k]);
+    });
+    return '{' + pairs.join(',') + '}';
+  }
+  throw new Error(`Cannot serialize type: ${t}`);
+}
+
+// SHA-256 via Web Crypto → hex
+async function sha256hex(str) {
+  const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(str));
+  return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2,'0')).join('');
+}
+
+async function cidOf(value) {
+  const hash = await sha256hex(canonical(value));
+  return 'cid:sha256:' + hash;
+}
+
+async function hashOf(value) {
+  return await sha256hex(canonical(value));
+}
+
+// Merkle root (sync-over-async — we pre-compute hashes)
+async function merkleRoot(hashes) {
+  if (hashes.length === 0) throw new Error('Empty hashes');
+  if (hashes.length === 1) return hashes[0];
+  let level = [...hashes];
+  while (level.length > 1) {
+    const next = [];
+    for (let i = 0; i < level.length; i += 2) {
+      const left = level[i];
+      const right = level[i+1] ?? left;
+      const combined = left + right;
+      const buf = new Uint8Array(combined.length / 2);
+      for (let j = 0; j < buf.length; j++) buf[j] = parseInt(combined.substr(j*2,2), 16);
+      const hashBuf = await crypto.subtle.digest('SHA-256', buf);
+      const hex = Array.from(new Uint8Array(hashBuf)).map(b => b.toString(16).padStart(2,'0')).join('');
+      next.push(hex);
+    }
+    level = next;
+  }
+  return level[0];
+}
+
+// Ollama call
+async function callOllama(code, language, model, host) {
+  const prompt = `Review this ${language} code. Find bugs, security issues, and style problems.
+Return JSON only — no preamble, no markdown fences:
+{
+  "issues": [
+    {
+      "line": <number or null>,
+      "severity": "high" | "medium" | "low",
+      "type": "bug" | "security" | "performance" | "style",
+      "message": "<description>"
+    }
+  ],
+  "summary": "<brief summary>"
+}
+Code:
+\`\`\`${language}
+${code}
+\`\`\``;
+
+  let response;
+  try {
+    response = await fetch(`${host}/api/generate`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ model, prompt, stream: false, format: 'json' })
+    });
+  } catch (err) {
+    throw new Error(`Ollama unreachable at ${host} — is it running?\n${err.message}`);
+  }
+
+  if (!response.ok) throw new Error(`Ollama ${response.status}: ${response.statusText}`);
+  const data = await response.json();
+  const text = data.response ?? '{}';
+  try {
+    return JSON.parse(text.replace(/```json\n?|\n?```/g, '').trim());
+  } catch {
+    return { issues: [], summary: 'Ollama response parse failed — check model output' };
+  }
+}
+
+// Strip display fields for CID stability
+function stripDisplayFields(state) {
+  if (!state || !Array.isArray(state.reviews)) return state;
+  const { cacheHits, cacheMisses, ...rest } = state;
+  return {
+    ...rest,
+    reviews: state.reviews.map(({ timestamp, cached, ...r }) => r)
+  };
+}
+
+// AI Code Review reducer (async)
+const AI_CACHE = new Map();
+
+async function aiCodeReview(state, event, host, model) {
+  if (event.type !== 'review') throw new Error(`Unknown event: ${event.type}`);
+  const { code, language = 'javascript' } = event;
+  const cacheKey = await sha256hex(JSON.stringify({ code, language, model }));
+
+  let aiResponse, cached = false;
+  if (AI_CACHE.has(cacheKey)) {
+    aiResponse = AI_CACHE.get(cacheKey);
+    cached = true;
+  } else {
+    aiResponse = await callOllama(code, language, model, host);
+    AI_CACHE.set(cacheKey, aiResponse);
+  }
+
+  const review = {
+    cacheKey, code, language, model,
+    timestamp: Date.now(),
+    cached,
+    ...(aiResponse || { issues: [], summary: '' })
+  };
+
+  return {
+    reviews: [...(state.reviews || []), review],
+    cacheHits:   (state.cacheHits || 0) + (cached ? 1 : 0),
+    cacheMisses: (state.cacheMisses || 0) + (cached ? 0 : 1)
+  };
+}
+
+// Execute flow async
+async function executeFlowAsync(flow, host, model, onNodeCallback) {
+  const dag = [];
+  let state = flow.initialState;
+
+  const initHash = await hashOf(state);
+  const initCid = 'cid:sha256:' + initHash;
+  dag.push({ seq: 0, stateCid: initCid, stateHash: initHash, eventCid: null, eventHash: null, prevStateCid: null });
+  if (onNodeCallback) onNodeCallback(dag[0], null, state, null);
+
+  for (let i = 0; i < flow.events.length; i++) {
+    const event = flow.events[i];
+    const eventCid = await cidOf(event);
+    const eventHash = eventCid.slice('cid:sha256:'.length);
+    const prevStateCid = dag[dag.length - 1].stateCid;
+
+    let nextState;
+    if (flow.reducer === 'ai/code-review') {
+      nextState = await aiCodeReview(state, event, host, model);
+    } else {
+      throw new Error(`Unknown reducer: ${flow.reducer}`);
+    }
+
+    const canonicalState = stripDisplayFields(nextState);
+    const stateHash = await hashOf(canonicalState);
+    const stateCid = 'cid:sha256:' + stateHash;
+
+    dag.push({ seq: i+1, stateCid, stateHash, eventCid, eventHash, prevStateCid });
+    state = nextState;
+    if (onNodeCallback) onNodeCallback(dag[dag.length - 1], event, state, i);
+  }
+
+  const inputCid = await cidOf(flow);
+  const outputCid = dag[dag.length - 1].stateCid;
+  const root = await merkleRoot(dag.map(n => n.stateHash));
+  const dagRootCid = 'cid:sha256:' + root;
+
+  return { inputCid, outputCid, dagRootCid, dag, finalState: state };
+}
+
+// Generate proof
+function generateProof(result, flow) {
+  return {
+    v: 1,
+    inputCid: result.inputCid,
+    outputCid: result.outputCid,
+    dagRootCid: result.dagRootCid,
+    dagSize: result.dag.length,
+    reducer: flow.reducer,
+    eventCount: flow.events.length,
+    dagLeaves: result.dag.map(n => ({
+      seq: n.seq, stateCid: n.stateCid, stateHash: n.stateHash,
+      eventCid: n.eventCid, eventHash: n.eventHash, prevStateCid: n.prevStateCid
+    }))
+  };
+}
+
+// ═══════════════════════════════════════════════════════
+// UI STATE
+// ═══════════════════════════════════════════════════════
+
+let running = false;
+let lastProof = null;
+let dagNodes = [];
+
+// Live code CID update
+const codeInput = document.getElementById('codeInput');
+let cidTimer = null;
+
+codeInput.addEventListener('input', () => {
+  const code = codeInput.value;
+  document.getElementById('charCount').textContent = code.length + ' chars';
+  document.getElementById('lineCount').textContent = code.split('\n').length + ' lines';
+
+  clearTimeout(cidTimer);
+  cidTimer = setTimeout(async () => {
+    if (!code.trim()) {
+      document.getElementById('inputCidDisplay').textContent = 'INPUT CID — none';
+      return;
+    }
+    try {
+      const cid = await cidOf({ type: 'code', value: code });
+      document.getElementById('inputCidDisplay').textContent = 'INPUT CID — ' + cid.slice(11, 19) + '…';
+    } catch {}
+  }, 200);
+});
+
+// Ollama health check
+async function checkOllama() {
+  const host = document.getElementById('ollamaHost').value.trim();
+  const dot = document.getElementById('ollamaDot');
+  const label = document.getElementById('ollamaStatus');
+  try {
+    const r = await fetch(`${host}/api/tags`, { signal: AbortSignal.timeout(2000) });
+    if (r.ok) {
+      const data = await r.json();
+      const models = (data.models || []).map(m => m.name.split(':')[0]);
+      dot.className = 'status-dot green';
+      label.textContent = `Ollama — ${models.length} model${models.length !== 1 ? 's' : ''} available`;
+    } else {
+      throw new Error('bad response');
+    }
+  } catch {
+    dot.className = 'status-dot red';
+    label.textContent = 'Ollama — not reachable';
+  }
+}
+
+checkOllama();
+setInterval(checkOllama, 5000);
+
+document.getElementById('ollamaHost').addEventListener('change', checkOllama);
+
+// ═══════════════════════════════════════════════════════
+// PROOF PANEL RENDERING
+// ═══════════════════════════════════════════════════════
+
+function shortHash(h) {
+  if (!h) return 'null';
+  const hex = h.startsWith('cid:sha256:') ? h.slice(11) : h;
+  return hex.slice(0, 8) + '…' + hex.slice(-8);
+}
+
+function renderInitNode(node) {
+  return `
+    <div class="proof-node" id="node-0">
+      <div class="node-header">
+        <span class="node-seq">SEQ 0 / INITIAL STATE</span>
+        <span class="node-type type-init">GENESIS</span>
+      </div>
+      <div class="node-body">
+        <div class="hash-row">
+          <div class="hash-label">State CID</div>
+          <div class="hash-value blue" title="${node.stateCid}">${node.stateCid}</div>
+        </div>
+        <div class="hash-row">
+          <div class="hash-label">State Hash</div>
+          <div class="hash-value" title="${node.stateHash}">${node.stateHash}</div>
+        </div>
+        <div class="hash-row">
+          <div class="hash-label">Previous</div>
+          <div class="hash-value">genesis — no parent</div>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function countIssues(review) {
+  const issues = review.issues || [];
+  const h = issues.filter(i => i.severity === 'high').length;
+  const m = issues.filter(i => i.severity === 'medium').length;
+  const l = issues.filter(i => i.severity === 'low').length;
+  return { h, m, l };
+}
+
+function renderReviewNode(node, event, state, idx) {
+  const review = state.reviews[state.reviews.length - 1];
+  const counts = countIssues(review);
+  const allIssues = review.issues || [];
+
+  const issueCountHtml = allIssues.length === 0
+    ? `<span class="count-badge ok">✓ NO ISSUES</span>`
+    : [
+        counts.h ? `<span class="count-badge high">${counts.h} HIGH</span>` : '',
+        counts.m ? `<span class="count-badge medium">${counts.m} MEDIUM</span>` : '',
+        counts.l ? `<span class="count-badge low">${counts.l} LOW</span>` : ''
+      ].join('');
+
+  const issuesHtml = allIssues.length === 0
+    ? `<div class="no-issues">✓ No issues detected by ${review.model}</div>`
+    : allIssues.map(issue => `
+        <div class="issue-item ${issue.severity || 'low'}">
+          <div class="issue-meta">
+            <span class="issue-severity sev-${issue.severity || 'low'}">${(issue.severity || 'low').toUpperCase()}</span>
+            <span class="issue-type">${issue.type || 'general'}</span>
+            ${issue.line ? `<span class="issue-line">line ${issue.line}</span>` : ''}
+          </div>
+          <div class="issue-message">${escHtml(issue.message || '')}</div>
+        </div>
+      `).join('');
+
+  return `
+    <div class="proof-node" id="node-${idx+1}">
+      <div class="node-header">
+        <span class="node-seq">SEQ ${idx+1} / REVIEW EVENT</span>
+        <span class="node-type type-review">AI REVIEW${review.cached ? ' · CACHED' : ''}</span>
+      </div>
+      <div class="node-body">
+        <div class="hash-row">
+          <div class="hash-label">Event CID</div>
+          <div class="hash-value amber" title="${node.eventCid}">${node.eventCid}</div>
+        </div>
+        <div class="hash-row">
+          <div class="hash-label">State CID (after)</div>
+          <div class="hash-value green" title="${node.stateCid}">${node.stateCid}</div>
+        </div>
+        <div class="hash-row">
+          <div class="hash-label">State Hash</div>
+          <div class="hash-value" title="${node.stateHash}">${node.stateHash}</div>
+        </div>
+        <div class="hash-row">
+          <div class="hash-label">Previous State CID</div>
+          <div class="hash-value" title="${node.prevStateCid}">${node.prevStateCid}</div>
+        </div>
+        <div class="hash-row">
+          <div class="hash-label">Model · Language</div>
+          <div class="hash-value">${escHtml(review.model)} · ${escHtml(review.language)}</div>
+        </div>
+        <div class="review-result">
+          <div style="margin-bottom:8px;"><div class="hash-label" style="margin-bottom:6px;">AI Summary</div>
+          <div class="result-summary">${escHtml(review.summary || '(no summary)')}</div></div>
+          <div style="margin-bottom:6px;display:flex;align-items:center;gap:10px;">
+            <div class="hash-label">Issues Found</div>
+            <div class="issue-counts">${issueCountHtml}</div>
+          </div>
+          <div class="issues-list">${issuesHtml}</div>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function renderLoadingNode(idx) {
+  return `
+    <div class="loading-node" id="loading-node">
+      <div class="spinner"></div>
+      <div>
+        <div class="loading-text">Running review ${idx+1} through Ollama...</div>
+        <div style="font-family:var(--mono);font-size:10px;color:#806600;margin-top:3px;letter-spacing:0.1em;">Awaiting model response · computing CIDs on completion</div>
+      </div>
+    </div>
+  `;
+}
+
+function renderCert(result, proof, finalState) {
+  const totalIssues = (finalState.reviews || []).reduce((sum, r) => sum + (r.issues || []).length, 0);
+  const highCount = (finalState.reviews || []).reduce((sum, r) => sum + (r.issues || []).filter(i => i.severity === 'high').length, 0);
+  const reviewCount = (finalState.reviews || []).length;
+
+  return `
+    <div class="proof-cert" id="proof-cert">
+      <div class="cert-header">
+        <span class="cert-title">⬡ Proof Certificate</span>
+        <span class="cert-badge">SEALED · V1</span>
+      </div>
+      <div class="cert-body">
+        <div class="cert-stat-row">
+          <div class="cert-stat">
+            <div class="cert-stat-label">Reviews</div>
+            <div class="cert-stat-value green">${reviewCount}</div>
+          </div>
+          <div class="cert-stat">
+            <div class="cert-stat-label">DAG Nodes</div>
+            <div class="cert-stat-value">${result.dag.length}</div>
+          </div>
+          <div class="cert-stat">
+            <div class="cert-stat-label">Issues Found</div>
+            <div class="cert-stat-value ${totalIssues > 0 ? (highCount > 0 ? 'red' : 'amber') : 'green'}">${totalIssues}</div>
+          </div>
+          <div class="cert-stat">
+            <div class="cert-stat-label">High Severity</div>
+            <div class="cert-stat-value ${highCount > 0 ? 'red' : 'green'}">${highCount}</div>
+          </div>
+        </div>
+        <div class="hash-row">
+          <div class="hash-label">Input CID — entire flow is sealed by this identifier</div>
+          <div class="hash-value amber">${result.inputCid}</div>
+        </div>
+        <div class="hash-row">
+          <div class="hash-label">Output CID — final state hash</div>
+          <div class="hash-value green">${result.outputCid}</div>
+        </div>
+        <div class="hash-row">
+          <div class="hash-label">Merkle DAG Root CID — tamper-proof chain seal</div>
+          <div class="hash-value blue">${result.dagRootCid}</div>
+        </div>
+        <div class="hash-row">
+          <div class="hash-label">Proof CID — hash of this entire proof document</div>
+          <div class="hash-value" id="proofCidValue">computing…</div>
+        </div>
+        <div class="cert-actions">
+          <button class="btn btn-primary" onclick="exportProof()">↓ Export Proof JSON</button>
+          <button class="btn btn-ghost" onclick="copyProofCid()">Copy Proof CID</button>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function connector() {
+  return `<div class="chain-connector"><div style="width:100%;display:flex;flex-direction:column;align-items:center;"><div class="chain-line"></div><span class="chain-arrow">▼</span></div></div>`;
+}
+
+function escHtml(s) {
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+// ═══════════════════════════════════════════════════════
+// MAIN AUDIT RUNNER
+// ═══════════════════════════════════════════════════════
+
+async function runAudit() {
+  if (running) return;
+  const code = codeInput.value.trim();
+  if (!code) { alert('Please enter some code to review.'); return; }
+
+  const host = document.getElementById('ollamaHost').value.trim();
+  const model = document.getElementById('ollamaModel').value.trim();
+  const language = document.getElementById('langSelect').value;
+
+  running = true;
+  dagNodes = [];
+  lastProof = null;
+  document.getElementById('runBtn').disabled = true;
+  document.getElementById('runBtn').textContent = '⟳ Running…';
+
+  // Clear panel
+  const panel = document.getElementById('proofPanel');
+  panel.innerHTML = '';
+  document.getElementById('dagSizeLabel').textContent = 'DAG — 0 nodes';
+
+  const flow = {
+    reducer: 'ai/code-review',
+    initialState: { reviews: [], cacheHits: 0, cacheMisses: 0 },
+    events: [{ type: 'review', code, language }]
+  };
+
+  try {
+    let nodeIdx = 0;
+
+    const onNode = (node, event, state, evIdx) => {
+      // Remove loading node
+      const loading = document.getElementById('loading-node');
+      if (loading) loading.remove();
+
+      if (nodeIdx > 0) {
+        panel.insertAdjacentHTML('beforeend', connector());
+      }
+
+      if (node.seq === 0) {
+        panel.insertAdjacentHTML('beforeend', renderInitNode(node));
+      } else {
+        panel.insertAdjacentHTML('beforeend', renderReviewNode(node, event, state, evIdx));
+      }
+
+      nodeIdx++;
+      document.getElementById('dagSizeLabel').textContent = `DAG — ${nodeIdx} node${nodeIdx !== 1 ? 's' : ''}`;
+
+      // Show loading for next event
+      if (evIdx !== null && evIdx < flow.events.length - 1) {
+        panel.insertAdjacentHTML('beforeend', connector());
+        panel.insertAdjacentHTML('beforeend', renderLoadingNode(evIdx + 1));
+      }
+      // Show loading while first review runs (after init node)
+      if (evIdx === null) {
+        panel.insertAdjacentHTML('beforeend', connector());
+        panel.insertAdjacentHTML('beforeend', renderLoadingNode(0));
+      }
+
+      panel.scrollTop = panel.scrollHeight;
+    };
+
+    const result = await executeFlowAsync(flow, host, model, onNode);
+    const proof = generateProof(result, flow);
+    lastProof = proof;
+
+    // Remove any remaining loading node
+    const loading = document.getElementById('loading-node');
+    if (loading) { loading.previousElementSibling?.remove(); loading.remove(); }
+
+    panel.insertAdjacentHTML('beforeend', connector());
+    panel.insertAdjacentHTML('beforeend', renderCert(result, proof, result.finalState));
+    panel.scrollTop = panel.scrollHeight;
+
+    document.getElementById('dagSizeLabel').textContent = `DAG — ${result.dag.length} nodes · sealed`;
+
+    // Compute proof CID
+    cidOf(proof).then(cid => {
+      const el = document.getElementById('proofCidValue');
+      if (el) el.textContent = cid;
+      if (lastProof) lastProof._proofCid = cid;
+    });
+
+  } catch (err) {
+    const loading = document.getElementById('loading-node');
+    if (loading) { loading.previousElementSibling?.remove(); loading.remove(); }
+
+    panel.insertAdjacentHTML('beforeend', `
+      <div class="error-box">
+        <div class="error-icon">✕</div>
+        <div class="error-content">
+          <div class="error-title">Audit Failed</div>
+          <div class="error-msg">${escHtml(err.message)}</div>
+        </div>
+      </div>
+    `);
+    panel.scrollTop = panel.scrollHeight;
+  } finally {
+    running = false;
+    document.getElementById('runBtn').disabled = false;
+    document.getElementById('runBtn').innerHTML = '<span>▶</span> Run Audit';
+  }
+}
+
+function clearAll() {
+  if (running) return;
+  dagNodes = [];
+  lastProof = null;
+  const panel = document.getElementById('proofPanel');
+  panel.innerHTML = `
+    <div class="empty-state" id="emptyState">
+      <div class="empty-grid">
+        ${Array(25).fill('<div class="empty-cell"></div>').join('')}
+      </div>
+      <div class="empty-text">Awaiting code input<br>and audit execution</div>
+    </div>
+  `;
+  document.getElementById('dagSizeLabel').textContent = 'DAG — 0 nodes';
+  codeInput.value = '';
+  document.getElementById('charCount').textContent = '0 chars';
+  document.getElementById('lineCount').textContent = '0 lines';
+  document.getElementById('inputCidDisplay').textContent = 'INPUT CID — none';
+}
+
+function exportProof() {
+  if (!lastProof) return;
+  const blob = new Blob([JSON.stringify(lastProof, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'proof-audit-' + Date.now() + '.json';
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+function copyProofCid() {
+  const el = document.getElementById('proofCidValue');
+  if (el && el.textContent !== 'computing…') {
+    navigator.clipboard.writeText(el.textContent).catch(() => {});
+    el.textContent = 'copied!';
+    setTimeout(() => { if (lastProof?._proofCid) el.textContent = lastProof._proofCid; }, 1500);
+  }
+}
+
+// Ctrl+Enter to run
+document.addEventListener('keydown', e => {
+  if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') runAudit();
+});
+</script>
+</body>
+</html>

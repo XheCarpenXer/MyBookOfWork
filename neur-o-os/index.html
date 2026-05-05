@@ -1,0 +1,1503 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NEUROS · Local AI OS</title>
+    <link href="https://fonts.googleapis.com/css2?family=Azeret+Mono:wght@300;400;500;700&family=Familjen+Grotesk:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg: #06080d;
+            --bg2: #090c13;
+            --panel: rgba(9, 12, 19, 0.97);
+            --border: rgba(99, 220, 255, 0.12);
+            --border2: rgba(99, 220, 255, 0.22);
+            --c: #63dcff;
+            /* cyan primary */
+            --c2: rgba(99, 220, 255, 0.55);
+            --c3: rgba(99, 220, 255, 0.15);
+            --m: #ff3cac;
+            /* magenta accent */
+            --m2: rgba(255, 60, 172, 0.18);
+            --g: #39ff8f;
+            /* green ok */
+            --y: #ffd84d;
+            /* amber warn */
+            --w: rgba(255, 255, 255, 0.82);
+            --muted: rgba(99, 220, 255, 0.3);
+            --font: 'Azeret Mono', monospace;
+            --display: 'Familjen Grotesk', sans-serif;
+        }
+
+        *,
+        *::before,
+        *::after {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        html,
+        body {
+            width: 100%;
+            height: 100%;
+            background: var(--bg);
+            color: var(--c);
+            font-family: var(--font);
+            overflow: hidden;
+            cursor: none;
+        }
+
+        /* ── CUSTOM CURSOR ── */
+        #cursor {
+            position: fixed;
+            pointer-events: none;
+            z-index: 9999;
+            width: 5px;
+            height: 5px;
+            background: var(--c);
+            border-radius: 50%;
+            transform: translate(-50%, -50%);
+            box-shadow: 0 0 10px var(--c), 0 0 30px rgba(99, 220, 255, 0.25);
+            transition: transform 0.06s;
+        }
+
+        #cursor-outer {
+            position: fixed;
+            pointer-events: none;
+            z-index: 9998;
+            width: 24px;
+            height: 24px;
+            border: 1px solid rgba(99, 220, 255, 0.35);
+            border-radius: 50%;
+            transform: translate(-50%, -50%);
+            transition: left 0.07s, top 0.07s;
+        }
+
+        /* ── SCANLINES ── */
+        body::before {
+            content: '';
+            position: fixed;
+            inset: 0;
+            z-index: 9990;
+            pointer-events: none;
+            background: repeating-linear-gradient(0deg, transparent, transparent 2px,
+                    rgba(0, 0, 0, 0.055) 2px, rgba(0, 0, 0, 0.055) 3px);
+        }
+
+        /* ── BACKGROUND GRID ── */
+        body::after {
+            content: '';
+            position: fixed;
+            inset: 0;
+            z-index: 0;
+            pointer-events: none;
+            background-image:
+                linear-gradient(rgba(99, 220, 255, 0.03) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(99, 220, 255, 0.03) 1px, transparent 1px);
+            background-size: 32px 32px;
+        }
+
+        /* ── LAYOUT ── */
+        #app {
+            position: relative;
+            z-index: 1;
+            display: grid;
+            grid-template-rows: 48px 1fr 48px;
+            grid-template-columns: 220px 1fr 280px;
+            height: 100vh;
+            gap: 0;
+        }
+
+        /* ── SHARED PANEL ── */
+        .panel {
+            background: var(--panel);
+            border: 1px solid var(--border);
+            position: relative;
+            overflow: hidden;
+        }
+
+        /* ── TOP BAR ── */
+        #topbar {
+            grid-column: 1 / -1;
+            display: flex;
+            align-items: center;
+            padding: 0 20px;
+            gap: 24px;
+            border-bottom: 1px solid var(--border2);
+            background: rgba(6, 8, 13, 0.98);
+            z-index: 100;
+        }
+
+        .logo {
+            font-family: var(--display);
+            font-size: 17px;
+            font-weight: 700;
+            letter-spacing: 0.08em;
+            color: #fff;
+            white-space: nowrap;
+        }
+
+        .logo em {
+            color: var(--c);
+            font-style: normal;
+        }
+
+        .logo-ver {
+            font-family: var(--font);
+            font-size: 9px;
+            letter-spacing: 0.3em;
+            color: var(--muted);
+            margin-left: 8px;
+        }
+
+        .topbar-sep {
+            width: 1px;
+            height: 24px;
+            background: var(--border2);
+        }
+
+        .topbar-stat {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 10px;
+            letter-spacing: 0.2em;
+            color: var(--muted);
+        }
+
+        .topbar-stat .val {
+            color: var(--c);
+            font-size: 11px;
+        }
+
+        .topbar-stat .val.ok {
+            color: var(--g);
+        }
+
+        .topbar-stat .val.warn {
+            color: var(--y);
+        }
+
+        .topbar-stat .val.err {
+            color: var(--m);
+        }
+
+        .dot-pulse {
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background: var(--g);
+            box-shadow: 0 0 6px var(--g);
+            animation: pulse-dot 2s ease-in-out infinite;
+        }
+
+        .dot-pulse.dead {
+            background: var(--m);
+            box-shadow: 0 0 6px var(--m);
+            animation: none;
+        }
+
+        .dot-pulse.warn {
+            background: var(--y);
+            box-shadow: 0 0 6px var(--y);
+        }
+
+        @keyframes pulse-dot {
+
+            0%,
+            100% {
+                opacity: 1;
+                transform: scale(1);
+            }
+
+            50% {
+                opacity: 0.5;
+                transform: scale(0.7);
+            }
+        }
+
+        .topbar-right {
+            margin-left: auto;
+            display: flex;
+            align-items: center;
+            gap: 16px;
+        }
+
+        #clock-display {
+            font-size: 11px;
+            letter-spacing: 0.2em;
+            color: var(--muted);
+        }
+
+        /* ── LEFT SIDEBAR: MODEL PANEL ── */
+        #sidebar {
+            grid-row: 2;
+            grid-column: 1;
+            border-right: 1px solid var(--border);
+            border-top: none;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        .panel-header {
+            padding: 12px 14px;
+            border-bottom: 1px solid var(--border);
+            font-size: 9px;
+            letter-spacing: 0.35em;
+            color: var(--muted);
+            text-transform: uppercase;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-shrink: 0;
+        }
+
+        .panel-header .ph-count {
+            background: var(--c3);
+            color: var(--c);
+            padding: 1px 6px;
+            font-size: 9px;
+            letter-spacing: 0.1em;
+        }
+
+        #model-list {
+            flex: 1;
+            overflow-y: auto;
+            padding: 8px 0;
+        }
+
+        #model-list::-webkit-scrollbar {
+            width: 2px;
+        }
+
+        #model-list::-webkit-scrollbar-thumb {
+            background: var(--border2);
+        }
+
+        .model-item {
+            padding: 10px 14px;
+            cursor: pointer;
+            transition: background 0.15s;
+            border-bottom: 1px solid rgba(99, 220, 255, 0.05);
+            position: relative;
+        }
+
+        .model-item:hover {
+            background: var(--c3);
+        }
+
+        .model-item.active {
+            background: rgba(99, 220, 255, 0.08);
+        }
+
+        .model-item.active::before {
+            content: '';
+            position: absolute;
+            left: 0;
+            top: 0;
+            bottom: 0;
+            width: 2px;
+            background: var(--c);
+            box-shadow: 0 0 8px var(--c);
+        }
+
+        .model-name {
+            font-size: 11px;
+            font-weight: 500;
+            color: var(--w);
+            letter-spacing: 0.05em;
+            margin-bottom: 3px;
+        }
+
+        .model-meta {
+            font-size: 9px;
+            letter-spacing: 0.12em;
+            color: var(--muted);
+            display: flex;
+            gap: 8px;
+        }
+
+        .model-tag {
+            font-size: 8px;
+            letter-spacing: 0.2em;
+            padding: 1px 5px;
+            border: 1px solid var(--border);
+            color: var(--c2);
+        }
+
+        .sidebar-footer {
+            flex-shrink: 0;
+            padding: 10px 14px;
+            border-top: 1px solid var(--border);
+        }
+
+        .mini-btn {
+            width: 100%;
+            background: transparent;
+            border: 1px solid var(--border2);
+            color: var(--c2);
+            font-family: var(--font);
+            font-size: 9px;
+            letter-spacing: 0.25em;
+            padding: 7px 10px;
+            cursor: pointer;
+            transition: all 0.15s;
+            text-align: left;
+        }
+
+        .mini-btn:hover {
+            background: var(--c3);
+            border-color: var(--c);
+            color: var(--c);
+        }
+
+        /* ── CENTER: CHAT ── */
+        #chat-panel {
+            grid-row: 2;
+            grid-column: 2;
+            border-right: 1px solid var(--border);
+            border-top: none;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        #chat-header {
+            padding: 10px 18px;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-shrink: 0;
+        }
+
+        #model-badge {
+            font-size: 10px;
+            letter-spacing: 0.2em;
+            color: var(--c);
+            background: var(--c3);
+            padding: 3px 10px;
+            border: 1px solid var(--border2);
+        }
+
+        .chat-stat {
+            font-size: 9px;
+            letter-spacing: 0.15em;
+            color: var(--muted);
+            margin-left: auto;
+        }
+
+        #messages {
+            flex: 1;
+            overflow-y: auto;
+            padding: 18px;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+            scrollbar-width: thin;
+            scrollbar-color: var(--border2) transparent;
+        }
+
+        #messages::-webkit-scrollbar {
+            width: 3px;
+        }
+
+        #messages::-webkit-scrollbar-thumb {
+            background: var(--border2);
+        }
+
+        .msg {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            animation: msg-in 0.25s ease both;
+        }
+
+        @keyframes msg-in {
+            from {
+                opacity: 0;
+                transform: translateY(6px);
+            }
+
+            to {
+                opacity: 1;
+                transform: none;
+            }
+        }
+
+        .msg-role {
+            font-size: 8px;
+            letter-spacing: 0.35em;
+            color: var(--muted);
+            text-transform: uppercase;
+        }
+
+        .msg.user .msg-role {
+            color: rgba(255, 60, 172, 0.5);
+        }
+
+        .msg-body {
+            font-size: 12px;
+            line-height: 1.75;
+            letter-spacing: 0.03em;
+            color: rgba(255, 255, 255, 0.78);
+            padding: 10px 14px;
+            background: rgba(99, 220, 255, 0.04);
+            border-left: 2px solid var(--border2);
+            white-space: pre-wrap;
+            word-break: break-word;
+        }
+
+        .msg.user .msg-body {
+            background: rgba(255, 60, 172, 0.05);
+            border-left-color: rgba(255, 60, 172, 0.3);
+            color: rgba(255, 255, 255, 0.9);
+        }
+
+        .msg-time {
+            font-size: 8px;
+            letter-spacing: 0.2em;
+            color: rgba(99, 220, 255, 0.2);
+            text-align: right;
+        }
+
+        /* Streaming cursor */
+        .stream-cursor {
+            display: inline-block;
+            width: 7px;
+            height: 12px;
+            background: var(--c);
+            vertical-align: text-bottom;
+            margin-left: 2px;
+            animation: blink 0.9s step-end infinite;
+        }
+
+        @keyframes blink {
+            50% {
+                opacity: 0;
+            }
+        }
+
+        /* Input area */
+        #input-area {
+            flex-shrink: 0;
+            border-top: 1px solid var(--border);
+            padding: 12px 18px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .input-row {
+            display: flex;
+            align-items: flex-end;
+            gap: 10px;
+        }
+
+        #user-input {
+            flex: 1;
+            background: rgba(99, 220, 255, 0.04);
+            border: 1px solid var(--border2);
+            color: rgba(255, 255, 255, 0.9);
+            font-family: var(--font);
+            font-size: 12px;
+            letter-spacing: 0.04em;
+            padding: 10px 14px;
+            resize: none;
+            outline: none;
+            min-height: 40px;
+            max-height: 120px;
+            line-height: 1.5;
+            transition: border-color 0.2s;
+        }
+
+        #user-input:focus {
+            border-color: var(--c);
+        }
+
+        #user-input::placeholder {
+            color: var(--muted);
+        }
+
+        #send-btn {
+            background: var(--c3);
+            border: 1px solid var(--border2);
+            color: var(--c);
+            font-family: var(--font);
+            font-size: 9px;
+            letter-spacing: 0.3em;
+            padding: 10px 16px;
+            cursor: pointer;
+            transition: all 0.18s;
+            white-space: nowrap;
+            height: 40px;
+        }
+
+        #send-btn:hover:not(:disabled) {
+            background: var(--c);
+            color: #000;
+            box-shadow: 0 0 16px rgba(99, 220, 255, 0.4);
+        }
+
+        #send-btn:disabled {
+            opacity: 0.35;
+            cursor: not-allowed;
+        }
+
+        .input-meta {
+            display: flex;
+            justify-content: space-between;
+            font-size: 8px;
+            letter-spacing: 0.2em;
+            color: var(--muted);
+        }
+
+        /* Token counter bar */
+        #tok-bar-wrap {
+            height: 1px;
+            background: var(--border);
+            width: 100%;
+        }
+
+        #tok-bar {
+            height: 100%;
+            background: var(--c);
+            box-shadow: 0 0 4px var(--c);
+            transition: width 0.3s;
+            width: 0%;
+        }
+
+        /* ── RIGHT PANEL: TELEMETRY ── */
+        #telemetry {
+            grid-row: 2;
+            grid-column: 3;
+            border-top: none;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        .tele-section {
+            flex-shrink: 0;
+            border-bottom: 1px solid var(--border);
+            padding: 12px 14px;
+        }
+
+        .tele-title {
+            font-size: 8px;
+            letter-spacing: 0.35em;
+            color: var(--muted);
+            margin-bottom: 10px;
+        }
+
+        /* Spark chart */
+        .spark-row {
+            display: flex;
+            align-items: flex-end;
+            gap: 2px;
+            height: 36px;
+            margin-bottom: 6px;
+        }
+
+        .spark-bar {
+            flex: 1;
+            background: var(--c3);
+            border-top: 1px solid var(--c);
+            transition: height 0.3s ease;
+            min-width: 4px;
+        }
+
+        .tele-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: baseline;
+            margin-bottom: 6px;
+            font-size: 9px;
+            letter-spacing: 0.1em;
+        }
+
+        .tele-key {
+            color: var(--muted);
+        }
+
+        .tele-val {
+            color: var(--c);
+            font-size: 11px;
+            font-weight: 500;
+        }
+
+        .tele-val.g {
+            color: var(--g);
+        }
+
+        .tele-val.m {
+            color: var(--m);
+        }
+
+        .tele-val.y {
+            color: var(--y);
+        }
+
+        .progress-wrap {
+            height: 3px;
+            background: var(--c3);
+            margin-top: 2px;
+            margin-bottom: 8px;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: var(--c);
+            box-shadow: 0 0 6px var(--c);
+            transition: width 0.4s ease;
+        }
+
+        .progress-fill.m {
+            background: var(--m);
+            box-shadow: 0 0 6px var(--m);
+        }
+
+        .progress-fill.g {
+            background: var(--g);
+            box-shadow: 0 0 6px var(--g);
+        }
+
+        /* System log in telemetry */
+        #sys-log {
+            flex: 1;
+            overflow-y: auto;
+            padding: 10px 14px;
+            font-size: 9px;
+            line-height: 1.9;
+            letter-spacing: 0.07em;
+            scrollbar-width: thin;
+            scrollbar-color: var(--border2) transparent;
+        }
+
+        #sys-log::-webkit-scrollbar {
+            width: 2px;
+        }
+
+        #sys-log::-webkit-scrollbar-thumb {
+            background: var(--border2);
+        }
+
+        .slog {
+            display: block;
+        }
+
+        .slog.info {
+            color: var(--muted);
+        }
+
+        .slog.ok {
+            color: var(--g);
+        }
+
+        .slog.warn {
+            color: var(--y);
+        }
+
+        .slog.err {
+            color: var(--m);
+        }
+
+        .slog.data {
+            color: var(--c2);
+        }
+
+        /* ── BOTTOM BAR ── */
+        #bottombar {
+            grid-column: 1 / -1;
+            border-top: 1px solid var(--border2);
+            background: rgba(6, 8, 13, 0.98);
+            display: flex;
+            align-items: center;
+            padding: 0 20px;
+            gap: 20px;
+            font-size: 9px;
+            letter-spacing: 0.2em;
+            color: var(--muted);
+        }
+
+        .bb-item {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .bb-item .v {
+            color: var(--c);
+        }
+
+        .bb-item .v.g {
+            color: var(--g);
+        }
+
+        /* Context chips */
+        .ctx-chips {
+            display: flex;
+            gap: 5px;
+            flex-wrap: wrap;
+            padding: 4px 14px 8px;
+        }
+
+        .chip {
+            font-size: 8px;
+            letter-spacing: 0.2em;
+            padding: 2px 8px;
+            border: 1px solid var(--border);
+            color: var(--muted);
+            cursor: pointer;
+            transition: all 0.15s;
+        }
+
+        .chip:hover,
+        .chip.active {
+            border-color: var(--c);
+            color: var(--c);
+            background: var(--c3);
+        }
+
+        /* Offline state */
+        #offline-banner {
+            display: none;
+            margin: 16px 18px;
+            padding: 12px 16px;
+            border: 1px solid rgba(255, 60, 172, 0.3);
+            background: rgba(255, 60, 172, 0.06);
+            font-size: 11px;
+            letter-spacing: 0.08em;
+            color: var(--m);
+            line-height: 1.7;
+        }
+
+        /* Thinking indicator */
+        #thinking {
+            display: none;
+            align-items: center;
+            gap: 8px;
+            padding: 0 18px 12px;
+            font-size: 9px;
+            letter-spacing: 0.25em;
+            color: var(--muted);
+        }
+
+        .think-dots span {
+            display: inline-block;
+            width: 4px;
+            height: 4px;
+            border-radius: 50%;
+            background: var(--c);
+            animation: think 1.2s ease-in-out infinite;
+        }
+
+        .think-dots span:nth-child(2) {
+            animation-delay: 0.2s;
+        }
+
+        .think-dots span:nth-child(3) {
+            animation-delay: 0.4s;
+        }
+
+        @keyframes think {
+
+            0%,
+            80%,
+            100% {
+                transform: scale(0.6);
+                opacity: 0.3;
+            }
+
+            40% {
+                transform: scale(1);
+                opacity: 1;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <div id="cursor"></div>
+    <div id="cursor-outer"></div>
+
+    <div id="app">
+
+        <!-- ══ TOP BAR ══ -->
+        <div id="topbar" class="panel">
+            <div class="logo">NEUR<em>OS</em><span class="logo-ver">v2.1.0</span></div>
+            <div class="topbar-sep"></div>
+            <div class="topbar-stat">
+                <div class="dot-pulse" id="ollama-dot"></div>
+                OLLAMA
+                <span class="val" id="ollama-status">CHECKING</span>
+            </div>
+            <div class="topbar-sep"></div>
+            <div class="topbar-stat">MODEL <span class="val" id="active-model-top">—</span></div>
+            <div class="topbar-sep"></div>
+            <div class="topbar-stat">TOKENS/S <span class="val ok" id="tps-top">—</span></div>
+            <div class="topbar-sep"></div>
+            <div class="topbar-stat">SESSION TOKENS <span class="val" id="session-toks">0</span></div>
+            <div class="topbar-stat">LATENCY <span class="val" id="latency-top">—</span></div>
+            <div class="topbar-right">
+                <div class="topbar-stat">CONTEXT <span class="val" id="ctx-pct">0%</span></div>
+                <div id="clock-display">00:00:00</div>
+            </div>
+        </div>
+
+        <!-- ══ LEFT: MODELS ══ -->
+        <div id="sidebar" class="panel">
+            <div class="panel-header">
+                MODELS
+                <span class="ph-count" id="model-count">0</span>
+            </div>
+            <div id="model-list">
+                <div style="padding:16px 14px;font-size:10px;color:var(--muted);letter-spacing:0.15em;">
+                    Connecting to Ollama...
+                </div>
+            </div>
+            <div class="sidebar-footer">
+                <button class="mini-btn" onclick="refreshModels()">↻ REFRESH MODELS</button>
+            </div>
+        </div>
+
+        <!-- ══ CENTER: CHAT ══ -->
+        <div id="chat-panel" class="panel">
+            <div id="chat-header">
+                <span style="font-size:9px;letter-spacing:0.3em;color:var(--muted)">INFERENCE ENGINE</span>
+                <div id="model-badge">NO MODEL</div>
+                <div class="chat-stat" id="msg-count-stat">0 MESSAGES</div>
+            </div>
+
+            <div id="offline-banner">
+                ⚠ OLLAMA NOT DETECTED AT localhost:11434<br>
+                Start Ollama: <code style="color:var(--c)">ollama serve</code><br>
+                Pull a model: <code style="color:var(--c)">ollama pull llama3.2</code><br>
+                Then click REFRESH MODELS.
+            </div>
+
+            <!-- Context presets -->
+            <div class="ctx-chips" id="ctx-chips">
+                <span class="chip" onclick="setCtx(this,'You are a systems architect. Be precise, technical, and dense.')">SYSTEMS</span>
+                <span class="chip" onclick="setCtx(this,'You are an AI researcher. Discuss architectures, training, and theory deeply.')">AI RESEARCH</span>
+                <span class="chip" onclick="setCtx(this,'You are a kernel engineer. Discuss OS internals, memory, scheduling, and performance.')">KERNEL</span>
+                <span class="chip" onclick="setCtx(this,'You are a compiler engineer. Discuss LLVM, IR, optimization passes, and code generation.')">COMPILER</span>
+                <span class="chip" onclick="setCtx(this,'You are a security researcher. Discuss vulnerabilities, exploitation, and mitigations.')">SECURITY</span>
+            </div>
+
+            <div id="messages"></div>
+
+            <div id="thinking">
+                <div class="think-dots"><span></span><span></span><span></span></div>
+                INFERRING
+            </div>
+
+            <div id="input-area">
+                <div id="tok-bar-wrap">
+                    <div id="tok-bar"></div>
+                </div>
+                <div class="input-row">
+                    <textarea id="user-input" placeholder="Send a message... (Enter to send, Shift+Enter for newline)" rows="1"></textarea>
+                    <button id="send-btn" onclick="sendMessage()">SEND ⏎</button>
+                </div>
+                <div class="input-meta">
+                    <span id="input-tok-count">0 TOKENS</span>
+                    <span id="sys-ctx-label" style="color:var(--muted)">NO SYSTEM CONTEXT</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- ══ RIGHT: TELEMETRY ══ -->
+        <div id="telemetry" class="panel">
+
+            <div class="panel-header">TELEMETRY</div>
+
+            <!-- TPS Sparkline -->
+            <div class="tele-section">
+                <div class="tele-title">TOKENS/SEC · LAST 20 RESPONSES</div>
+                <div class="spark-row" id="spark-tps"></div>
+                <div class="tele-row">
+                    <span class="tele-key">CURRENT TPS</span>
+                    <span class="tele-val" id="tele-tps">—</span>
+                </div>
+                <div class="tele-row">
+                    <span class="tele-key">PEAK TPS</span>
+                    <span class="tele-val g" id="tele-peak">—</span>
+                </div>
+                <div class="tele-row">
+                    <span class="tele-key">AVG TPS</span>
+                    <span class="tele-val" id="tele-avg">—</span>
+                </div>
+            </div>
+
+            <!-- Latency -->
+            <div class="tele-section">
+                <div class="tele-title">RESPONSE LATENCY</div>
+                <div class="tele-row">
+                    <span class="tele-key">TTFT</span>
+                    <span class="tele-val" id="tele-ttft">—</span>
+                </div>
+                <div class="tele-row">
+                    <span class="tele-key">TOTAL</span>
+                    <span class="tele-val" id="tele-total">—</span>
+                </div>
+                <div class="tele-row">
+                    <span class="tele-key">TOKENS OUT</span>
+                    <span class="tele-val" id="tele-toks">—</span>
+                </div>
+            </div>
+
+            <!-- Context window -->
+            <div class="tele-section">
+                <div class="tele-title">CONTEXT WINDOW</div>
+                <div class="tele-row">
+                    <span class="tele-key">USED</span>
+                    <span class="tele-val" id="tele-ctx-used">0</span>
+                </div>
+                <div class="progress-wrap">
+                    <div class="progress-fill" id="ctx-prog" style="width:0%"></div>
+                </div>
+                <div class="tele-row">
+                    <span class="tele-key">MAX</span>
+                    <span class="tele-val" id="tele-ctx-max">—</span>
+                </div>
+                <div class="tele-row">
+                    <span class="tele-key">MESSAGES</span>
+                    <span class="tele-val" id="tele-msgs">0</span>
+                </div>
+            </div>
+
+            <!-- System log -->
+            <div class="panel-header" style="border-top:1px solid var(--border)">SYSTEM LOG</div>
+            <div id="sys-log"></div>
+
+        </div>
+
+        <!-- ══ BOTTOM BAR ══ -->
+        <div id="bottombar">
+            <div class="bb-item">RUNTIME <span class="v" id="runtime">00:00</span></div>
+            <div class="bb-item">TOTAL TOKENS <span class="v" id="total-toks-bb">0</span></div>
+            <div class="bb-item">RESPONSES <span class="v" id="resp-count-bb">0</span></div>
+            <div class="bb-item">OLLAMA <span class="v g">localhost:11434</span></div>
+            <div class="bb-item" style="margin-left:auto">
+                NEUROS · LOCAL AI OS · SINGLE FILE · NO CLOUD · NO API KEYS
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        // ══════════════════════════════════════════════
+        //  NEUROS — Local AI OS
+        //  Real Ollama integration. Real telemetry.
+        //  Zero cloud. Zero API keys. One HTML file.
+        // ══════════════════════════════════════════════
+
+        const OLLAMA = 'http://localhost:11434';
+        const CTX_MAX_DEFAULT = 4096;
+
+        // ── STATE ──
+        const state = {
+            models: [],
+            activeModel: null,
+            messages: [], // conversation history for Ollama
+            systemCtx: '',
+            totalTokens: 0,
+            responseCount: 0,
+            tpsHistory: [],
+            peakTPS: 0,
+            isStreaming: false,
+            startTime: Date.now(),
+            ctxMax: CTX_MAX_DEFAULT,
+        };
+
+        // ── CURSOR ──
+        const cur = document.getElementById('cursor');
+        const curO = document.getElementById('cursor-outer');
+        document.addEventListener('mousemove', e => {
+            cur.style.left = e.clientX + 'px';
+            cur.style.top = e.clientY + 'px';
+            curO.style.left = e.clientX + 'px';
+            curO.style.top = e.clientY + 'px';
+        });
+
+        // ── CLOCK + RUNTIME ──
+        function pad(n) {
+            return String(n).padStart(2, '0');
+        }
+
+        function tick() {
+            const d = new Date();
+            document.getElementById('clock-display').textContent =
+                `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+            const s = Math.floor((Date.now() - state.startTime) / 1000);
+            const m = Math.floor(s / 60);
+            document.getElementById('runtime').textContent = `${pad(m)}:${pad(s%60)}`;
+        }
+        tick();
+        setInterval(tick, 1000);
+
+        // ── SYSTEM LOG ──
+        function slog(msg, cls = 'info') {
+            const el = document.getElementById('sys-log');
+            const ts = new Date().toLocaleTimeString('en', {
+                hour12: false,
+                hour: '2-digit',
+                minute: '2-digit',
+                second: '2-digit'
+            });
+            const ln = document.createElement('span');
+            ln.className = 'slog ' + cls;
+            ln.textContent = `[${ts}] ${msg}`;
+            el.appendChild(ln);
+            el.appendChild(document.createElement('br'));
+            el.scrollTop = el.scrollHeight;
+            if (el.children.length > 80) {
+                el.removeChild(el.children[0]);
+                el.removeChild(el.children[0]);
+            }
+        }
+
+        // ── OLLAMA API HELPERS ──
+        async function ollamaFetch(path, opts = {}) {
+            return fetch(OLLAMA + path, {
+                ...opts,
+                headers: {
+                    'Content-Type': 'application/json',
+                    ...opts.headers
+                }
+            });
+        }
+
+        // ── CHECK OLLAMA ──
+        async function checkOllama() {
+            try {
+                const r = await ollamaFetch('/api/tags', {
+                    signal: AbortSignal.timeout(3000)
+                });
+                if (!r.ok) throw new Error('Bad status');
+                const dot = document.getElementById('ollama-dot');
+                dot.classList.remove('dead', 'warn');
+                document.getElementById('ollama-status').textContent = 'ONLINE';
+                document.getElementById('ollama-status').className = 'val ok';
+                document.getElementById('offline-banner').style.display = 'none';
+                slog('Ollama reachable at localhost:11434', 'ok');
+                return true;
+            } catch (e) {
+                const dot = document.getElementById('ollama-dot');
+                dot.classList.add('dead');
+                document.getElementById('ollama-status').textContent = 'OFFLINE';
+                document.getElementById('ollama-status').className = 'val err';
+                document.getElementById('offline-banner').style.display = 'block';
+                slog('Ollama not reachable. Start with: ollama serve', 'err');
+                return false;
+            }
+        }
+
+        // ── LOAD MODELS ──
+        async function refreshModels() {
+            slog('Fetching model list...', 'info');
+            const ok = await checkOllama();
+            if (!ok) return;
+            try {
+                const r = await ollamaFetch('/api/tags');
+                const data = await r.json();
+                state.models = data.models || [];
+                document.getElementById('model-count').textContent = state.models.length;
+                renderModelList();
+                slog(`${state.models.length} model(s) loaded`, 'ok');
+                if (state.models.length && !state.activeModel) {
+                    selectModel(state.models[0]);
+                }
+            } catch (e) {
+                slog('Failed to load models: ' + e.message, 'err');
+            }
+        }
+
+        function renderModelList() {
+            const el = document.getElementById('model-list');
+            if (!state.models.length) {
+                el.innerHTML = '<div style="padding:16px 14px;font-size:10px;color:var(--muted);letter-spacing:0.15em;">No models found.<br>Run: ollama pull llama3.2</div>';
+                return;
+            }
+            el.innerHTML = '';
+            state.models.forEach(m => {
+                const div = document.createElement('div');
+                div.className = 'model-item' + (state.activeModel?.name === m.name ? ' active' : '');
+                const gb = m.size ? (m.size / 1e9).toFixed(1) + 'GB' : '?';
+                const fam = m.details?.family || m.name.split(':')[0];
+                div.innerHTML = `
+      <div class="model-name">${m.name}</div>
+      <div class="model-meta">
+        <span>${gb}</span>
+        <span class="model-tag">${(m.details?.parameter_size||'?').toUpperCase()}</span>
+        <span class="model-tag">${(m.details?.quantization_level||'?').toUpperCase()}</span>
+      </div>`;
+                div.onclick = () => selectModel(m);
+                el.appendChild(div);
+            });
+        }
+
+        function selectModel(m) {
+            state.activeModel = m;
+            state.messages = []; // reset conversation
+            renderModelList();
+            document.getElementById('active-model-top').textContent = m.name;
+            document.getElementById('model-badge').textContent = m.name.toUpperCase();
+            // Estimate context window from model info
+            state.ctxMax = m.details?.context_length || CTX_MAX_DEFAULT;
+            document.getElementById('tele-ctx-max').textContent = state.ctxMax.toLocaleString();
+            slog(`Model selected: ${m.name}`, 'ok');
+            slog(`Context window: ${state.ctxMax.toLocaleString()} tokens`, 'data');
+            addSysMsg(`Model loaded: **${m.name}** (${(m.size/1e9).toFixed(1)}GB · ${m.details?.parameter_size||'?'} params)`);
+            updateCtxDisplay();
+        }
+
+        // ── SYSTEM CONTEXT ──
+        let activeChip = null;
+
+        function setCtx(chip, ctx) {
+            if (activeChip) activeChip.classList.remove('active');
+            if (activeChip === chip) {
+                state.systemCtx = '';
+                activeChip = null;
+                document.getElementById('sys-ctx-label').textContent = 'NO SYSTEM CONTEXT';
+                slog('System context cleared', 'info');
+                return;
+            }
+            chip.classList.add('active');
+            activeChip = chip;
+            state.systemCtx = ctx;
+            document.getElementById('sys-ctx-label').textContent = chip.textContent + ' CTX';
+            slog(`System context: ${chip.textContent}`, 'ok');
+        }
+
+        // ── MESSAGES ──
+        function addSysMsg(text) {
+            addMsgBubble('system', text);
+        }
+
+        function addMsgBubble(role, text) {
+            const el = document.getElementById('messages');
+            const div = document.createElement('div');
+            div.className = 'msg ' + role;
+            const roleLabel = role === 'user' ? 'YOU' : role === 'system' ? 'NEUROS' : 'ASSISTANT';
+            const ts = new Date().toLocaleTimeString('en', {
+                hour12: false,
+                hour: '2-digit',
+                minute: '2-digit',
+                second: '2-digit'
+            });
+            div.innerHTML = `<div class="msg-role">${roleLabel}</div>
+    <div class="msg-body">${escHtml(text)}</div>
+    <div class="msg-time">${ts}</div>`;
+            el.appendChild(div);
+            el.scrollTop = el.scrollHeight;
+            // Update message count
+            state.responseCount = el.querySelectorAll('.msg.assistant').length;
+            document.getElementById('msg-count-stat').textContent = el.children.length + ' MESSAGES';
+            document.getElementById('tele-msgs').textContent = el.children.length;
+            document.getElementById('resp-count-bb').textContent = state.responseCount;
+            return div.querySelector('.msg-body');
+        }
+
+        function escHtml(s) {
+            return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+        }
+
+        // ── SEND MESSAGE ──
+        async function sendMessage() {
+            if (state.isStreaming) return;
+            if (!state.activeModel) {
+                slog('No model selected', 'warn');
+                return;
+            }
+            const input = document.getElementById('user-input');
+            const text = input.value.trim();
+            if (!text) return;
+            input.value = '';
+            autoResize(input);
+
+            // Add to conversation
+            state.messages.push({
+                role: 'user',
+                content: text
+            });
+            addMsgBubble('user', text);
+            updateCtxDisplay();
+
+            // Build token estimate
+            const estTokens = Math.ceil(text.split(/\s+/).length * 1.3);
+            state.totalTokens += estTokens;
+            document.getElementById('session-toks').textContent = state.totalTokens;
+            document.getElementById('total-toks-bb').textContent = state.totalTokens;
+
+            await runInference(text);
+        }
+
+        async function runInference(userText) {
+            state.isStreaming = true;
+            document.getElementById('send-btn').disabled = true;
+            document.getElementById('thinking').style.display = 'flex';
+
+            const startMs = Date.now();
+            let ttft = null;
+            let tokCount = 0;
+            let fullText = '';
+
+            // Create assistant bubble
+            const el = document.getElementById('messages');
+            const div = document.createElement('div');
+            div.className = 'msg assistant';
+            const ts = new Date().toLocaleTimeString('en', {
+                hour12: false,
+                hour: '2-digit',
+                minute: '2-digit',
+                second: '2-digit'
+            });
+            div.innerHTML = `<div class="msg-role">ASSISTANT · ${state.activeModel.name}</div>
+    <div class="msg-body"><span class="stream-cursor"></span></div>
+    <div class="msg-time">${ts}</div>`;
+            el.appendChild(div);
+            const bodyEl = div.querySelector('.msg-body');
+
+            slog(`Sending to ${state.activeModel.name}...`, 'info');
+
+            // Build request
+            const payload = {
+                model: state.activeModel.name,
+                messages: [
+                    ...(state.systemCtx ? [{
+                        role: 'system',
+                        content: state.systemCtx
+                    }] : []),
+                    ...state.messages
+                ],
+                stream: true,
+                options: {
+                    num_ctx: state.ctxMax
+                }
+            };
+
+            try {
+                const r = await fetch(OLLAMA + '/api/chat', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(payload)
+                });
+
+                if (!r.ok) throw new Error(`HTTP ${r.status}`);
+
+                const reader = r.body.getReader();
+                const dec = new TextDecoder();
+
+                document.getElementById('thinking').style.display = 'none';
+
+                while (true) {
+                    const {
+                        done,
+                        value
+                    } = await reader.read();
+                    if (done) break;
+
+                    const chunk = dec.decode(value, {
+                        stream: true
+                    });
+                    const lines = chunk.split('\n').filter(l => l.trim());
+
+                    for (const line of lines) {
+                        try {
+                            const obj = JSON.parse(line);
+                            if (obj.message?.content) {
+                                if (ttft === null) {
+                                    ttft = Date.now() - startMs;
+                                    document.getElementById('tele-ttft').textContent = ttft + 'ms';
+                                    slog(`First token in ${ttft}ms`, 'data');
+                                }
+                                fullText += obj.message.content;
+                                tokCount++;
+                                bodyEl.textContent = fullText;
+                                bodyEl.insertAdjacentHTML('beforeend', '<span class="stream-cursor"></span>');
+                                el.scrollTop = el.scrollHeight;
+
+                                // Live TPS
+                                const elapsed = (Date.now() - startMs) / 1000;
+                                if (elapsed > 0) {
+                                    const liveTPS = (tokCount / elapsed).toFixed(1);
+                                    document.getElementById('tps-top').textContent = liveTPS;
+                                    document.getElementById('latency-top').textContent = Math.round(elapsed * 1000) + 'ms';
+                                }
+                            }
+
+                            if (obj.done) {
+                                const totalMs = Date.now() - startMs;
+                                const tps = obj.eval_rate || (tokCount / (totalMs / 1000));
+                                const tpsRound = parseFloat(tps.toFixed(1));
+
+                                // Update telemetry
+                                state.tpsHistory.push(tpsRound);
+                                if (state.tpsHistory.length > 20) state.tpsHistory.shift();
+                                if (tpsRound > state.peakTPS) state.peakTPS = tpsRound;
+
+                                const avgTPS = (state.tpsHistory.reduce((a, b) => a + b, 0) / state.tpsHistory.length).toFixed(1);
+
+                                document.getElementById('tele-tps').textContent = tpsRound + ' t/s';
+                                document.getElementById('tele-peak').textContent = state.peakTPS.toFixed(1) + ' t/s';
+                                document.getElementById('tele-avg').textContent = avgTPS + ' t/s';
+                                document.getElementById('tele-total').textContent = totalMs + 'ms';
+                                document.getElementById('tele-toks').textContent = (obj.eval_count || tokCount) + ' tok';
+                                document.getElementById('tps-top').textContent = tpsRound;
+
+                                renderSparkline();
+                                bodyEl.querySelector('.stream-cursor')?.remove();
+
+                                // Tokens
+                                const outToks = obj.eval_count || tokCount;
+                                state.totalTokens += outToks;
+                                document.getElementById('session-toks').textContent = state.totalTokens;
+                                document.getElementById('total-toks-bb').textContent = state.totalTokens;
+
+                                slog(`Done — ${outToks} tokens · ${tpsRound} t/s · ${totalMs}ms`, 'ok');
+                            }
+                        } catch (e) {
+                            /* skip malformed JSON lines */
+                        }
+                    }
+                }
+
+                // Push assistant reply to history
+                state.messages.push({
+                    role: 'assistant',
+                    content: fullText
+                });
+                updateCtxDisplay();
+
+            } catch (e) {
+                bodyEl.textContent = 'ERROR: ' + e.message;
+                bodyEl.querySelector?.('.stream-cursor')?.remove();
+                slog('Inference error: ' + e.message, 'err');
+                if (e.message.includes('fetch')) {
+                    slog('Is Ollama running? Try: ollama serve', 'warn');
+                }
+            }
+
+            state.isStreaming = false;
+            document.getElementById('send-btn').disabled = false;
+            document.getElementById('thinking').style.display = 'none';
+
+            state.responseCount = document.querySelectorAll('.msg.assistant').length;
+            document.getElementById('msg-count-stat').textContent =
+                document.getElementById('messages').children.length + ' MESSAGES';
+            document.getElementById('tele-msgs').textContent =
+                document.getElementById('messages').children.length;
+            document.getElementById('resp-count-bb').textContent = state.responseCount;
+        }
+
+        // ── SPARKLINE ──
+        function renderSparkline() {
+            const el = document.getElementById('spark-tps');
+            el.innerHTML = '';
+            const max = Math.max(...state.tpsHistory, 1);
+            const total = 20;
+            for (let i = 0; i < total; i++) {
+                const v = state.tpsHistory[i] || 0;
+                const pct = (v / max) * 100;
+                const bar = document.createElement('div');
+                bar.className = 'spark-bar';
+                bar.style.height = Math.max(pct, 2) + '%';
+                bar.style.opacity = v ? '1' : '0.15';
+                bar.title = v ? v.toFixed(1) + ' t/s' : '';
+                el.appendChild(bar);
+            }
+        }
+
+        // ── CONTEXT DISPLAY ──
+        function updateCtxDisplay() {
+            // Rough token estimate: ~1.3 tokens per word
+            const rough = state.messages.reduce((acc, m) =>
+                acc + Math.ceil((m.content || '').split(/\s+/).length * 1.3), 0);
+            const pct = Math.min(rough / state.ctxMax * 100, 100);
+            document.getElementById('tele-ctx-used').textContent = rough.toLocaleString();
+            document.getElementById('ctx-pct').textContent = pct.toFixed(1) + '%';
+            const prog = document.getElementById('ctx-prog');
+            prog.style.width = pct + '%';
+            prog.className = 'progress-fill' + (pct > 80 ? ' m' : pct > 50 ? ' y' : '');
+            const tok = document.getElementById('tok-bar');
+            tok.style.width = pct + '%';
+        }
+
+        // ── INPUT HANDLING ──
+        const textarea = document.getElementById('user-input');
+
+        function autoResize(el) {
+            el.style.height = 'auto';
+            el.style.height = Math.min(el.scrollHeight, 120) + 'px';
+        }
+
+        textarea.addEventListener('input', function() {
+            autoResize(this);
+            // Estimate tokens
+            const words = this.value.trim().split(/\s+/).filter(Boolean).length;
+            const est = Math.ceil(words * 1.3);
+            document.getElementById('input-tok-count').textContent = est + ' TOKENS EST.';
+        });
+
+        textarea.addEventListener('keydown', e => {
+            if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                sendMessage();
+            }
+        });
+
+        // ── INITIAL SYSTEM MESSAGE ──
+        function showWelcome() {
+            const welcomeEl = document.getElementById('messages');
+            const div = document.createElement('div');
+            div.className = 'msg system';
+            div.innerHTML = `
+    <div class="msg-role">NEUROS</div>
+    <div class="msg-body" style="border-left-color:var(--c);background:rgba(99,220,255,0.05)">NEUROS — Local AI OS
+Zero cloud. Zero API keys. Your GPU. Your data.
+
+Running entirely on your machine via Ollama.
+Select a model from the sidebar to begin inference.
+
+This interface instruments every token — latency, throughput,
+context usage — in real time. Everything you see is live data.
+
+Type 'help' or select a context preset above.</div>
+    <div class="msg-time">${new Date().toLocaleTimeString('en',{hour12:false})}</div>`;
+            welcomeEl.appendChild(div);
+        }
+
+        // ── BOOT ──
+        (async function boot() {
+            slog('NEUROS v2.1.0 starting', 'info');
+            slog('Runtime: single HTML file, zero dependencies', 'info');
+            slog('Backend: Ollama REST API (localhost:11434)', 'info');
+            showWelcome();
+            await checkOllama();
+            await refreshModels();
+            slog('Ready.', 'ok');
+        })();
+
+        // Re-check Ollama every 30s
+        setInterval(checkOllama, 30000);
+        // Sparkline placeholder bars
+        for (let i = 0; i < 20; i++) {
+            const b = document.createElement('div');
+            b.className = 'spark-bar';
+            b.style.height = '2%';
+            b.style.opacity = '0.1';
+            document.getElementById('spark-tps').appendChild(b);
+        }
+    </script>
+</body>
+
+</html>

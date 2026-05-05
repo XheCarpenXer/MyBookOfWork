@@ -1,0 +1,420 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1.0" />
+    <title>Entropia Nexus OS</title>
+    <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;700;800&family=DM+Mono:wght@300;400&family=Bebas+Neue&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg: #03030b;
+            --panel: #0b0b18;
+            --glass: rgba(255, 255, 255, .04);
+            --border: rgba(255, 255, 255, .08);
+            --text: #ebe8ff;
+            --muted: rgba(235, 232, 255, .45);
+            --purple: #7c6fff;
+            --pink: #ff6f91;
+            --cyan: #00f5d4;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box
+        }
+
+        body {
+            background: var(--bg);
+            color: var(--text);
+            font-family: Syne, sans-serif;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        nav {
+            height: 70px;
+            display: flex;
+            align-items: center;
+            padding: 0 32px;
+            border-bottom: 1px solid var(--border);
+            background: rgba(3, 3, 11, .94);
+            backdrop-filter: blur(20px);
+        }
+
+        .logo {
+            font-family: "Bebas Neue";
+            font-size: 32px;
+            letter-spacing: .12em;
+            background: linear-gradient(90deg, var(--purple), var(--pink), var(--cyan));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        #app {
+            display: grid;
+            grid-template-columns: 280px 1fr;
+            height: calc(100vh - 70px);
+        }
+
+        #sidebar {
+            border-right: 1px solid var(--border);
+            padding: 20px;
+            background: rgba(255, 255, 255, .02);
+            overflow: auto;
+        }
+
+        .module {
+            padding: 18px;
+            border: 1px solid var(--border);
+            background: var(--glass);
+            margin-bottom: 14px;
+            cursor: pointer;
+            transition: .25s;
+        }
+
+        .module:hover {
+            transform: translateY(-3px);
+            border-color: var(--purple);
+        }
+
+        .module h3 {
+            font-size: 18px;
+            margin-bottom: 8px;
+            font-family: "Bebas Neue";
+            letter-spacing: .08em;
+        }
+
+        .module p {
+            font-size: 12px;
+            line-height: 1.6;
+            color: var(--muted);
+            font-family: "DM Mono";
+        }
+
+        #workspace {
+            padding: 24px;
+            overflow: auto;
+        }
+
+        .panel {
+            display: none
+        }
+
+        .panel.active {
+            display: block
+        }
+
+        textarea,
+        input,
+        select {
+            width: 100%;
+            background: #090913;
+            color: var(--text);
+            border: 1px solid var(--border);
+            padding: 14px;
+            font-family: "DM Mono";
+            margin-bottom: 14px;
+            outline: none;
+        }
+
+        textarea {
+            resize: vertical;
+            min-height: 220px
+        }
+
+        button {
+            padding: 12px 18px;
+            border: none;
+            cursor: pointer;
+            background: var(--purple);
+            color: #fff;
+            font-weight: 700;
+            margin-right: 8px;
+        }
+
+        button:hover {
+            opacity: .92
+        }
+
+        .output {
+            margin-top: 18px;
+            padding: 18px;
+            background: #090913;
+            border: 1px solid var(--border);
+            white-space: pre-wrap;
+            font-family: "DM Mono";
+            line-height: 1.7;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 18px;
+            font-family: "DM Mono";
+            font-size: 13px;
+        }
+
+        td,
+        th {
+            padding: 12px;
+            border: 1px solid var(--border);
+            text-align: left;
+        }
+
+        canvas {
+            width: 100%;
+            height: 520px;
+            background: #090913;
+            border: 1px solid var(--border);
+            margin-top: 16px;
+        }
+    </style>
+</head>
+
+<body>
+    <nav>
+        <div class="logo">ENTROPIA NEXUS</div>
+        <div style="margin-left:auto;font-family:'DM Mono';font-size:12px;color:var(--muted)">LOCAL STRATEGIC OPERATING SYSTEM</div>
+    </nav>
+
+    <div id="app">
+        <div id="sidebar">
+            <div class="module" onclick="showPanel('synth')">
+                <h3>SYNTHESIS ENGINE</h3>
+                <p>Merge competing specs, prompts, plans, or strategies into a unified artifact.</p>
+            </div>
+            <div class="module" onclick="showPanel('graph')">
+                <h3>TOKEN WEAVER</h3>
+                <p>Extract semantic structures and relationship networks from text.</p>
+            </div>
+            <div class="module" onclick="showPanel('sim')">
+                <h3>SCENARIO SIMULATOR</h3>
+                <p>Weighted decision analysis across uncertain futures.</p>
+            </div>
+        </div>
+
+        <div id="workspace">
+
+            <div id="synth" class="panel active">
+                <h2 style="margin-bottom:18px">Synthesis Engine</h2>
+                <textarea id="inputA" placeholder="Paste document A"></textarea>
+                <textarea id="inputB" placeholder="Paste document B"></textarea>
+                <button onclick="runSynthesis()">Synthesize</button>
+                <button onclick="saveState()">Save</button>
+                <div id="synthOutput" class="output"></div>
+            </div>
+
+            <div id="graph" class="panel">
+                <h2 style="margin-bottom:18px">Token Weaver</h2>
+                <textarea id="graphInput" placeholder="Paste text to analyze"></textarea>
+                <button onclick="buildGraph()">Analyze</button>
+                <div id="graphOutput" class="output"></div>
+                <canvas id="graphCanvas" width="1000" height="520"></canvas>
+            </div>
+
+            <div id="sim" class="panel">
+                <h2 style="margin-bottom:18px">Scenario Simulator</h2>
+                <input id="scenarioName" placeholder="Scenario name">
+                <input id="probability" type="number" min="0" max="100" placeholder="Probability %">
+                <input id="impact" type="number" min="-100" max="100" placeholder="Impact score">
+                <button onclick="addScenario()">Add Scenario</button>
+                <button onclick="computeScenario()">Compute</button>
+                <table id="scenarioTable">
+                    <thead>
+                        <tr>
+                            <th>Name</th>
+                            <th>Probability</th>
+                            <th>Impact</th>
+                            <th>Weighted Score</th>
+                        </tr>
+                    </thead>
+                    <tbody></tbody>
+                </table>
+                <div id="simOutput" class="output"></div>
+            </div>
+
+        </div>
+    </div>
+
+    <script>
+        let scenarios = []
+
+        function showPanel(id) {
+            document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'))
+            document.getElementById(id).classList.add('active')
+        }
+
+        function tokenize(text) {
+            return text.toLowerCase()
+                .replace(/[^\w\s]/g, '')
+                .split(/\s+/)
+                .filter(x => x.length > 3)
+        }
+
+        function runSynthesis() {
+            const a = document.getElementById('inputA').value
+            const b = document.getElementById('inputB').value
+
+            const ta = tokenize(a)
+            const tb = tokenize(b)
+
+            const freq = {}
+            ta.concat(tb).forEach(w => freq[w] = (freq[w] || 0) + 1)
+
+            const ranked = Object.entries(freq)
+                .sort((a, b) => b[1] - a[1])
+                .slice(0, 40)
+                .map(x => x[0])
+
+            const common = ta.filter(x => tb.includes(x))
+            const uniqueA = ta.filter(x => !tb.includes(x))
+            const uniqueB = tb.filter(x => !ta.includes(x))
+
+            const result =
+                `COMMON THEMES
+${[...new Set(common)].slice(0,20).join(', ')}
+
+PRIMARY SIGNALS
+${ranked.join(', ')}
+
+UNIQUE TO A
+${[...new Set(uniqueA)].slice(0,15).join(', ')}
+
+UNIQUE TO B
+${[...new Set(uniqueB)].slice(0,15).join(', ')}
+
+MERGED THESIS
+Combine shared concepts around ${ranked.slice(0,8).join(', ')} while preserving differentiated strengths from both sources.`
+
+            document.getElementById('synthOutput').textContent = result
+        }
+
+        function buildGraph() {
+            const text = document.getElementById('graphInput').value
+            const words = tokenize(text)
+            const freq = {}
+
+            words.forEach(w => freq[w] = (freq[w] || 0) + 1)
+
+            const nodes = Object.entries(freq)
+                .sort((a, b) => b[1] - a[1])
+                .slice(0, 18)
+
+            document.getElementById('graphOutput').textContent =
+                nodes.map(x => `${x[0]} : ${x[1]}`).join('\n')
+
+            const canvas = document.getElementById('graphCanvas')
+            const ctx = canvas.getContext('2d')
+            ctx.clearRect(0, 0, canvas.width, canvas.height)
+
+            const centerX = canvas.width / 2
+            const centerY = canvas.height / 2
+            const radius = 180
+
+            const positions = []
+
+            nodes.forEach((n, i) => {
+                const angle = (Math.PI * 2 / nodes.length) * i
+                const x = centerX + Math.cos(angle) * radius
+                const y = centerY + Math.sin(angle) * radius
+                positions.push({
+                    x,
+                    y,
+                    label: n[0]
+                })
+            })
+
+            ctx.strokeStyle = 'rgba(124,111,255,.3)'
+            positions.forEach((p, i) => {
+                positions.forEach((q, j) => {
+                    if (i !== j && Math.random() > .7) {
+                        ctx.beginPath()
+                        ctx.moveTo(p.x, p.y)
+                        ctx.lineTo(q.x, q.y)
+                        ctx.stroke()
+                    }
+                })
+            })
+
+            ctx.fillStyle = '#7c6fff'
+            ctx.font = '14px monospace'
+
+            positions.forEach(p => {
+                ctx.beginPath()
+                ctx.arc(p.x, p.y, 8, 0, Math.PI * 2)
+                ctx.fill()
+                ctx.fillText(p.label, p.x + 12, p.y + 4)
+            })
+        }
+
+        function addScenario() {
+            const name = document.getElementById('scenarioName').value
+            const probability = parseFloat(document.getElementById('probability').value)
+            const impact = parseFloat(document.getElementById('impact').value)
+
+            if (!name || isNaN(probability) || isNaN(impact)) return
+
+            scenarios.push({
+                name,
+                probability,
+                impact
+            })
+            renderScenarios()
+        }
+
+        function renderScenarios() {
+            const tbody = document.querySelector('#scenarioTable tbody')
+            tbody.innerHTML = ''
+
+            scenarios.forEach(s => {
+                const tr = document.createElement('tr')
+                const score = (s.probability / 100) * s.impact
+                tr.innerHTML = `
+<td>${s.name}</td>
+<td>${s.probability}%</td>
+<td>${s.impact}</td>
+<td>${score.toFixed(2)}</td>
+`
+                tbody.appendChild(tr)
+            })
+        }
+
+        function computeScenario() {
+            let total = 0
+            scenarios.forEach(s => total += (s.probability / 100) * s.impact)
+            document.getElementById('simOutput').textContent =
+                `Aggregate Weighted Score: ${total.toFixed(2)}
+
+Interpretation:
+${total>20?'Strong positive expected value':
+total>0?'Moderate positive expected value':
+total===0?'Neutral':
+'Negative expected value'}`
+        }
+
+        function saveState() {
+            localStorage.setItem('entropia_state', JSON.stringify({
+                a: document.getElementById('inputA').value,
+                b: document.getElementById('inputB').value,
+                graph: document.getElementById('graphInput').value,
+                scenarios
+            }))
+        }
+
+        function loadState() {
+            const data = JSON.parse(localStorage.getItem('entropia_state') || '{}')
+            if (data.a) document.getElementById('inputA').value = data.a
+            if (data.b) document.getElementById('inputB').value = data.b
+            if (data.graph) document.getElementById('graphInput').value = data.graph
+            if (data.scenarios) {
+                scenarios = data.scenarios;
+                renderScenarios()
+            }
+        }
+        loadState()
+    </script>
+</body>
+
+</html>

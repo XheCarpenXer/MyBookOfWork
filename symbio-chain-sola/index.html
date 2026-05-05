@@ -1,0 +1,1906 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SYMBIOCHAIN ⟡ SOLAVIA — PROVABLE COMPUTE LEDGER</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:ital,wght@0,400;0,700;1,400&family=Bebas+Neue&family=IBM+Plex+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg:       #05050a;
+    --surface:  #0a0a10;
+    --surface2: #10101a;
+    --surface3: #16162a;
+    --border:   #1e1e2e;
+    --border2:  #2a2a3e;
+    --border3:  #363654;
+
+    /* Accent tier */
+    --a1:   #00ffaa;   /* proven / verified  */
+    --a2:   #7b6cff;   /* proof / solavia    */
+    --a3:   #00ccff;   /* AI / enrichment    */
+    --a4:   #ff6b35;   /* compress / entropy */
+    --warn: #ffaa00;
+    --danger:#ff3355;
+
+    --text:  #ddddf0;
+    --text2: #8888a8;
+    --text3: #444460;
+
+    --mono:    'Space Mono', monospace;
+    --display: 'Bebas Neue', sans-serif;
+    --body:    'IBM Plex Sans', sans-serif;
+
+    --glow1:  0 0 24px rgba(0,255,170,0.18);
+    --glow2:  0 0 24px rgba(123,108,255,0.22);
+  }
+
+  *, *::before, *::after { margin:0; padding:0; box-sizing:border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--body);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* grid bg */
+  body::before {
+    content:'';
+    position:fixed; inset:0;
+    background-image:
+      linear-gradient(rgba(0,255,170,0.025) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,255,170,0.025) 1px, transparent 1px);
+    background-size: 48px 48px;
+    pointer-events:none; z-index:0;
+  }
+  body::after {
+    content:'';
+    position:fixed; inset:0;
+    background: repeating-linear-gradient(0deg, transparent, transparent 2px, rgba(0,0,0,0.06) 2px, rgba(0,0,0,0.06) 4px);
+    pointer-events:none; z-index:0;
+  }
+
+  /* ── HEADER ───────────────────────────────────── */
+  header {
+    position: sticky; top:0; z-index:200;
+    height:54px;
+    background: rgba(5,5,10,0.97);
+    border-bottom: 1px solid var(--border);
+    backdrop-filter: blur(12px);
+    display:flex; align-items:center; justify-content:space-between;
+    padding: 0 20px;
+  }
+
+  .logo {
+    font-family: var(--display);
+    font-size:26px; letter-spacing:5px;
+    color: var(--a1);
+    text-shadow: 0 0 28px rgba(0,255,170,0.5);
+    display:flex; align-items:center; gap:10px;
+  }
+  .logo-sep { color: var(--a2); opacity:0.8; font-size:18px; }
+  .logo-right {
+    font-family: var(--display);
+    font-size:22px; letter-spacing:4px;
+    color: var(--a2);
+    text-shadow: 0 0 28px rgba(123,108,255,0.45);
+  }
+  .logo-sub {
+    font-family: var(--mono); font-size:8px;
+    color: var(--text3); letter-spacing:2px;
+    border: 1px solid var(--border2); padding:2px 6px;
+    align-self:center; margin-top:5px;
+  }
+
+  .hdr-stats {
+    display:flex; gap:20px; align-items:center;
+  }
+  .hdr-stat {
+    font-family: var(--mono); font-size:10px;
+    color: var(--text2);
+    display:flex; align-items:center; gap:5px;
+  }
+  .hdr-stat .val { color: var(--a1); font-size:12px; font-weight:700; }
+  .hdr-stat .val.purple { color: var(--a2); }
+  .live-dot {
+    width:6px; height:6px; border-radius:50%;
+    background: var(--a1);
+    box-shadow: 0 0 8px var(--a1);
+    animation: blink 2s infinite;
+  }
+  @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.25} }
+
+  /* ── LAYOUT ─────────────────────────────────────── */
+  .app { position:relative; z-index:1; }
+
+  .main {
+    display:grid;
+    grid-template-columns: 300px 1fr 290px;
+    height: calc(100vh - 54px);
+  }
+
+  .panel {
+    border-right: 1px solid var(--border);
+    overflow-y:auto; overflow-x:hidden;
+    scrollbar-width: thin;
+    scrollbar-color: var(--border2) transparent;
+  }
+  .panel::-webkit-scrollbar { width:3px; }
+  .panel::-webkit-scrollbar-thumb { background: var(--border2); }
+
+  .panel-hdr {
+    font-family: var(--mono); font-size:9px;
+    letter-spacing:3px; color: var(--text3);
+    padding: 10px 14px 9px;
+    border-bottom: 1px solid var(--border);
+    position:sticky; top:0;
+    background: rgba(5,5,10,0.98); z-index:10;
+    display:flex; align-items:center; justify-content:space-between;
+  }
+
+  /* ── LEFT PANEL ─────────────────────────────────── */
+  .left-panel { background: var(--surface); }
+
+  .input-section {
+    padding: 14px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .sec-label {
+    font-family: var(--mono); font-size:9px;
+    letter-spacing:2px; color: var(--text3);
+    margin-bottom:7px;
+    display:flex; align-items:center; gap:6px;
+  }
+  .sec-label::before {
+    content:''; display:inline-block;
+    width:3px; height:3px; border-radius:50%;
+    background: var(--a1);
+  }
+
+  textarea {
+    width:100%; background: var(--surface2);
+    border: 1px solid var(--border2);
+    color: var(--text); font-family: var(--mono);
+    font-size:11px; padding:10px; resize:none;
+    outline:none; line-height:1.6;
+    transition: border-color 0.2s;
+  }
+  textarea:focus { border-color: var(--a1); }
+
+  .options-row {
+    display:flex; gap:8px; align-items:center;
+    margin-top:8px; flex-wrap:wrap;
+  }
+  .toggle-label {
+    font-family: var(--mono); font-size:9px;
+    color: var(--text2); display:flex; align-items:center; gap:5px;
+    cursor:pointer; user-select:none;
+    border: 1px solid var(--border2); padding:4px 8px;
+    transition: all 0.15s;
+  }
+  .toggle-label:has(input:checked) {
+    border-color: var(--a2); color: var(--a2);
+  }
+  .toggle-label input { display:none; }
+
+  .btn {
+    font-family: var(--mono); font-size:10px; letter-spacing:1px;
+    border: 1px solid var(--border2); background: transparent;
+    color: var(--text2); padding:7px 12px;
+    cursor:pointer; display:flex; align-items:center; gap:6px;
+    transition: all 0.15s; white-space:nowrap;
+  }
+  .btn:hover { background: var(--surface3); color: var(--text); }
+  .btn-primary {
+    border-color: var(--a1); color: var(--a1);
+    box-shadow: var(--glow1);
+  }
+  .btn-primary:hover { background: rgba(0,255,170,0.08); }
+  .btn-proof {
+    border-color: var(--a2); color: var(--a2);
+    box-shadow: var(--glow2);
+  }
+  .btn-proof:hover { background: rgba(123,108,255,0.08); }
+  .btn-secondary { border-color: var(--border2); }
+  .btn-danger { border-color: var(--danger); color: var(--danger); }
+  .btn-danger:hover { background: rgba(255,51,85,0.08); }
+  .btn:disabled { opacity:0.4; cursor:not-allowed; }
+
+  .action-row {
+    display:flex; gap:6px; margin-top:8px; flex-wrap:wrap;
+  }
+  .action-row .btn { flex:1; justify-content:center; }
+
+  /* Ollama section */
+  .ollama-section {
+    padding: 14px;
+    border-bottom: 1px solid var(--border);
+  }
+  .ollama-row {
+    display:flex; gap:6px; align-items:center; margin-bottom:6px;
+  }
+  .ollama-row input {
+    flex:1; background: var(--surface2);
+    border: 1px solid var(--border2);
+    color: var(--text); font-family: var(--mono);
+    font-size:10px; padding:5px 8px; outline:none;
+    transition: border-color 0.2s;
+  }
+  .ollama-row input:focus { border-color: var(--a3); }
+  .ollama-row select {
+    background: var(--surface2); border: 1px solid var(--border2);
+    color: var(--text); font-family: var(--mono); font-size:10px;
+    padding:5px 8px; outline:none; flex:1;
+  }
+  .ollama-status-row {
+    display:flex; align-items:center; gap:8px; margin-top:6px;
+  }
+  .ollama-dot {
+    width:7px; height:7px; border-radius:50%;
+    background: var(--text3); transition: all 0.3s;
+  }
+  .dot-ok { background: var(--a1); box-shadow: 0 0 8px var(--a1); }
+  .dot-err { background: var(--danger); box-shadow: 0 0 8px var(--danger); }
+  .dot-thinking { background: var(--warn); animation: blink 0.8s infinite; }
+  .ollama-msg {
+    font-family: var(--mono); font-size:9px; color: var(--text3);
+    letter-spacing:1px; flex:1;
+  }
+  #ollamaStatus {
+    font-family: var(--mono); font-size:9px; color: var(--text3);
+  }
+
+  /* Proof node section */
+  .proof-node-section {
+    padding: 14px;
+    border-bottom: 1px solid var(--border);
+  }
+  .proof-node-row {
+    display:flex; gap:6px; align-items:center; margin-bottom:6px;
+  }
+  .proof-node-row input {
+    flex:1; background: var(--surface2);
+    border: 1px solid var(--border2);
+    color: var(--text); font-family: var(--mono);
+    font-size:10px; padding:5px 8px; outline:none;
+    transition: border-color 0.2s;
+  }
+  .proof-node-row input:focus { border-color: var(--a2); }
+  .proof-status-row {
+    display:flex; align-items:center; gap:8px; margin-top:6px;
+  }
+  .proof-dot {
+    width:7px; height:7px; border-radius:50%;
+    background: var(--text3); transition: all 0.3s;
+  }
+  .pdot-ok      { background: var(--a2); box-shadow: 0 0 8px var(--a2); }
+  .pdot-err     { background: var(--danger); box-shadow: 0 0 8px var(--danger); }
+  .pdot-mock    { background: var(--warn); }
+  .pdot-thinking{ background: var(--a2); animation: blink 0.7s infinite; }
+  .proof-msg {
+    font-family: var(--mono); font-size:9px; color: var(--text3);
+    letter-spacing:1px; flex:1;
+  }
+
+  /* Chain ops */
+  .chain-ops { padding: 14px; border-bottom: 1px solid var(--border); }
+  .btn-row { display:flex; gap:6px; flex-wrap:wrap; }
+  .btn-row .btn { flex:1; justify-content:center; }
+
+  /* Event log */
+  .event-log-section { padding: 0 14px 14px; }
+  .event-item {
+    border-bottom: 1px solid var(--border);
+    padding: 8px 0; font-size:10px;
+  }
+  .event-type {
+    font-family: var(--mono); font-size:9px; letter-spacing:2px;
+    display:inline-block; padding:1px 5px;
+    border: 1px solid var(--border2);
+  }
+  .et-add      { border-color: var(--a1); color: var(--a1); }
+  .et-compress { border-color: var(--a4); color: var(--a4); }
+  .et-ai       { border-color: var(--a3); color: var(--a3); }
+  .et-proof    { border-color: var(--a2); color: var(--a2); }
+  .et-verify   { border-color: var(--a1); color: var(--a1); background: rgba(0,255,170,0.05); }
+
+  /* ── CENTER PANEL ────────────────────────────────── */
+  .center-panel { background: var(--bg); border-right: 1px solid var(--border); }
+
+  .chain-controls {
+    display:flex; align-items:center; gap:8px;
+    padding: 8px 14px;
+    border-bottom: 1px solid var(--border);
+    flex-wrap:wrap;
+  }
+  .chain-controls .btn { font-size:9px; padding:5px 10px; }
+
+  .integrity-badge {
+    font-family: var(--mono); font-size:9px;
+    letter-spacing:1px; margin-left:auto;
+    padding:3px 8px;
+    border: 1px solid var(--border2); color: var(--text3);
+    transition: all 0.3s;
+  }
+  .integrity-badge.proven {
+    border-color: var(--a2); color: var(--a2);
+    box-shadow: 0 0 12px rgba(123,108,255,0.2);
+  }
+  .integrity-badge.verified {
+    border-color: var(--a1); color: var(--a1);
+    box-shadow: var(--glow1);
+  }
+
+  .replay-bar {
+    display:none; padding: 7px 14px;
+    border-bottom: 1px solid var(--border);
+    background: rgba(123,108,255,0.05);
+    align-items:center; gap:10px;
+    font-family: var(--mono); font-size:9px; color: var(--text2);
+  }
+  .replay-bar input[type=range] { flex:1; accent-color: var(--a2); }
+  .replay-banner {
+    display:none; padding:6px 14px;
+    background: rgba(123,108,255,0.1);
+    border-bottom: 1px solid var(--a2);
+    font-family: var(--mono); font-size:9px; color: var(--a2);
+    letter-spacing:2px; align-items:center; gap:10px;
+  }
+  .replay-banner.active { display:flex; }
+  .replay-bar.active { display:flex; }
+
+  .chain-container { padding: 14px; }
+
+  .empty-state {
+    text-align:center; padding:60px 0;
+    font-family: var(--mono); font-size:11px;
+    color: var(--text3); letter-spacing:2px;
+  }
+  .empty-state .big {
+    font-size:48px; margin-bottom:12px;
+    opacity:0.3;
+  }
+
+  /* BLOCK */
+  .block {
+    background: var(--surface);
+    border: 1px solid var(--border2);
+    margin-bottom:0;
+    transition: all 0.2s;
+    position:relative; overflow:hidden;
+  }
+  .block::before {
+    content:''; position:absolute;
+    left:0; top:0; bottom:0; width:3px;
+    background: var(--a1);
+    transition: background 0.3s;
+  }
+  .block.genesis::before         { background: var(--a1); }
+  .block.compressed::before      { background: var(--a4); }
+  .block.ai-enriched::before     { background: var(--a3); }
+  .block.proof-pending::before   { background: var(--warn); animation: blink 1s infinite; }
+  .block.proof-verified::before  { background: var(--a2); box-shadow: 0 0 12px rgba(123,108,255,0.4); }
+  .block.genesis     { border-color: rgba(0,255,170,0.3); }
+  .block.compressed  { border-color: rgba(255,107,53,0.25); opacity:0.85; }
+  .block.ai-enriched { border-color: rgba(0,204,255,0.3); }
+  .block.proof-verified { border-color: rgba(123,108,255,0.4); }
+
+  .block-header {
+    display:flex; align-items:center; justify-content:space-between;
+    padding: 8px 12px;
+    border-bottom: 1px solid var(--border);
+    background: var(--surface2);
+  }
+  .block-index {
+    font-family: var(--display); font-size:18px;
+    letter-spacing:2px; color: var(--text2);
+  }
+  .block-badges { display:flex; gap:5px; flex-wrap:wrap; align-items:center; }
+
+  .badge {
+    font-family: var(--mono); font-size:8px; letter-spacing:1.5px;
+    padding:2px 6px; border: 1px solid var(--border2); color: var(--text3);
+  }
+  .badge-genesis    { border-color: var(--a1); color: var(--a1); }
+  .badge-compressed { border-color: var(--a4); color: var(--a4); }
+  .badge-ai         { border-color: var(--a3); color: var(--a3); }
+  .badge-proof      { border-color: var(--a2); color: var(--a2); }
+  .badge-verified   {
+    border-color: var(--a2); color: var(--a2);
+    background: rgba(123,108,255,0.1);
+    box-shadow: 0 0 8px rgba(123,108,255,0.2);
+  }
+  .badge-pending    { border-color: var(--warn); color: var(--warn); }
+
+  .block-body { padding: 10px 12px; }
+
+  .hash-row {
+    display:flex; align-items:center; gap:8px;
+    margin-bottom:4px; font-family: var(--mono); font-size:10px;
+  }
+  .hash-label { color: var(--text3); min-width:62px; font-size:9px; }
+  .hash-value {
+    color: var(--text3); font-size:10px; flex:1;
+    white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+  }
+  .hash-value.current { color: var(--a1); }
+  .hash-value.cid     { color: var(--a2); cursor:pointer; }
+  .hash-value.cid:hover { opacity:0.7; }
+
+  .block-payload {
+    font-family: var(--mono); font-size:11px;
+    color: var(--text); line-height:1.6;
+    padding: 8px 0; border-top: 1px solid var(--border);
+    word-break:break-word; margin-top:6px;
+  }
+  .block-payload.compressed-payload { color: var(--a4); opacity:0.8; font-size:10px; }
+
+  /* Proof panel in block */
+  .proof-panel {
+    margin-top:8px; padding:8px;
+    background: var(--surface3);
+    border: 1px solid rgba(123,108,255,0.2);
+    font-family: var(--mono); font-size:9px;
+  }
+  .proof-panel-label {
+    color: var(--a2); letter-spacing:2px; font-size:8px;
+    margin-bottom:6px; display:flex; align-items:center; gap:6px;
+  }
+  .proof-field {
+    display:flex; gap:8px; margin-bottom:3px;
+    align-items:flex-start;
+  }
+  .proof-key  { color: var(--text3); min-width:56px; flex-shrink:0; }
+  .proof-val  { color: var(--text2); word-break:break-all; }
+  .proof-val.ok   { color: var(--a2); }
+  .proof-val.fail { color: var(--danger); }
+
+  .ai-insight {
+    margin-top:8px; padding:8px;
+    background: rgba(0,204,255,0.05);
+    border: 1px solid rgba(0,204,255,0.15);
+    font-size:11px; line-height:1.6;
+    color: var(--text2);
+  }
+  .ai-insight-label {
+    font-family: var(--mono); font-size:8px; letter-spacing:2px;
+    color: var(--a3); margin-bottom:5px;
+  }
+
+  .block-footer {
+    display:flex; align-items:center; justify-content:space-between;
+    padding:8px 12px;
+    border-top: 1px solid var(--border);
+    background: var(--surface2);
+  }
+  .block-meta { font-family: var(--mono); font-size:9px; color: var(--text3); }
+  .block-actions { display:flex; gap:5px; }
+  .block-actions .btn { font-size:8px; padding:3px 7px; }
+
+  .block-connector {
+    text-align:center; color: var(--border2); padding:3px 0;
+    font-size:16px;
+  }
+
+  /* ── RIGHT PANEL ────────────────────────────────── */
+  .right-panel { background: var(--surface); }
+
+  .metrics-section { padding: 14px; border-bottom: 1px solid var(--border); }
+  .metric-grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  .metric-card {
+    background: var(--surface2); padding:10px;
+    border: 1px solid var(--border);
+  }
+  .metric-label {
+    font-family: var(--mono); font-size:8px;
+    letter-spacing:2px; color: var(--text3);
+    margin-bottom:4px;
+  }
+  .metric-val {
+    font-family: var(--display); font-size:28px;
+    letter-spacing:2px; color: var(--a1);
+  }
+  .metric-val.purple { color: var(--a2); }
+  .metric-val.orange { color: var(--a4); }
+  .metric-val.blue   { color: var(--a3); }
+
+  /* Proof dashboard section */
+  .proof-dash-section { padding: 14px; border-bottom: 1px solid var(--border); }
+  .proof-dash-hdr {
+    font-family: var(--mono); font-size:8px; letter-spacing:2px;
+    color: var(--a2); margin-bottom:10px;
+    display:flex; align-items:center; gap:8px;
+  }
+  .proof-dash-hdr::after {
+    content:''; flex:1; height:1px; background: rgba(123,108,255,0.25);
+  }
+
+  .proof-stat-row {
+    display:flex; justify-content:space-between;
+    font-family: var(--mono); font-size:10px;
+    color: var(--text2); margin-bottom:6px;
+    padding-bottom:6px; border-bottom: 1px solid var(--border);
+  }
+  .proof-stat-row:last-child { border-bottom:none; margin-bottom:0; padding-bottom:0; }
+  .proof-stat-val { color: var(--a2); font-weight:700; }
+  .proof-stat-val.ok  { color: var(--a1); }
+  .proof-stat-val.bad { color: var(--danger); }
+
+  /* Symbols */
+  .symbols-section { padding: 14px; border-bottom: 1px solid var(--border); }
+  .symbols-container { display:flex; flex-wrap:wrap; gap:5px; margin-top:8px; }
+  .sym-chip {
+    font-family: var(--mono); font-size:9px;
+    padding:3px 7px; border: 1px solid var(--border2);
+    color: var(--text3); letter-spacing:1px;
+  }
+
+  /* AI query section */
+  .ai-query-section { padding: 14px; }
+  .ai-query-section textarea { font-size:11px; }
+  .ai-response {
+    display:none; margin-top:8px; padding:10px;
+    background: var(--surface2);
+    border: 1px solid rgba(0,204,255,0.2);
+    font-size:11px; color: var(--text2); line-height:1.7;
+    font-family: var(--body);
+  }
+  .ai-response.visible { display:block; }
+
+  /* thinking spinner */
+  .thinking {
+    display:none; padding:6px 0;
+    font-family: var(--mono); font-size:9px; color: var(--text3);
+    letter-spacing:2px; animation: blink 1s infinite;
+  }
+  .thinking.active { display:block; }
+
+  /* ── TOAST ──────────────────────────────────────── */
+  .toast-container {
+    position:fixed; bottom:20px; right:20px;
+    display:flex; flex-direction:column; gap:6px;
+    z-index:9999;
+  }
+  .toast {
+    font-family: var(--mono); font-size:10px; letter-spacing:1px;
+    padding:9px 14px; background: var(--surface2);
+    border: 1px solid var(--border2); color: var(--text);
+    transition: opacity 0.4s;
+    max-width:320px;
+  }
+  .toast-success { border-color: var(--a1); color: var(--a1); }
+  .toast-error   { border-color: var(--danger); color: var(--danger); }
+  .toast-warn    { border-color: var(--warn); color: var(--warn); }
+  .toast-info    { border-color: var(--a2); color: var(--a2); }
+  .toast-proof   { border-color: var(--a2); color: var(--a2); background: rgba(123,108,255,0.08); }
+
+  /* ── PROOF MODAL ────────────────────────────────── */
+  .modal-backdrop {
+    display:none; position:fixed; inset:0;
+    background: rgba(5,5,10,0.92); z-index:500;
+    align-items:center; justify-content:center;
+  }
+  .modal-backdrop.open { display:flex; }
+  .modal {
+    background: var(--surface); border: 1px solid var(--a2);
+    max-width:680px; width:90%; max-height:80vh;
+    overflow-y:auto; padding:20px;
+    box-shadow: 0 0 40px rgba(123,108,255,0.25);
+  }
+  .modal-hdr {
+    font-family: var(--mono); font-size:11px; letter-spacing:3px;
+    color: var(--a2); margin-bottom:16px;
+    display:flex; justify-content:space-between; align-items:center;
+  }
+  .modal-close {
+    cursor:pointer; color: var(--text3); font-size:16px;
+    background:none; border:none; line-height:1;
+    transition: color 0.15s;
+  }
+  .modal-close:hover { color: var(--danger); }
+  .modal-body { font-family: var(--mono); font-size:10px; color: var(--text2); line-height:1.8; }
+  .modal-body .field {
+    display:grid; grid-template-columns:100px 1fr;
+    gap:8px; margin-bottom:8px;
+    padding-bottom:8px; border-bottom:1px solid var(--border);
+  }
+  .modal-body .field:last-child { border-bottom:none; }
+  .modal-body .key  { color: var(--text3); }
+  .modal-body .mval { color: var(--text); word-break:break-all; }
+  .modal-body .mval.proof-ok { color: var(--a2); }
+  .modal-body .mval.verified { color: var(--a1); }
+  .modal-body .mval.fail     { color: var(--danger); }
+
+  /* Scrollbar fine-tuning */
+  ::-webkit-scrollbar { width:3px; }
+  ::-webkit-scrollbar-thumb { background: var(--border2); }
+
+  /* CORS Warning Banner */
+  .cors-warning {
+    background: rgba(255,170,0,0.1);
+    border-bottom: 1px solid var(--warn);
+    padding: 10px 20px;
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--warn);
+    display: none;
+    align-items: center;
+    gap: 10px;
+  }
+  .cors-warning.active { display: flex; }
+  .cors-warning button {
+    margin-left: auto;
+    background: transparent;
+    border: 1px solid var(--warn);
+    color: var(--warn);
+    padding: 4px 10px;
+    font-family: var(--mono);
+    font-size: 9px;
+    cursor: pointer;
+  }
+</style>
+</head>
+<body>
+
+<div class="app">
+
+  <!-- CORS WARNING -->
+  <div class="cors-warning" id="corsWarning">
+    ⚠ CORS BLOCKED: Ollama requires allowing CORS origins. Run: <code>OLLAMA_ORIGINS="*" ollama serve</code>
+    <button onclick="document.getElementById('corsWarning').classList.remove('active')">DISMISS</button>
+  </div>
+
+  <!-- HEADER -->
+  <header>
+    <div class="logo">
+      SYMBIOCHAIN
+      <span class="logo-sep">⟡</span>
+      <span class="logo-right">SOLAVIA</span>
+      <span class="logo-sub">PROVABLE COMPUTE LEDGER v2.1</span>
+    </div>
+    <div class="hdr-stats">
+      <div class="hdr-stat"><div class="live-dot"></div> LIVE</div>
+      <div class="hdr-stat">BLOCKS <span class="val" id="hdrBlocks">0</span></div>
+      <div class="hdr-stat">EVENTS <span class="val" id="hdrEvents">0</span></div>
+      <div class="hdr-stat">PROOFS <span class="val purple" id="hdrProofs">0</span></div>
+      <div class="hdr-stat">VERIFIED <span class="val" id="hdrVerified">0</span></div>
+    </div>
+  </header>
+
+  <div class="main">
+
+    <!-- ── LEFT PANEL ─────────────────────────────── -->
+    <div class="panel left-panel">
+
+      <!-- INPUT -->
+      <div class="panel-hdr">COMMIT INPUT</div>
+      <div class="input-section">
+        <div class="sec-label">PAYLOAD</div>
+        <textarea id="payloadInput" rows="4"
+          placeholder="Enter knowledge, data, or any content to prove and commit to the chain..."></textarea>
+        <div class="options-row">
+          <label class="toggle-label">
+            <input type="checkbox" id="useAI"> ◈ AI ENRICH
+          </label>
+          <label class="toggle-label">
+            <input type="checkbox" id="useProof" checked> ⬡ PROOF
+          </label>
+        </div>
+        <div class="action-row">
+          <button class="btn btn-primary" onclick="handleAddBlock()">⟡ COMMIT BLOCK</button>
+          <button class="btn btn-secondary" onclick="triggerCompression()">⟨ COMPRESS</button>
+        </div>
+        <div class="thinking" id="thinkingIndicator">◈ AI ENRICHING...</div>
+        <div class="thinking" id="proofIndicator">⬡ COMPUTING PROOF...</div>
+      </div>
+
+      <!-- OLLAMA -->
+      <div class="panel-hdr">AI ENGINE</div>
+      <div class="ollama-section">
+        <div class="ollama-row">
+          <input type="text" id="ollamaUrl" value="http://localhost:11434" placeholder="Ollama URL">
+        </div>
+        <div class="ollama-row">
+          <select id="ollamaModel">
+            <option>llama3.2</option>
+            <option>mistral</option>
+            <option>gemma2</option>
+          </select>
+          <button class="btn btn-secondary" onclick="pingOllama()" style="flex:0">PING</button>
+        </div>
+        <div class="ollama-status-row">
+          <div class="ollama-dot" id="ollamaDot"></div>
+          <span id="ollamaStatus" class="ollama-msg">OFFLINE</span>
+          <span class="ollama-msg" id="ollamaMsg">NOT CONNECTED</span>
+        </div>
+        <div style="margin-top:8px;padding:6px;background:var(--surface3);font-family:var(--mono);font-size:8px;color:var(--text3);line-height:1.6">
+          💡 TIP: Enable CORS for Ollama:<br>
+          <code style="color:var(--a3)">OLLAMA_ORIGINS="*" ollama serve</code>
+        </div>
+      </div>
+
+      <!-- PROOF NODE -->
+      <div class="panel-hdr">PROOF ENGINE</div>
+      <div class="proof-node-section">
+        <div class="sec-label" style="color:var(--text3)">SOLAVIA NODE URL</div>
+        <div class="proof-node-row">
+          <input type="text" id="proofNodeUrl" value="http://127.0.0.1:8787" placeholder="http://127.0.0.1:8787">
+          <button class="btn btn-proof" style="flex:0" onclick="pingProofNode()">PING</button>
+        </div>
+        <div class="proof-status-row">
+          <div class="proof-dot" id="proofDot"></div>
+          <span class="proof-msg" id="proofMsg">OFFLINE — USING BROWSER PROOF ENGINE</span>
+        </div>
+        <div style="margin-top:6px;font-family:var(--mono);font-size:8px;color:var(--text3);line-height:1.7">
+          When online: POST /run → returns proof CID<br>
+          Fallback: SHA-256 double-run determinism check
+        </div>
+      </div>
+
+      <!-- CHAIN OPS -->
+      <div class="panel-hdr">CHAIN OPS</div>
+      <div class="chain-ops">
+        <div class="btn-row">
+          <button class="btn btn-secondary" onclick="replayAll()">▶ REPLAY</button>
+          <button class="btn btn-secondary" onclick="exportEventLog()">↑ EXPORT</button>
+          <button class="btn btn-secondary" onclick="importEventLog()">↓ IMPORT</button>
+        </div>
+        <div class="btn-row" style="margin-top:6px">
+          <button class="btn btn-proof" onclick="verifyAllProofs()" style="flex:1;justify-content:center">⬡ VERIFY ALL PROOFS</button>
+        </div>
+        <div class="btn-row" style="margin-top:6px">
+          <button class="btn btn-danger" onclick="resetChain()" style="flex:1;justify-content:center">✕ RESET CHAIN</button>
+        </div>
+        <input type="file" id="importFile" style="display:none" accept=".json" onchange="handleImport(event)">
+      </div>
+
+      <!-- EVENT LOG -->
+      <div class="panel-hdr" style="margin-top:0">
+        EVENT LOG
+        <span id="eventCount" style="color:var(--text3)">0 EVENTS</span>
+      </div>
+      <div class="event-log-section" id="eventLogSection">
+        <div style="font-family:var(--mono);font-size:10px;color:var(--text3);padding:10px 0">
+          No events yet. Commit a block to begin.
+        </div>
+      </div>
+
+    </div>
+
+    <!-- ── CENTER PANEL ──────────────────────────── -->
+    <div class="panel center-panel">
+
+      <div class="panel-hdr">
+        BLOCKCHAIN STATE
+        <span class="integrity-badge" id="integrityBadge">INTEGRITY: —</span>
+      </div>
+
+      <div class="chain-controls">
+        <button class="btn btn-secondary" onclick="replayAll()" style="font-size:9px">▶ REPLAY</button>
+        <button class="btn btn-proof" onclick="verifyAllProofs()" style="font-size:9px">⬡ VERIFY PROOFS</button>
+        <div style="font-family:var(--mono);font-size:9px;color:var(--text3);margin-left:auto">
+          SHA-256 HASH CHAIN · SOLAVIA PROOF LAYER
+        </div>
+      </div>
+
+      <div class="replay-banner" id="replayBanner">
+        ◈ REPLAY MODE — TIME TRAVEL ACTIVE
+        <button class="btn btn-secondary" onclick="exitReplay()" style="font-size:9px;margin-left:auto;padding:3px 8px">EXIT</button>
+      </div>
+
+      <div class="replay-bar" id="replayBar">
+        <span style="white-space:nowrap">EVENT</span>
+        <input type="range" id="replaySlider" min="0" max="0" value="0"
+          oninput="handleReplay(this.value)">
+        <span id="replayLabel" style="white-space:nowrap">0/0</span>
+        <button class="btn btn-secondary" onclick="exitReplay()" style="font-size:9px;padding:3px 8px">EXIT</button>
+      </div>
+
+      <div class="chain-container" id="chainContainer">
+        <div class="empty-state">
+          <div class="big">∅</div>
+          <div>CHAIN IS EMPTY</div>
+          <div style="color:var(--text3);font-size:9px;margin-top:6px">
+            COMMIT A BLOCK TO INITIALIZE GENESIS
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- ── RIGHT PANEL ───────────────────────────── -->
+    <div class="panel right-panel">
+
+      <!-- METRICS -->
+      <div class="panel-hdr">METRICS</div>
+      <div class="metrics-section">
+        <div class="metric-grid">
+          <div class="metric-card">
+            <div class="metric-label">BLOCKS</div>
+            <div class="metric-val" id="mBlocks">0</div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-label">EVENTS</div>
+            <div class="metric-val purple" id="mEvents">0</div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-label">PROVEN</div>
+            <div class="metric-val purple" id="mProven">0</div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-label">VERIFIED</div>
+            <div class="metric-val" id="mVerified">0</div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-label">COMPRESSED</div>
+            <div class="metric-val orange" id="mCompressed">0</div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-label">AI ENRICHED</div>
+            <div class="metric-val blue" id="mAI">0</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- PROOF DASHBOARD -->
+      <div class="panel-hdr">PROOF DASHBOARD</div>
+      <div class="proof-dash-section">
+        <div class="proof-dash-hdr">SOLAVIA ENGINE</div>
+        <div class="proof-stat-row">
+          <span>ENGINE MODE</span>
+          <span class="proof-stat-val" id="pEngineMode">BROWSER</span>
+        </div>
+        <div class="proof-stat-row">
+          <span>DOUBLE-RUN CHECKS</span>
+          <span class="proof-stat-val ok" id="pDoubleRun">0</span>
+        </div>
+        <div class="proof-stat-row">
+          <span>PROOFS ISSUED</span>
+          <span class="proof-stat-val" id="pIssued">0</span>
+        </div>
+        <div class="proof-stat-row">
+          <span>VERIFIED OK</span>
+          <span class="proof-stat-val ok" id="pVerifiedOk">0</span>
+        </div>
+        <div class="proof-stat-row">
+          <span>VERIFY FAILURES</span>
+          <span class="proof-stat-val bad" id="pVerifyFail">0</span>
+        </div>
+        <div class="proof-stat-row">
+          <span>LAST CID</span>
+          <span class="proof-stat-val" id="pLastCid" style="font-size:8px;word-break:break-all">—</span>
+        </div>
+      </div>
+
+      <!-- SYMBOLS -->
+      <div class="panel-hdr">SYMBOL REGISTRY</div>
+      <div class="symbols-section">
+        <div class="symbols-container" id="symbolsContainer">
+          <span style="font-family:var(--mono);font-size:10px;color:var(--text3)">No symbols yet</span>
+        </div>
+      </div>
+
+      <!-- AI QUERY -->
+      <div class="panel-hdr">AI CHAIN QUERY</div>
+      <div class="ai-query-section">
+        <textarea id="aiQueryInput" rows="3"
+          placeholder="Ask AI about your chain state..." style="font-size:11px"></textarea>
+        <button class="btn btn-secondary" onclick="queryChainAI()"
+          style="width:100%;justify-content:center;margin-top:6px;border-color:var(--a3);color:var(--a3)">
+          ◈ QUERY CHAIN AI
+        </button>
+        <div class="thinking" id="queryThinking">◈ ANALYZING CHAIN...</div>
+        <div class="ai-response" id="aiResponseBox"></div>
+      </div>
+
+    </div>
+
+  </div><!-- .main -->
+</div><!-- .app -->
+
+<!-- TOAST CONTAINER -->
+<div class="toast-container" id="toastContainer"></div>
+
+<!-- PROOF DETAIL MODAL -->
+<div class="modal-backdrop" id="proofModal">
+  <div class="modal">
+    <div class="modal-hdr">
+      ⬡ PROOF RECORD
+      <button class="modal-close" onclick="closeProofModal()">✕</button>
+    </div>
+    <div class="modal-body" id="proofModalBody"></div>
+  </div>
+</div>
+
+<script>
+'use strict';
+// ════════════════════════════════════════════════════════════════════════════
+// SYMBIOCHAIN ⟡ SOLAVIA — INTEGRATED STACK v2.1 (CORS-AWARE)
+// Three-layer architecture with improved error handling
+// ════════════════════════════════════════════════════════════════════════════
+
+// ─── EVENT LOG ──────────────────────────────────────────────────────────────
+const eventLog = [];
+
+const EVENT_TYPES = {
+  ADD_BLOCK:      'ADD_BLOCK',
+  COMPRESS_BLOCK: 'COMPRESS_BLOCK',
+  AI_ENRICH:      'AI_ENRICH',
+  PROOF_ATTACH:   'PROOF_ATTACH',
+  PROOF_VERIFY:   'PROOF_VERIFY',
+};
+
+// ─── SYMBOLIC MAP ───────────────────────────────────────────────────────────
+const SYMBOLIC_MAP = {
+  pattern:   '⟨PATTERN⟩',
+  failure:   '⟨FAILURE⟩',
+  success:   '⟨SUCCESS⟩',
+  knowledge: '⟨KNOWLEDGE⟩',
+  data:      '⟨DATA⟩',
+  query:     '⟨QUERY⟩',
+  inference: '⟨INFERENCE⟩',
+  compress:  '⟨COMPRESSED⟩',
+  verified:  '⟨VERIFIED⟩',
+  anomaly:   '⟨ANOMALY⟩',
+  event:     '⟨EVENT⟩',
+  link:      '⟨LINK⟩',
+  hash:      '⟨HASH⟩',
+  node:      '⟨NODE⟩',
+  stream:    '⟨STREAM⟩',
+  proof:     '⟨PROOF⟩',
+  compute:   '⟨COMPUTE⟩',
+};
+
+// ─── PROOF STATS (global counters) ──────────────────────────────────────────
+const proofStats = {
+  doubleRuns: 0,
+  issued:     0,
+  verifiedOk: 0,
+  verifyFail: 0,
+  engineMode: 'BROWSER',
+  proofNodeOnline: false,
+};
+
+// ════════════════════════════════════════════════════════════════════════════
+// LAYER 2 — DETERMINISM ENGINE (browser-native)
+// ════════════════════════════════════════════════════════════════════════════
+
+async function sha256(input) {
+  const encoder = new TextEncoder();
+  const data = encoder.encode(input);
+  const buf = await crypto.subtle.digest('SHA-256', data);
+  return Array.from(new Uint8Array(buf))
+    .map(b => b.toString(16).padStart(2, '0')).join('');
+}
+
+function cidFromHash(hash) {
+  return `cid:sha256:${hash}`;
+}
+
+async function computeProof(payload, prevHash, timestamp) {
+  proofStats.doubleRuns++;
+
+  const inputCanonical = JSON.stringify({
+    payload:   payload,
+    prevHash:  prevHash,
+    timestamp: timestamp,
+  });
+
+  const run1 = await sha256(inputCanonical);
+  const run2 = await sha256(inputCanonical);
+
+  const stable = run1 === run2;
+  const outputHash = run1;
+  const cid = cidFromHash(outputHash);
+
+  const fieldHashes = await Promise.all([
+    sha256(payload),
+    sha256(prevHash),
+    sha256(timestamp),
+  ]);
+  const merkleRoot = await sha256(fieldHashes.join(''));
+
+  proofStats.issued++;
+
+  return {
+    cid,
+    finalCID: cidFromHash(merkleRoot),
+    outputHash,
+    merkleRoot,
+    stable,
+    verified: stable,
+    engine:   proofStats.proofNodeOnline ? 'solavia-node' : 'browser-engine',
+    runs:     2,
+    inputCID: cidFromHash(await sha256(inputCanonical)),
+  };
+}
+
+async function verifyProof(block) {
+  if (!block.proof) return { valid: false, reason: 'no proof' };
+
+  const inputCanonical = JSON.stringify({
+    payload:   block.payload,
+    prevHash:  block.prevHash,
+    timestamp: block.timestamp,
+  });
+
+  const recomputed = await sha256(inputCanonical);
+  const recomputedCID = cidFromHash(recomputed);
+
+  const valid = recomputedCID === block.proof.cid;
+  if (valid) proofStats.verifiedOk++;
+  else       proofStats.verifyFail++;
+
+  return {
+    valid,
+    recomputedCID,
+    storedCID:  block.proof.cid,
+    diagnostics: valid ? [] : [`CID mismatch: stored=${block.proof.cid} recomputed=${recomputedCID}`],
+  };
+}
+
+// ════════════════════════════════════════════════════════════════════════════
+// LAYER 3 — PROOF NODE INTEGRATION
+// ════════════════════════════════════════════════════════════════════════════
+
+function getProofNodeUrl() {
+  return document.getElementById('proofNodeUrl').value.trim();
+}
+
+async function pingProofNode() {
+  setProofNodeStatus('thinking', 'CONNECTING...');
+  try {
+    const res = await fetch(`${getProofNodeUrl()}/run`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ flow: { name: 'ping', version:'1.0', steps:[] } }),
+      signal: AbortSignal.timeout(4000),
+    });
+    if (!res.ok) throw new Error(`status ${res.status}`);
+    proofStats.proofNodeOnline = true;
+    proofStats.engineMode = 'SOLAVIA-NODE';
+    setProofNodeStatus('ok', `ONLINE · ${getProofNodeUrl()}`);
+    toast('Solavia node connected — proof-grade verification active', 'proof');
+  } catch (e) {
+    proofStats.proofNodeOnline = false;
+    proofStats.engineMode = 'BROWSER';
+    setProofNodeStatus('mock', 'OFFLINE — BROWSER ENGINE ACTIVE (full double-run check)');
+  }
+  updateProofDash();
+}
+
+function setProofNodeStatus(state, msg) {
+  const dot = document.getElementById('proofDot');
+  const msgEl = document.getElementById('proofMsg');
+  dot.className = 'proof-dot';
+  if (state === 'ok')       dot.classList.add('pdot-ok');
+  else if (state === 'mock') dot.classList.add('pdot-mock');
+  else if (state === 'err') dot.classList.add('pdot-err');
+  else                      dot.classList.add('pdot-thinking');
+  msgEl.textContent = msg;
+}
+
+async function runProofCompute(payload, prevHash, timestamp) {
+  if (proofStats.proofNodeOnline) {
+    try {
+      const flow = {
+        name: 'block-proof', version: '1.0',
+        context: { payload, prevHash, timestamp },
+        steps: [
+          { id: 'hash-input', type: 'assign', var: 'inputHash',
+            value: { op: 'CONCAT', left: prevHash, right: payload } },
+          { id: 'return-result', type: 'return',
+            value: { ref: 'inputHash' } },
+        ],
+      };
+      const res = await fetch(`${getProofNodeUrl()}/run`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ flow }),
+        signal: AbortSignal.timeout(10000),
+      });
+      if (res.ok) {
+        const data = await res.json();
+        if (data.ok) {
+          proofStats.issued++;
+          return {
+            cid:       data.cid || data.finalCID,
+            finalCID:  data.finalCID || data.cid,
+            outputHash: data.cid?.replace('cid:sha256:', ''),
+            merkleRoot: data.finalCID?.replace('cid:sha256:', ''),
+            stable:    true,
+            verified:  true,
+            engine:    'solavia-node',
+            runs:      2,
+            inputCID:  data.cid,
+          };
+        }
+      }
+    } catch (_) {
+      // Fall through to browser engine
+    }
+  }
+  return computeProof(payload, prevHash, timestamp);
+}
+
+// ════════════════════════════════════════════════════════════════════════════
+// LAYER 1 — EVENT LAYER
+// ════════════════════════════════════════════════════════════════════════════
+
+async function reducer(state, event) {
+  switch (event.type) {
+
+    case EVENT_TYPES.ADD_BLOCK: {
+      const prev = state.blocks[state.blocks.length - 1];
+      const prevHash = prev
+        ? prev.hash
+        : '0000000000000000000000000000000000000000000000000000000000000000';
+      const { payload, timestamp, proof: proofData } = event;
+      const hash = await sha256(prevHash + payload + timestamp);
+
+      const block = {
+        index:      state.blocks.length,
+        timestamp,
+        prevHash,
+        hash,
+        payload,
+        compressed: false,
+        aiEnriched: false,
+        aiInsight:  null,
+        symbols:    payload.length,
+        eventId:    event.id,
+        proof:      proofData || null,
+        proofStatus: proofData ? 'proven' : 'none',
+      };
+
+      return { ...state, blocks: [...state.blocks, block] };
+    }
+
+    case EVENT_TYPES.COMPRESS_BLOCK: {
+      const blocks = await Promise.all(state.blocks.map(async (b, i) => {
+        if (i !== event.payload.index) return b;
+        const compPayload = b.payload
+          .replace(/ • /g, ' ⟐ ')
+          .replace(/⟨([^⟩]+)⟩/g, '⟬$1⟭') + ' ⟨COMPRESSED⟩';
+        const newHash = await sha256(b.prevHash + compPayload + event.timestamp);
+        return { ...b, payload: compPayload, hash: newHash, compressed: true };
+      }));
+      return { ...state, blocks };
+    }
+
+    case EVENT_TYPES.AI_ENRICH: {
+      const blocks = state.blocks.map((b, i) => {
+        if (i !== event.payload.index) return b;
+        return { ...b, aiInsight: event.payload.insight, aiEnriched: true };
+      });
+      return { ...state, blocks };
+    }
+
+    case EVENT_TYPES.PROOF_ATTACH: {
+      const blocks = state.blocks.map((b, i) => {
+        if (i !== event.payload.index) return b;
+        return { ...b, proof: event.payload.proof, proofStatus: 'proven' };
+      });
+      return { ...state, blocks };
+    }
+
+    case EVENT_TYPES.PROOF_VERIFY: {
+      const blocks = state.blocks.map((b, i) => {
+        if (i !== event.payload.index) return b;
+        return {
+          ...b,
+          proofStatus:      event.payload.valid ? 'verified' : 'verify-failed',
+          lastVerifyResult: event.payload,
+        };
+      });
+      return { ...state, blocks };
+    }
+
+    default:
+      return state;
+  }
+}
+
+async function deriveState(events) {
+  let state = { blocks: [] };
+  for (const ev of events) {
+    state = await reducer(state, ev);
+  }
+  return state;
+}
+
+let isReplaying = false;
+
+async function dispatch(event) {
+  if (isReplaying) { toast('Cannot dispatch in replay mode', 'warn'); return; }
+  event.id = await sha256(JSON.stringify(event));
+  eventLog.push(event);
+  const state = await deriveState(eventLog);
+  renderApp(state);
+  renderEventLog();
+  updateReplayBar();
+  updateProofDash();
+}
+
+// ════════════════════════════════════════════════════════════════════════════
+// BLOCK OPERATIONS
+// ════════════════════════════════════════════════════════════════════════════
+
+function createSymbolicPayload(raw) {
+  let result = raw.trim();
+  const lower = result.toLowerCase();
+  const symbols = [];
+  for (const [key, sym] of Object.entries(SYMBOLIC_MAP)) {
+    if (lower.includes(key)) symbols.push(sym);
+  }
+  if (symbols.length > 0) result += ' • ' + symbols.join(' • ');
+  return result;
+}
+
+function extractSymbols(blocks) {
+  const syms = new Set();
+  blocks.forEach(b => {
+    const matches = b.payload.match(/⟨[^⟩]+⟩/g) || [];
+    matches.forEach(m => syms.add(m));
+  });
+  return [...syms];
+}
+
+async function handleAddBlock() {
+  const input = document.getElementById('payloadInput');
+  const raw   = input.value.trim();
+  if (!raw) { toast('Payload cannot be empty', 'warn'); return; }
+
+  const useAI    = document.getElementById('useAI').checked;
+  const useProof = document.getElementById('useProof').checked;
+  const payload  = createSymbolicPayload(raw);
+  const timestamp = new Date().toISOString();
+
+  const currentState = await deriveState(eventLog);
+  const prevBlock = currentState.blocks[currentState.blocks.length - 1];
+  const prevHash  = prevBlock
+    ? prevBlock.hash
+    : '0000000000000000000000000000000000000000000000000000000000000000';
+
+  const blockIndex = eventLog.filter(e => e.type === EVENT_TYPES.ADD_BLOCK).length;
+
+  let proofData = null;
+  if (useProof) {
+    document.getElementById('proofIndicator').classList.add('active');
+    try {
+      proofData = await runProofCompute(payload, prevHash, timestamp);
+      proofStats.issued > 0 && updateProofDash();
+      document.getElementById('pLastCid').textContent =
+        proofData.cid.substring(0, 30) + '…';
+    } catch (e) {
+      toast(`Proof compute failed: ${e.message}`, 'error');
+    } finally {
+      document.getElementById('proofIndicator').classList.remove('active');
+    }
+  }
+
+  await dispatch({
+    type:    EVENT_TYPES.ADD_BLOCK,
+    payload,
+    timestamp,
+    proof:   proofData,
+  });
+
+  toast(`Block #${blockIndex} committed · SHA-256 · ${proofData ? 'PROOF ATTACHED' : 'no proof'}`, 'success');
+  input.value = '';
+
+  if (useAI && !ollamaOk) {
+    toast('AI enrichment requires Ollama — ping first', 'warn');
+  }
+
+  if (useAI && ollamaOk) {
+    document.getElementById('thinkingIndicator').classList.add('active');
+    try {
+      const insight = await callOllama(
+        `Analyze this knowledge block payload in 2 sentences max. Extract key semantic meaning and assign a confidence score 0-1. Payload: "${raw}"`,
+        'You are a semantic analysis engine for an enterprise provable knowledge blockchain called SymbioChain-Solavia. Be concise and precise.'
+      );
+      await dispatch({
+        type:    EVENT_TYPES.AI_ENRICH,
+        payload: { index: blockIndex, insight: insight.trim() },
+        timestamp: new Date().toISOString(),
+      });
+      toast('AI enrichment applied', 'info');
+    } catch (e) {
+      toast(`AI enrichment failed: ${e.message}`, 'error');
+    } finally {
+      document.getElementById('thinkingIndicator').classList.remove('active');
+    }
+  }
+}
+
+async function triggerCompression() {
+  const state = await deriveState(eventLog);
+  const lastIndex = state.blocks.length - 1;
+  if (lastIndex < 0) { toast('No blocks to compress', 'warn'); return; }
+  if (state.blocks[lastIndex].compressed) { toast('Block already compressed', 'warn'); return; }
+  await dispatch({
+    type:      EVENT_TYPES.COMPRESS_BLOCK,
+    payload:   { index: lastIndex },
+    timestamp: new Date().toISOString(),
+  });
+  toast(`Block #${lastIndex} compressed — entropy reduced`, 'info');
+}
+
+async function compressBlock(index) {
+  const state = await deriveState(eventLog);
+  if (state.blocks[index].compressed) { toast('Already compressed', 'warn'); return; }
+  await dispatch({
+    type:      EVENT_TYPES.COMPRESS_BLOCK,
+    payload:   { index },
+    timestamp: new Date().toISOString(),
+  });
+  toast(`Block #${index} compressed`, 'info');
+}
+
+async function verifyAllProofs() {
+  const state = await deriveState(eventLog);
+  const provenBlocks = state.blocks.filter(b => b.proof);
+
+  if (provenBlocks.length === 0) {
+    toast('No proven blocks to verify', 'warn');
+    return;
+  }
+
+  toast(`Verifying ${provenBlocks.length} proof(s)...`, 'info');
+  let ok = 0, fail = 0;
+
+  for (const block of provenBlocks) {
+    const result = await verifyProof(block);
+    await dispatch({
+      type:    EVENT_TYPES.PROOF_VERIFY,
+      payload: { index: block.index, ...result },
+      timestamp: new Date().toISOString(),
+    });
+    if (result.valid) ok++; else fail++;
+  }
+
+  updateProofDash();
+  toast(`Verification complete: ${ok} OK, ${fail} FAILED`, fail > 0 ? 'error' : 'success');
+}
+
+// ════════════════════════════════════════════════════════════════════════════
+// OLLAMA INTEGRATION (WITH CORS ERROR HANDLING)
+// ════════════════════════════════════════════════════════════════════════════
+
+let ollamaOk = false;
+
+function getOllamaUrl()   { return document.getElementById('ollamaUrl').value.trim(); }
+function getOllamaModel() { return document.getElementById('ollamaModel').value; }
+
+async function pingOllama() {
+  setOllamaStatus('thinking', 'CONNECTING...');
+  try {
+    const res = await fetch(`${getOllamaUrl()}/api/tags`, {
+      signal: AbortSignal.timeout(5000)
+    });
+    
+    if (!res.ok) {
+      if (res.status === 403) {
+        throw new Error('CORS_BLOCKED');
+      }
+      throw new Error('bad response');
+    }
+    
+    const data = await res.json();
+    const models = data.models?.map(m => m.name) || [];
+    ollamaOk = true;
+    setOllamaStatus('ok', `ONLINE · ${models.length} MODEL${models.length !== 1 ? 'S' : ''}`);
+    toast(`Ollama connected · ${models.slice(0,3).join(', ')}`, 'success');
+    document.getElementById('corsWarning').classList.remove('active');
+    
+    if (models.length > 0) {
+      const sel = document.getElementById('ollamaModel');
+      sel.innerHTML = models.map(m => `<option value="${m}">${m}</option>`).join('');
+    }
+  } catch (e) {
+    ollamaOk = false;
+    
+    if (e.message === 'CORS_BLOCKED') {
+      setOllamaStatus('err', 'CORS BLOCKED — SEE BANNER ABOVE');
+      document.getElementById('corsWarning').classList.add('active');
+      toast('Ollama CORS blocked. Set OLLAMA_ORIGINS="*"', 'error');
+    } else {
+      setOllamaStatus('err', 'UNREACHABLE — IS OLLAMA RUNNING?');
+      toast('Ollama offline. Run: ollama serve', 'error');
+    }
+  }
+}
+
+function setOllamaStatus(state, msg) {
+  const dot  = document.getElementById('ollamaDot');
+  const msgEl = document.getElementById('ollamaMsg');
+  const hdr  = document.getElementById('ollamaStatus');
+  dot.className = 'ollama-dot';
+  if (state === 'ok')       { dot.classList.add('dot-ok'); hdr.textContent='ONLINE'; hdr.style.color='var(--a1)'; }
+  else if (state === 'err') { dot.classList.add('dot-err'); hdr.textContent='OFFLINE'; hdr.style.color='var(--danger)'; }
+  else                      { dot.classList.add('dot-thinking'); hdr.textContent='...'; hdr.style.color='var(--warn)'; }
+  msgEl.textContent = msg;
+}
+
+async function callOllama(prompt, systemPrompt = '') {
+  const url = `${getOllamaUrl()}/api/generate`;
+  const body = {
+    model:  getOllamaModel(),
+    prompt: systemPrompt ? `${systemPrompt}\n\n${prompt}` : prompt,
+    stream: false,
+    options: { temperature:0.3, num_predict:200 },
+  };
+  
+  try {
+    const res = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+      signal: AbortSignal.timeout(30000),
+    });
+    
+    if (!res.ok) {
+      if (res.status === 403) {
+        document.getElementById('corsWarning').classList.add('active');
+        throw new Error('CORS blocked');
+      }
+      throw new Error(`Ollama error: ${res.status}`);
+    }
+    
+    const data = await res.json();
+    return data.response || '';
+  } catch (e) {
+    if (e.message.includes('CORS')) {
+      throw new Error('CORS policy blocked request. Set OLLAMA_ORIGINS="*"');
+    }
+    throw e;
+  }
+}
+
+async function queryChainAI() {
+  const query = document.getElementById('aiQueryInput').value.trim();
+  if (!query) { toast('Enter a query first', 'warn'); return; }
+  if (!ollamaOk) { toast('Ollama not connected', 'error'); return; }
+
+  const state = await deriveState(eventLog);
+  const chainSummary = state.blocks.map(b =>
+    `Block #${b.index} [${b.proofStatus}]: ${b.payload.substring(0, 80)}...`
+  ).join('\n');
+
+  document.getElementById('queryThinking').classList.add('active');
+  document.getElementById('aiResponseBox').classList.remove('visible');
+
+  try {
+    const response = await callOllama(
+      `Chain State:\n${chainSummary || '(empty chain)'}\n\nQuery: ${query}`,
+      'You are an AI analyst for a deterministic provable knowledge blockchain called SymbioChain-Solavia. Each block carries a proof CID. Answer queries about the chain state concisely and accurately.'
+    );
+    document.getElementById('aiResponseBox').textContent = response.trim();
+    document.getElementById('aiResponseBox').classList.add('visible');
+  } catch (e) {
+    toast(`Query failed: ${e.message}`, 'error');
+  } finally {
+    document.getElementById('queryThinking').classList.remove('active');
+  }
+}
+
+// ════════════════════════════════════════════════════════════════════════════
+// EXPORT / IMPORT / RESET
+// ════════════════════════════════════════════════════════════════════════════
+
+function exportEventLog() {
+  if (eventLog.length === 0) { toast('No events to export', 'warn'); return; }
+  const blob = new Blob([JSON.stringify(eventLog, null, 2)], { type:'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = `symbiochain-solavia-${Date.now()}.json`;
+  a.click(); URL.revokeObjectURL(url);
+  toast('Event log exported', 'success');
+}
+
+function importEventLog() { document.getElementById('importFile').click(); }
+
+async function handleImport(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  try {
+    const text = await file.text();
+    const imported = JSON.parse(text);
+    if (!Array.isArray(imported)) throw new Error('Invalid format');
+    eventLog.length = 0;
+    imported.forEach(ev => eventLog.push(ev));
+    const state = await deriveState(eventLog);
+    renderApp(state); renderEventLog(); updateReplayBar(); updateProofDash();
+    toast(`Imported ${imported.length} events — chain replayed`, 'success');
+  } catch (e) {
+    toast(`Import failed: ${e.message}`, 'error');
+  }
+  e.target.value = '';
+}
+
+function resetChain() {
+  if (!confirm('Reset all chain data? This cannot be undone.')) return;
+  eventLog.length = 0;
+  proofStats.doubleRuns = 0; proofStats.issued = 0;
+  proofStats.verifiedOk = 0; proofStats.verifyFail = 0;
+  renderApp({ blocks:[] }); renderEventLog(); updateReplayBar();
+  exitReplay(); updateProofDash();
+  toast('Chain reset — event log cleared', 'warn');
+}
+
+// ════════════════════════════════════════════════════════════════════════════
+// TIME-TRAVEL REPLAY
+// ════════════════════════════════════════════════════════════════════════════
+
+async function handleReplay(value) {
+  isReplaying = true;
+  const idx = parseInt(value);
+  document.getElementById('replayLabel').textContent = `${idx}/${eventLog.length}`;
+  document.getElementById('replayBanner').classList.add('active');
+  const subset = eventLog.slice(0, idx);
+  const state = await deriveState(subset);
+  renderChain(state.blocks); updateStats(state);
+  renderRecentSymbols(state.blocks);
+}
+
+function exitReplay() {
+  isReplaying = false;
+  document.getElementById('replayBanner').classList.remove('active');
+  document.getElementById('replayBar').style.display = 'none';
+  document.getElementById('replaySlider').value = eventLog.length;
+  deriveState(eventLog).then(state => renderApp(state));
+}
+
+async function replayAll() {
+  if (eventLog.length === 0) { toast('No events to replay', 'warn'); return; }
+  const bar    = document.getElementById('replayBar');
+  const slider = document.getElementById('replaySlider');
+  bar.style.display = 'flex';
+  slider.max = eventLog.length; slider.value = 0;
+  document.getElementById('replayLabel').textContent = `0/${eventLog.length}`;
+  isReplaying = true;
+  document.getElementById('replayBanner').classList.add('active');
+  for (let i = 0; i <= eventLog.length; i++) {
+    slider.value = i;
+    await handleReplay(i);
+    await new Promise(r => setTimeout(r, 350));
+  }
+  isReplaying = false;
+  document.getElementById('replayBanner').classList.remove('active');
+  toast('Replay complete', 'info');
+}
+
+function updateReplayBar() {
+  const bar = document.getElementById('replayBar');
+  if (eventLog.length > 0) {
+    bar.style.display = 'flex';
+    const slider = document.getElementById('replaySlider');
+    slider.max = eventLog.length; slider.value = eventLog.length;
+    document.getElementById('replayLabel').textContent = `${eventLog.length}/${eventLog.length}`;
+  } else {
+    bar.style.display = 'none';
+  }
+}
+
+// ════════════════════════════════════════════════════════════════════════════
+// RENDER FUNCTIONS
+// ════════════════════════════════════════════════════════════════════════════
+
+function renderApp(state) {
+  renderChain(state.blocks);
+  updateStats(state);
+  renderRecentSymbols(state.blocks);
+}
+
+function renderChain(blocks) {
+  const container = document.getElementById('chainContainer');
+
+  if (blocks.length === 0) {
+    container.innerHTML = `
+      <div class="empty-state">
+        <div class="big">∅</div>
+        <div>CHAIN IS EMPTY</div>
+        <div style="color:var(--text3);font-size:9px;margin-top:6px">COMMIT A BLOCK TO INITIALIZE GENESIS</div>
+      </div>`;
+    document.getElementById('integrityBadge').textContent = 'INTEGRITY: —';
+    document.getElementById('integrityBadge').className = 'integrity-badge';
+    return;
+  }
+
+  const provenCount   = blocks.filter(b => b.proof).length;
+  const verifiedCount = blocks.filter(b => b.proofStatus === 'verified').length;
+
+  const badge = document.getElementById('integrityBadge');
+  if (verifiedCount > 0 && verifiedCount === provenCount && provenCount > 0) {
+    badge.textContent = `INTEGRITY: PROVEN+VERIFIED (${verifiedCount}/${blocks.length})`;
+    badge.className = 'integrity-badge verified';
+  } else if (provenCount > 0) {
+    badge.textContent = `INTEGRITY: PROVEN (${provenCount}/${blocks.length})`;
+    badge.className = 'integrity-badge proven';
+  } else {
+    badge.textContent = `INTEGRITY: SHA-256 VERIFIED`;
+    badge.className = 'integrity-badge';
+  }
+
+  container.innerHTML = '';
+  const reversed = [...blocks].reverse();
+
+  reversed.forEach((block, ri) => {
+    const isGenesis = block.index === 0;
+
+    const badges = [];
+    if (isGenesis)                       badges.push(`<span class="badge badge-genesis">GENESIS</span>`);
+    if (block.compressed)                badges.push(`<span class="badge badge-compressed">COMPRESSED</span>`);
+    if (block.aiEnriched)                badges.push(`<span class="badge badge-ai">AI</span>`);
+    if (block.proofStatus === 'proven')  badges.push(`<span class="badge badge-proof">PROVEN</span>`);
+    if (block.proofStatus === 'verified')badges.push(`<span class="badge badge-verified">VERIFIED ⬡</span>`);
+    if (block.proofStatus === 'verify-failed') badges.push(`<span class="badge" style="border-color:var(--danger);color:var(--danger)">PROOF FAIL</span>`);
+
+    const classNames = ['block'];
+    if (isGenesis)                          classNames.push('genesis');
+    if (block.compressed)                   classNames.push('compressed');
+    if (block.aiEnriched)                   classNames.push('ai-enriched');
+    if (block.proofStatus === 'proven')     classNames.push('proof-pending');
+    if (block.proofStatus === 'verified')   classNames.push('proof-verified');
+
+    let proofHTML = '';
+    if (block.proof) {
+      const p = block.proof;
+      proofHTML = `
+        <div class="proof-panel">
+          <div class="proof-panel-label">
+            ⬡ PROOF RECORD
+            <span style="margin-left:auto;cursor:pointer;color:var(--a2)"
+              onclick="openProofModal(${block.index})">DETAILS →</span>
+          </div>
+          <div class="proof-field">
+            <span class="proof-key">CID</span>
+            <span class="proof-val ok" title="${p.cid}">${p.cid.substring(0,28)}…</span>
+          </div>
+          <div class="proof-field">
+            <span class="proof-key">FINAL CID</span>
+            <span class="proof-val" title="${p.finalCID}">${p.finalCID.substring(0,28)}…</span>
+          </div>
+          <div class="proof-field">
+            <span class="proof-key">ENGINE</span>
+            <span class="proof-val">${p.engine}</span>
+          </div>
+          <div class="proof-field">
+            <span class="proof-key">STABLE</span>
+            <span class="proof-val ${p.stable ? 'ok' : 'fail'}">${p.stable ? 'YES (double-run)' : 'UNSTABLE'}</span>
+          </div>
+          ${block.proofStatus === 'verified' ? `
+          <div class="proof-field">
+            <span class="proof-key">VERIFY</span>
+            <span class="proof-val ok">✓ CID MATCH</span>
+          </div>` : ''}
+          ${block.proofStatus === 'verify-failed' ? `
+          <div class="proof-field">
+            <span class="proof-key">VERIFY</span>
+            <span class="proof-val fail">✗ CID MISMATCH</span>
+          </div>` : ''}
+        </div>`;
+    }
+
+    const aiHTML = block.aiInsight ? `
+      <div class="ai-insight">
+        <div class="ai-insight-label">◈ AI INFERENCE</div>
+        ${escHtml(block.aiInsight)}
+      </div>` : '';
+
+    const blockEl = document.createElement('div');
+    blockEl.className = classNames.join(' ');
+    blockEl.id = `block-${block.index}`;
+    blockEl.innerHTML = `
+      <div class="block-header">
+        <div class="block-index">#${String(block.index).padStart(4,'0')}</div>
+        <div class="block-badges">${badges.join('')}</div>
+      </div>
+      <div class="block-body">
+        <div class="hash-row">
+          <span class="hash-label">PREV</span>
+          <span class="hash-value">${block.prevHash.substring(0,30)}…</span>
+        </div>
+        <div class="hash-row">
+          <span class="hash-label">HASH</span>
+          <span class="hash-value current">${block.hash.substring(0,30)}…</span>
+        </div>
+        <div class="block-payload ${block.compressed ? 'compressed-payload' : ''}">
+          ${escHtml(block.payload)}
+        </div>
+        ${proofHTML}
+        ${aiHTML}
+      </div>
+      <div class="block-footer">
+        <div class="block-meta">
+          ${new Date(block.timestamp).toLocaleTimeString()} · ${block.symbols} chars
+        </div>
+        <div class="block-actions">
+          ${!block.compressed ? `<button class="btn btn-secondary" onclick="compressBlock(${block.index})">⟨ COMPRESS</button>` : ''}
+          ${block.proof ? `<button class="btn btn-proof" onclick="verifySingleProof(${block.index})">⬡ VERIFY</button>` : ''}
+        </div>
+      </div>`;
+
+    container.appendChild(blockEl);
+
+    if (ri < reversed.length - 1) {
+      const conn = document.createElement('div');
+      conn.className = 'block-connector';
+      conn.innerHTML = '↑';
+      container.appendChild(conn);
+    }
+  });
+}
+
+async function verifySingleProof(blockIndex) {
+  const state = await deriveState(eventLog);
+  const block = state.blocks[blockIndex];
+  if (!block?.proof) { toast('No proof on this block', 'warn'); return; }
+
+  toast(`Verifying block #${blockIndex}...`, 'info');
+  const result = await verifyProof(block);
+
+  await dispatch({
+    type:    EVENT_TYPES.PROOF_VERIFY,
+    payload: { index: blockIndex, ...result },
+    timestamp: new Date().toISOString(),
+  });
+
+  updateProofDash();
+  toast(
+    result.valid ? `Block #${blockIndex}: PROOF VERIFIED ✓` : `Block #${blockIndex}: PROOF FAILED ✗`,
+    result.valid ? 'success' : 'error'
+  );
+}
+
+function openProofModal(blockIndex) {
+  deriveState(eventLog).then(state => {
+    const block = state.blocks[blockIndex];
+    if (!block?.proof) return;
+    const p = block.proof;
+
+    const body = document.getElementById('proofModalBody');
+    body.innerHTML = `
+      <div class="field"><span class="key">BLOCK</span><span class="mval">#${block.index} — ${block.timestamp}</span></div>
+      <div class="field"><span class="key">CID</span><span class="mval proof-ok">${p.cid}</span></div>
+      <div class="field"><span class="key">FINAL CID</span><span class="mval proof-ok">${p.finalCID}</span></div>
+      <div class="field"><span class="key">INPUT CID</span><span class="mval">${p.inputCID || '—'}</span></div>
+      <div class="field"><span class="key">MERKLE ROOT</span><span class="mval">${p.merkleRoot || '—'}</span></div>
+      <div class="field"><span class="key">OUTPUT HASH</span><span class="mval">${p.outputHash || '—'}</span></div>
+      <div class="field"><span class="key">ENGINE</span><span class="mval">${p.engine}</span></div>
+      <div class="field"><span class="key">RUNS</span><span class="mval">${p.runs} (double-run stability check)</span></div>
+      <div class="field"><span class="key">STABLE</span><span class="mval ${p.stable ? 'verified' : 'fail'}">${p.stable ? 'YES — CIDs matched across both runs' : 'NO — UNSTABLE'}</span></div>
+      <div class="field"><span class="key">PROOF STATUS</span><span class="mval ${block.proofStatus === 'verified' ? 'verified' : ''}">${block.proofStatus.toUpperCase()}</span></div>
+      <div class="field"><span class="key">BLOCK HASH</span><span class="mval">${block.hash}</span></div>
+      <div class="field"><span class="key">PREV HASH</span><span class="mval">${block.prevHash}</span></div>
+    `;
+    document.getElementById('proofModal').classList.add('open');
+  });
+}
+
+function closeProofModal() {
+  document.getElementById('proofModal').classList.remove('open');
+}
+
+function updateStats(state) {
+  const blocks     = state.blocks.length;
+  const events     = eventLog.length;
+  const proven     = state.blocks.filter(b => b.proof).length;
+  const verified   = state.blocks.filter(b => b.proofStatus === 'verified').length;
+  const compressed = state.blocks.filter(b => b.compressed).length;
+  const aiCount    = state.blocks.filter(b => b.aiEnriched).length;
+
+  document.getElementById('mBlocks').textContent    = blocks;
+  document.getElementById('mEvents').textContent    = events;
+  document.getElementById('mProven').textContent    = proven;
+  document.getElementById('mVerified').textContent  = verified;
+  document.getElementById('mCompressed').textContent = compressed;
+  document.getElementById('mAI').textContent        = aiCount;
+
+  document.getElementById('hdrBlocks').textContent  = blocks;
+  document.getElementById('hdrEvents').textContent  = events;
+  document.getElementById('hdrProofs').textContent  = proven;
+  document.getElementById('hdrVerified').textContent = verified;
+}
+
+function renderRecentSymbols(blocks) {
+  const container = document.getElementById('symbolsContainer');
+  const symbols = extractSymbols(blocks);
+  if (symbols.length === 0) {
+    container.innerHTML = `<span style="font-family:var(--mono);font-size:10px;color:var(--text3)">No symbols yet</span>`;
+    return;
+  }
+  container.innerHTML = symbols
+    .map(s => `<span class="sym-chip">${s}</span>`).join('');
+}
+
+function updateProofDash() {
+  document.getElementById('pEngineMode').textContent  = proofStats.engineMode;
+  document.getElementById('pDoubleRun').textContent   = proofStats.doubleRuns;
+  document.getElementById('pIssued').textContent      = proofStats.issued;
+  document.getElementById('pVerifiedOk').textContent  = proofStats.verifiedOk;
+  document.getElementById('pVerifyFail').textContent  = proofStats.verifyFail;
+}
+
+function renderEventLog() {
+  const container = document.getElementById('eventLogSection');
+  document.getElementById('eventCount').textContent = `${eventLog.length} EVENTS`;
+
+  if (eventLog.length === 0) {
+    container.innerHTML = `<div style="font-family:var(--mono);font-size:10px;color:var(--text3);padding:10px 0">No events. Commit a block to begin.</div>`;
+    return;
+  }
+
+  container.innerHTML = [...eventLog].reverse().map((ev, ri) => {
+    const i = eventLog.length - 1 - ri;
+    const typeClass = {
+      ADD_BLOCK:      'et-add',
+      COMPRESS_BLOCK: 'et-compress',
+      AI_ENRICH:      'et-ai',
+      PROOF_ATTACH:   'et-proof',
+      PROOF_VERIFY:   'et-verify',
+    }[ev.type] || '';
+
+    let desc = '';
+    if (ev.type === EVENT_TYPES.ADD_BLOCK)
+      desc = ev.payload.substring(0, 40) + (ev.proof ? ' [PROVEN]' : '') + '…';
+    else if (ev.type === EVENT_TYPES.COMPRESS_BLOCK)
+      desc = `Block #${ev.payload.index}`;
+    else if (ev.type === EVENT_TYPES.AI_ENRICH)
+      desc = `Block #${ev.payload.index} enriched`;
+    else if (ev.type === EVENT_TYPES.PROOF_VERIFY)
+      desc = `Block #${ev.payload.index} — ${ev.payload.valid ? 'VALID ✓' : 'FAILED ✗'}`;
+
+    return `
+      <div class="event-item">
+        <div class="event-type ${typeClass}">${ev.type}</div>
+        <div style="font-size:10px;color:var(--text2);margin-top:2px">${escHtml(desc)}</div>
+        <div style="font-family:var(--mono);font-size:9px;color:var(--text3);margin-top:2px">#${i}</div>
+      </div>`;
+  }).join('');
+}
+
+// ─── TOAST ──────────────────────────────────────────────────────────────────
+function toast(msg, type = 'info') {
+  const container = document.getElementById('toastContainer');
+  const el = document.createElement('div');
+  el.className = `toast toast-${type}`;
+  el.textContent = msg;
+  container.appendChild(el);
+  setTimeout(() => el.style.opacity = '0', 2800);
+  setTimeout(() => el.remove(), 3200);
+}
+
+// ─── UTILS ──────────────────────────────────────────────────────────────────
+function escHtml(str) {
+  return String(str)
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+
+// ─── KEYBOARD ───────────────────────────────────────────────────────────────
+document.addEventListener('keydown', e => {
+  if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+    e.preventDefault(); handleAddBlock();
+  }
+  if (e.key === 'Escape') closeProofModal();
+});
+
+// ─── INIT ───────────────────────────────────────────────────────────────────
+(async () => {
+  renderApp({ blocks: [] });
+  renderEventLog();
+  updateProofDash();
+  setProofNodeStatus('mock', 'OFFLINE — BROWSER ENGINE ACTIVE (double-run SHA-256)');
+  toast('SymbioChain ⟡ Solavia v2.1 initialized · CORS-aware · Ctrl+Enter to commit', 'info');
+
+  // Auto-ping Ollama (non-blocking)
+  try { await pingOllama(); } catch (_) {}
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,1747 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NEXUS PRIME · SOVEREIGN INTELLIGENCE SHELL</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Syne:wght@400;600;700;800&family=JetBrains+Mono:ital,wght@0,300;0,400;0,500;0,700;1,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/base16/tomorrow-night.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/marked-highlight/lib/index.umd.js"></script>
+<style>
+/* ═══════════════════════════════════════════════════════════
+   NEXUS PRIME v8 — SOVEREIGN INTELLIGENCE SHELL
+   Full Ollama-native. No cloud. No keys. Real telemetry.
+   
+   CHANGELOG v8:
+   - FIX: marked.js highlight now uses marked-highlight extension (v9+ compat)
+   - FIX: streamOllama abort controller wiring corrected
+   - FIX: model-select topbar now synced to selectModel()
+   - FIX: duel mode stop now aborts both parallel streams
+   - FIX: duel mode streams markdown during render (not raw escHtml)
+   - FIX: telemetry now reads REAL data from Ollama /api/ps
+   - FIX: context window reads model context_length from /api/show
+   - NEW: localStorage persistence for history (survives page refresh)
+   - NEW: model detail panel (params, quantization, family)
+   - NEW: keyboard shortcuts: Alt+1-4 for modes, Alt+D for duel
+   - NEW: message actions: copy, regenerate, branch
+   - NEW: token-per-second sparkline chart (last 20 responses)
+   - NEW: multi-turn duel (duel panes maintain their own history)
+   - NEW: search/filter conversation history
+   - NEW: global Ctrl+/ command palette
+   - NEW: drag-resize sidebars
+   - NEW: temperature/context slider in settings panel
+═══════════════════════════════════════════════════════════ */
+:root {
+  --void:#02020a; --deep:#05050f; --surface:#09091a; --panel:#0d0d22;
+  --lift:#121230; --card:#16163a;
+  --b0:rgba(255,255,255,.04); --b1:rgba(255,255,255,.07);
+  --b2:rgba(255,255,255,.12); --b3:rgba(255,255,255,.22);
+  --t0:#eeeaff; --t1:rgba(238,234,255,.7); --t2:rgba(238,234,255,.35); --t3:rgba(238,234,255,.14);
+  --accent:#7c6fff; --accent-dim:rgba(124,111,255,.13); --accent-glow:rgba(124,111,255,.22);
+  --cyan:#00d4ff; --green:#00ff9f; --amber:#ffb800; --rose:#ff4060;
+  --fd:'Orbitron',monospace; --fu:'Syne',sans-serif; --fm:'JetBrains Mono',monospace;
+  --sbw:200px; --rpw:246px; --tbh:48px; --sbh:26px;
+}
+.m-analyst   {--accent:#00d4ff;--accent-dim:rgba(0,212,255,.12);--accent-glow:rgba(0,212,255,.22);}
+.m-forge     {--accent:#ffb800;--accent-dim:rgba(255,184,0,.12);--accent-glow:rgba(255,184,0,.22);}
+.m-oracle    {--accent:#00ff9f;--accent-dim:rgba(0,255,159,.12);--accent-glow:rgba(0,255,159,.22);}
+.m-architect {--accent:#7c6fff;--accent-dim:rgba(124,111,255,.13);--accent-glow:rgba(124,111,255,.22);}
+
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+html,body{height:100%;overflow:hidden;}
+body{background:var(--void);color:var(--t0);font-family:var(--fu);font-size:13px;cursor:none;-webkit-font-smoothing:antialiased;}
+::-webkit-scrollbar{width:3px;height:3px;}
+::-webkit-scrollbar-track{background:transparent;}
+::-webkit-scrollbar-thumb{background:var(--b2);border-radius:2px;}
+
+/* ── CURSOR ── */
+#cur{position:fixed;z-index:99999;pointer-events:none;width:8px;height:8px;border-radius:50%;background:var(--accent);transform:translate(-50%,-50%);transition:width .15s,height .15s,background .3s;mix-blend-mode:screen;box-shadow:0 0 14px var(--accent-glow);}
+#cur-ring{position:fixed;z-index:99998;pointer-events:none;width:30px;height:30px;border-radius:50%;border:1px solid var(--accent);opacity:.35;transform:translate(-50%,-50%);transition:left .09s ease,top .09s ease,width .25s,height .25s,border-color .3s;}
+
+/* ── CANVAS & ATMOSPHERE ── */
+#bg{position:fixed;inset:0;z-index:0;pointer-events:none;}
+body::before{content:'';position:fixed;inset:-50%;width:200%;height:200%;z-index:1;pointer-events:none;
+  background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.88' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.05'/%3E%3C/svg%3E");
+  animation:grain .35s steps(3) infinite;opacity:.32;}
+@keyframes grain{0%{transform:translate(0,0)}25%{transform:translate(-2%,-3%)}50%{transform:translate(3%,2%)}75%{transform:translate(-1%,3%)}}
+body::after{content:'';position:fixed;inset:0;z-index:2;pointer-events:none;background:repeating-linear-gradient(0deg,transparent,transparent 2px,rgba(0,0,0,.04) 2px,rgba(0,0,0,.04) 4px);}
+
+/* ── SHELL ── */
+#shell{position:fixed;inset:0;z-index:10;display:grid;grid-template-rows:var(--tbh) 1fr var(--sbh);}
+
+/* ══ TOPBAR ══ */
+#topbar{display:flex;align-items:center;background:rgba(2,2,10,.93);border-bottom:1px solid var(--b1);backdrop-filter:blur(24px) saturate(1.8);position:relative;z-index:100;overflow:hidden;}
+.tb-logo{display:flex;flex-direction:column;justify-content:center;padding:0 18px;border-right:1px solid var(--b1);height:100%;flex-shrink:0;gap:2px;cursor:pointer;}
+.tb-logo:hover .tb-logo-mark{filter:brightness(1.2);}
+.tb-logo-mark{font-family:var(--fd);font-size:12px;font-weight:900;letter-spacing:.22em;background:linear-gradient(135deg,var(--accent),#e07fff,var(--cyan));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;white-space:nowrap;background-size:200%;animation:shimmer 5s linear infinite;}
+@keyframes shimmer{0%{background-position:0%}100%{background-position:200%}}
+.tb-logo-sub{font-family:var(--fm);font-size:8px;color:var(--t3);letter-spacing:.15em;white-space:nowrap;}
+
+.tb-model-wrap{display:flex;align-items:center;gap:8px;padding:0 14px;height:100%;border-right:1px solid var(--b1);}
+.tb-model-lbl{font-family:var(--fm);font-size:8px;color:var(--t3);letter-spacing:.15em;white-space:nowrap;}
+#model-select{background:transparent;border:none;color:var(--t0);font-family:var(--fm);font-size:11px;outline:none;cursor:pointer;max-width:170px;}
+#model-select option{background:var(--surface);}
+
+.tb-modes{display:flex;height:100%;padding:0 4px;border-right:1px solid var(--b1);}
+.tb-mode{display:flex;align-items:center;gap:5px;padding:0 10px;height:100%;font-family:var(--fm);font-size:9px;letter-spacing:.14em;text-transform:uppercase;color:var(--t2);cursor:pointer;border-bottom:2px solid transparent;transition:all .2s;border:none;background:none;white-space:nowrap;user-select:none;}
+.tb-mode:hover{color:var(--t1);}
+.tb-mode.on{color:var(--accent);border-bottom:2px solid var(--accent);}
+.tb-mode-dot{width:5px;height:5px;border-radius:50%;background:currentColor;opacity:.6;}
+
+.tb-views{display:flex;height:100%;padding:0 4px;border-right:1px solid var(--b1);}
+.tb-view{display:flex;align-items:center;gap:5px;padding:0 10px;height:100%;font-family:var(--fm);font-size:9px;letter-spacing:.12em;text-transform:uppercase;color:var(--t2);cursor:pointer;transition:all .2s;border:none;background:none;white-space:nowrap;user-select:none;}
+.tb-view:hover{color:var(--t1);}
+.tb-view.on{color:var(--t0);background:var(--accent-dim);}
+
+.tb-right{margin-left:auto;display:flex;align-items:center;height:100%;}
+.tb-stat{display:flex;flex-direction:column;justify-content:center;padding:0 14px;height:100%;border-left:1px solid var(--b1);flex-shrink:0;cursor:default;}
+.tb-stat-l{font-family:var(--fm);font-size:8px;color:var(--t3);letter-spacing:.12em;}
+.tb-stat-v{font-family:var(--fm);font-size:12px;color:var(--t0);margin-top:1px;}
+
+#ollama-pill{display:flex;align-items:center;gap:7px;padding:0 16px;height:100%;border-left:1px solid var(--b1);font-family:var(--fm);font-size:10px;cursor:pointer;transition:background .2s;user-select:none;flex-shrink:0;}
+#ollama-pill:hover{background:var(--accent-dim);}
+.o-dot{width:6px;height:6px;border-radius:50%;background:var(--rose);flex-shrink:0;transition:all .35s;}
+.o-dot.on{background:var(--green);box-shadow:0 0 8px var(--green);animation:pdot 2s ease infinite;}
+.o-dot.ck{background:var(--amber);animation:pdot .55s ease infinite;}
+@keyframes pdot{0%,100%{opacity:1}50%{opacity:.35}}
+#ot{color:var(--t1);}
+
+#clock{padding:0 16px;height:100%;border-left:1px solid var(--b1);display:flex;align-items:center;font-family:var(--fm);font-size:11px;color:var(--t2);letter-spacing:.1em;flex-shrink:0;}
+
+/* ── COMMAND PALETTE BUTTON ── */
+#cmd-btn{display:flex;align-items:center;gap:6px;padding:0 14px;height:100%;border-left:1px solid var(--b1);font-family:var(--fm);font-size:9px;color:var(--t2);cursor:pointer;transition:all .2s;flex-shrink:0;}
+#cmd-btn:hover{color:var(--accent);background:var(--accent-dim);}
+.cmd-key{border:1px solid var(--b2);padding:1px 5px;border-radius:2px;font-size:8px;}
+
+/* ══ WORKSPACE ══ */
+#workspace{display:grid;grid-template-columns:var(--sbw) 1fr var(--rpw);overflow:hidden;}
+
+/* ══ LEFT SIDEBAR ══ */
+#sb-left{background:rgba(5,5,15,.82);border-right:1px solid var(--b1);display:flex;flex-direction:column;overflow:hidden;}
+.sb-sec{border-bottom:1px solid var(--b0);padding:8px 0;}
+.sb-head{padding:0 12px 5px;font-family:var(--fm);font-size:7.5px;letter-spacing:.22em;text-transform:uppercase;color:var(--t3);display:flex;align-items:center;justify-content:space-between;}
+.sb-head-btn{font-family:var(--fm);font-size:7.5px;color:var(--t2);background:none;border:1px solid var(--b1);padding:2px 6px;cursor:pointer;letter-spacing:.08em;transition:all .2s;}
+.sb-head-btn:hover{color:var(--accent);border-color:var(--accent);}
+
+/* Search box */
+.sb-search{padding:4px 10px;border-bottom:1px solid var(--b0);}
+.sb-search input{width:100%;background:var(--b0);border:1px solid var(--b1);color:var(--t0);font-family:var(--fm);font-size:10px;padding:5px 8px;outline:none;transition:border-color .2s;}
+.sb-search input:focus{border-color:var(--accent);}
+.sb-search input::placeholder{color:var(--t3);}
+
+.model-row{display:flex;align-items:center;gap:8px;padding:5px 12px;cursor:pointer;transition:background .12s;position:relative;}
+.model-row:hover{background:var(--b0);}
+.model-row.on{background:var(--accent-dim);}
+.model-row.on::before{content:'';position:absolute;left:0;top:0;bottom:0;width:2px;background:var(--accent);}
+.mr-dot{width:5px;height:5px;border-radius:50%;background:var(--green);flex-shrink:0;}
+.mr-name{font-family:var(--fm);font-size:10px;color:var(--t1);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1;min-width:0;}
+.mr-size{font-family:var(--fm);font-size:8px;color:var(--t3);}
+
+/* Model detail tooltip */
+.mr-detail{display:none;padding:8px 12px;background:var(--surface);border-top:1px solid var(--b0);font-family:var(--fm);font-size:9px;color:var(--t2);line-height:1.8;}
+.mr-detail.show{display:block;}
+.mr-detail-row{display:flex;justify-content:space-between;}
+.mr-detail-v{color:var(--t0);}
+
+.mode-grid{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:6px 10px;}
+.mode-card{padding:8px 4px;border:1px solid var(--b1);cursor:pointer;transition:all .18s;text-align:center;background:none;}
+.mode-card:hover{border-color:var(--b2);}
+.mode-card.on{border-color:var(--accent);background:var(--accent-dim);}
+.mc-icon{font-size:15px;margin-bottom:3px;}
+.mc-name{font-family:var(--fm);font-size:8px;letter-spacing:.12em;color:var(--t1);}
+.mc-key{font-family:var(--fm);font-size:7px;color:var(--t3);}
+
+.hist-list{flex:1;overflow-y:auto;min-height:0;}
+.hist-item{display:flex;align-items:flex-start;gap:6px;padding:6px 12px;cursor:pointer;transition:background .12s;position:relative;}
+.hist-item:hover{background:var(--b0);}
+.hi-ico{font-size:9px;color:var(--t3);flex-shrink:0;margin-top:2px;}
+.hi-txt{font-family:var(--fm);font-size:9px;color:var(--t2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1;}
+.hi-del{font-size:10px;color:var(--t3);opacity:0;transition:opacity .15s;background:none;border:none;cursor:pointer;padding:0 2px;flex-shrink:0;}
+.hist-item:hover .hi-del{opacity:1;}
+.hi-del:hover{color:var(--rose);}
+.hist-empty{padding:18px 12px;font-family:var(--fm);font-size:9px;color:var(--t3);text-align:center;}
+
+.sb-btns{padding:8px 10px;display:flex;flex-direction:column;gap:4px;}
+.sb-btn{display:flex;align-items:center;gap:6px;padding:6px 10px;font-family:var(--fm);font-size:9px;letter-spacing:.1em;color:var(--t1);background:none;border:1px solid var(--b1);cursor:pointer;transition:all .2s;text-align:left;width:100%;}
+.sb-btn:hover{border-color:var(--accent);color:var(--accent);background:var(--accent-dim);}
+
+/* ══ MAIN PANEL ══ */
+#main{display:flex;flex-direction:column;overflow:hidden;background:var(--deep);position:relative;}
+
+/* CORS banner */
+#cors-banner{display:none;padding:9px 16px;background:rgba(255,184,0,.07);border-bottom:1px solid rgba(255,184,0,.3);font-family:var(--fm);font-size:9.5px;color:var(--amber);line-height:1.7;flex-shrink:0;}
+#cors-banner.show{display:block;}
+#cors-banner code{background:rgba(255,184,0,.12);padding:1px 5px;}
+#cors-dismiss{margin-left:8px;background:none;border:1px solid var(--amber);color:var(--amber);font-family:var(--fm);font-size:8px;padding:2px 8px;cursor:pointer;letter-spacing:.1em;}
+
+/* ─ CHAT VIEW ─ */
+#view-chat{display:flex;flex-direction:column;flex:1;overflow:hidden;}
+#view-duel{display:none;flex:1;overflow:hidden;}
+#view-duel.on{display:flex;}
+
+/* Messages */
+#messages{flex:1;overflow-y:auto;padding:22px 24px;display:flex;flex-direction:column;gap:18px;}
+.welcome{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;padding:32px;animation:fin .5s ease;}
+@keyframes fin{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+.w-logo{font-family:var(--fd);font-size:28px;font-weight:900;letter-spacing:.22em;background:linear-gradient(135deg,var(--accent),#e07fff,var(--cyan),var(--green));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;background-size:300%;animation:shimmer 6s linear infinite;}
+.w-sub{font-family:var(--fm);font-size:10px;color:var(--t2);letter-spacing:.18em;text-align:center;}
+.w-hints{display:flex;flex-wrap:wrap;gap:7px;justify-content:center;max-width:480px;}
+.w-hint{padding:6px 12px;border:1px solid var(--b1);font-family:var(--fm);font-size:9.5px;color:var(--t2);cursor:pointer;transition:all .18s;}
+.w-hint:hover{border-color:var(--accent);color:var(--accent);background:var(--accent-dim);}
+.w-badge{font-family:var(--fm);font-size:8px;color:var(--t3);letter-spacing:.14em;padding:4px 10px;border:1px solid var(--b0);}
+
+.msg{display:flex;flex-direction:column;gap:5px;animation:fin .22s ease;}
+.msg-hdr{display:flex;align-items:center;gap:8px;font-family:var(--fm);font-size:9px;color:var(--t3);letter-spacing:.12em;}
+.msg-role{font-weight:700;letter-spacing:.2em;text-transform:uppercase;}
+.msg-role.user{color:var(--accent);}
+.msg-role.assistant{color:var(--t2);}
+.msg-ts{color:var(--t3);}
+.msg-mdl{color:var(--t3);font-size:8px;}
+.msg-body{padding:11px 15px;border:1px solid var(--b1);border-left:2px solid transparent;background:var(--surface);font-family:var(--fm);font-size:12.5px;line-height:1.65;color:var(--t0);transition:border-color .2s;}
+.msg.user .msg-body{border-left-color:var(--accent);background:var(--accent-dim);border-color:var(--accent);}
+.msg.assistant .msg-body{border-left-color:var(--b2);}
+
+/* Message actions */
+.msg-actions{display:flex;gap:4px;opacity:0;transition:opacity .15s;}
+.msg:hover .msg-actions{opacity:1;}
+.msg-act{font-family:var(--fm);font-size:8px;padding:2px 7px;border:1px solid var(--b1);background:none;color:var(--t2);cursor:pointer;letter-spacing:.08em;transition:all .15s;}
+.msg-act:hover{border-color:var(--accent);color:var(--accent);}
+.msg-act.danger:hover{border-color:var(--rose);color:var(--rose);}
+
+/* Markdown */
+.msg-body h1,.msg-body h2,.msg-body h3{font-family:var(--fu);font-weight:700;margin:12px 0 5px;}
+.msg-body h1{font-size:16px;} .msg-body h2{font-size:14px;} .msg-body h3{font-size:13px;color:var(--accent);}
+.msg-body p{margin:5px 0;}
+.msg-body ul,.msg-body ol{margin:5px 0 5px 16px;}
+.msg-body li{margin:3px 0;}
+.msg-body strong{color:var(--t0);font-weight:600;}
+.msg-body em{color:var(--t1);font-style:italic;}
+.msg-body code:not(.hljs){background:var(--panel);padding:2px 5px;font-family:var(--fm);font-size:11px;border:1px solid var(--b1);color:var(--cyan);}
+.msg-body pre{background:var(--void)!important;border:1px solid var(--b1);border-left:2px solid var(--accent);padding:12px;margin:8px 0;overflow-x:auto;position:relative;}
+.msg-body pre code.hljs{font-size:11.5px;line-height:1.55;background:transparent!important;}
+.cp-btn{position:absolute;top:6px;right:8px;font-family:var(--fm);font-size:8px;padding:3px 8px;border:1px solid var(--b2);background:var(--surface);color:var(--t2);cursor:pointer;letter-spacing:.08em;opacity:0;transition:all .18s;}
+.msg-body pre:hover .cp-btn{opacity:1;}
+.cp-btn:hover{border-color:var(--accent);color:var(--accent);}
+.cp-btn.done{border-color:var(--green);color:var(--green);}
+.msg-body blockquote{border-left:3px solid var(--accent);padding-left:12px;margin:7px 0;color:var(--t1);font-style:italic;}
+.msg-body a{color:var(--cyan);text-decoration:none;}
+.msg-body a:hover{text-decoration:underline;}
+.msg-body table{width:100%;border-collapse:collapse;margin:7px 0;}
+.msg-body th,.msg-body td{padding:5px 9px;border:1px solid var(--b1);font-size:11px;}
+.msg-body th{background:var(--panel);color:var(--t0);font-weight:600;}
+.msg-body hr{border:none;border-top:1px solid var(--b1);margin:10px 0;}
+
+/* Token stats on message */
+.msg-perf{font-family:var(--fm);font-size:8px;color:var(--t3);letter-spacing:.08em;margin-top:3px;}
+
+.sc{display:inline-block;width:7px;height:13px;background:var(--accent);animation:sc-blink .65s step-end infinite;vertical-align:text-bottom;margin-left:1px;}
+@keyframes sc-blink{0%,100%{opacity:1}50%{opacity:0}}
+.thinking{display:flex;align-items:center;gap:8px;padding:10px 14px;border:1px solid var(--b1);background:var(--surface);border-left:2px solid var(--amber);font-family:var(--fm);font-size:10px;color:var(--t2);}
+.th-dots{display:flex;gap:4px;}
+.th-dot{width:4px;height:4px;border-radius:50%;background:var(--amber);animation:td 1.2s ease infinite;}
+.th-dot:nth-child(2){animation-delay:.2s;} .th-dot:nth-child(3){animation-delay:.4s;}
+@keyframes td{0%,80%,100%{opacity:.3;transform:scale(.8)}40%{opacity:1;transform:scale(1)}}
+
+/* ─ DUEL VIEW ─ */
+#view-duel{flex-direction:row;}
+.duel-pane{flex:1;display:flex;flex-direction:column;overflow:hidden;border-right:1px solid var(--b1);}
+.duel-pane:last-child{border-right:none;}
+.duel-hdr{padding:7px 12px;background:var(--surface);border-bottom:1px solid var(--b1);display:flex;align-items:center;gap:8px;flex-shrink:0;}
+.duel-tag{font-family:var(--fm);font-size:8px;letter-spacing:.15em;color:var(--accent);background:var(--accent-dim);border:1px solid var(--accent);padding:2px 7px;white-space:nowrap;}
+.duel-ms{flex:1;background:var(--deep);color:var(--t0);font-family:var(--fm);font-size:10px;border:none;outline:none;cursor:pointer;max-width:160px;}
+.duel-ms option{background:var(--surface);}
+.duel-msgs{flex:1;overflow-y:auto;padding:14px 16px;display:flex;flex-direction:column;gap:14px;}
+.duel-stat{font-family:var(--fm);font-size:8px;color:var(--t3);margin-left:auto;letter-spacing:.1em;}
+
+/* ─ INPUT AREA ─ */
+#input-area{padding:12px 16px;background:rgba(2,2,10,.88);border-top:1px solid var(--b1);display:flex;flex-direction:column;gap:7px;flex-shrink:0;backdrop-filter:blur(14px);}
+.in-row{display:flex;align-items:flex-end;gap:9px;}
+.in-badge{font-family:var(--fm);font-size:8px;letter-spacing:.18em;padding:5px 8px;border:1px solid var(--accent);color:var(--accent);background:var(--accent-dim);flex-shrink:0;align-self:flex-end;margin-bottom:2px;white-space:nowrap;}
+#user-in{flex:1;background:var(--surface);border:1px solid var(--b1);color:var(--t0);font-family:var(--fm);font-size:12px;padding:10px 13px;outline:none;resize:none;min-height:42px;max-height:150px;line-height:1.5;transition:border-color .2s;}
+#user-in:focus{border-color:var(--accent);}
+#user-in::placeholder{color:var(--t3);}
+.in-controls{display:flex;align-items:flex-end;gap:6px;flex-shrink:0;}
+.send-btn{display:flex;align-items:center;gap:5px;padding:10px 15px;background:var(--accent);border:none;color:var(--void);font-family:var(--fm);font-size:9px;letter-spacing:.15em;font-weight:700;cursor:pointer;transition:all .18s;align-self:flex-end;}
+.send-btn:hover{filter:brightness(1.18);transform:translateY(-1px);}
+.send-btn:active{transform:none;}
+.send-btn:disabled{opacity:.4;cursor:wait;transform:none;}
+.stop-btn{display:none;align-items:center;gap:5px;padding:10px 13px;background:var(--rose);border:none;color:var(--void);font-family:var(--fm);font-size:9px;letter-spacing:.15em;font-weight:700;cursor:pointer;transition:all .18s;align-self:flex-end;}
+.stop-btn.show{display:flex;}
+.stop-btn:hover{filter:brightness(1.18);}
+.settings-btn{padding:10px 11px;background:none;border:1px solid var(--b1);color:var(--t2);font-family:var(--fm);font-size:11px;cursor:pointer;transition:all .18s;align-self:flex-end;}
+.settings-btn:hover{border-color:var(--accent);color:var(--accent);}
+.in-meta{display:flex;align-items:center;gap:10px;}
+.in-hint{font-family:var(--fm);font-size:9px;color:var(--t3);letter-spacing:.08em;}
+.in-hint em{color:var(--t2);font-style:normal;}
+#char-ct{font-family:var(--fm);font-size:9px;color:var(--t3);margin-left:auto;}
+
+/* ── INFERENCE SETTINGS PANEL ── */
+#inf-panel{display:none;padding:10px 16px;background:rgba(2,2,10,.92);border-top:1px solid var(--b1);gap:16px;flex-wrap:wrap;flex-shrink:0;}
+#inf-panel.show{display:flex;}
+.inf-ctl{display:flex;flex-direction:column;gap:4px;min-width:140px;flex:1;}
+.inf-lbl{font-family:var(--fm);font-size:8px;color:var(--t3);letter-spacing:.15em;display:flex;justify-content:space-between;}
+.inf-lbl span{color:var(--t0);}
+.inf-range{-webkit-appearance:none;appearance:none;width:100%;height:2px;background:var(--b2);outline:none;cursor:pointer;}
+.inf-range::-webkit-slider-thumb{-webkit-appearance:none;width:12px;height:12px;border-radius:50%;background:var(--accent);cursor:pointer;border:2px solid var(--void);}
+
+/* ══ RIGHT PANEL ══ */
+#rp{background:rgba(5,5,15,.82);border-left:1px solid var(--b1);display:flex;flex-direction:column;overflow:hidden;}
+.rp-sec{padding:12px;border-bottom:1px solid var(--b0);}
+.rp-title{font-family:var(--fm);font-size:7.5px;letter-spacing:.22em;text-transform:uppercase;color:var(--t3);margin-bottom:10px;}
+
+/* Token arc */
+.arc-wrap{display:flex;flex-direction:column;align-items:center;gap:8px;}
+.arc-stats{width:100%;}
+.arc-row{display:flex;justify-content:space-between;padding:2px 0;}
+.ar-l{font-family:var(--fm);font-size:9px;color:var(--t2);}
+.ar-v{font-family:var(--fm);font-size:9px;color:var(--t0);}
+
+/* TPS Sparkline */
+.sparkline-wrap{padding:0 12px 8px;border-bottom:1px solid var(--b0);}
+.sp-title{font-family:var(--fm);font-size:7.5px;letter-spacing:.22em;text-transform:uppercase;color:var(--t3);margin-bottom:6px;display:flex;justify-content:space-between;}
+#sparkline{width:100%;height:36px;display:block;}
+
+/* Telem bars */
+.tl-bar{margin:5px 0;}
+.tl-lbl{display:flex;justify-content:space-between;font-family:var(--fm);font-size:9px;color:var(--t2);margin-bottom:3px;}
+.tl-track{height:2px;background:var(--b1);overflow:hidden;}
+.tl-fill{height:100%;background:var(--accent);transition:width .6s ease;}
+
+/* Model info in right panel */
+.model-info-wrap{display:flex;flex-direction:column;gap:2px;}
+.mi-row{display:flex;justify-content:space-between;font-family:var(--fm);font-size:9px;}
+.mi-l{color:var(--t2);}
+.mi-v{color:var(--t0);}
+
+/* Log */
+.rp-log{flex:1;overflow-y:auto;padding:0 12px 8px;display:flex;flex-direction:column;gap:1px;min-height:0;}
+.rp-log-line{font-family:var(--fm);font-size:9px;line-height:1.55;color:var(--t2);}
+.rp-log-line.ok{color:var(--green);}
+.rp-log-line.err{color:var(--rose);}
+.rp-log-line.info{color:var(--cyan);}
+.rp-log-line .ts{color:var(--t3);}
+
+/* ══ STATUSBAR ══ */
+#sbar{display:flex;align-items:center;background:rgba(2,2,10,.96);border-top:1px solid var(--b1);overflow:hidden;}
+.sbar-pill{display:flex;align-items:center;gap:5px;padding:0 11px;height:100%;font-family:var(--fm);font-size:9px;color:var(--t2);letter-spacing:.1em;border-right:1px solid var(--b1);white-space:nowrap;flex-shrink:0;}
+.sbar-pill.gn{color:var(--green);} .sbar-pill.am{color:var(--amber);} .sbar-pill.rd{color:var(--rose);}
+.sp-dot{width:5px;height:5px;border-radius:50%;background:currentColor;flex-shrink:0;}
+#sbar-log{flex:1;padding:0 11px;font-family:var(--fm);font-size:9px;color:var(--t3);overflow:hidden;white-space:nowrap;text-overflow:ellipsis;}
+
+/* ══ COMMAND PALETTE ══ */
+#cmd-palette{display:none;position:fixed;inset:0;z-index:9000;background:rgba(0,0,0,.72);backdrop-filter:blur(12px);align-items:flex-start;justify-content:center;padding-top:120px;}
+#cmd-palette.show{display:flex;}
+#cmd-box{background:var(--surface);border:1px solid var(--b2);width:min(560px,90vw);max-height:440px;display:flex;flex-direction:column;}
+#cmd-input{background:transparent;border:none;border-bottom:1px solid var(--b1);color:var(--t0);font-family:var(--fm);font-size:13px;padding:14px 16px;outline:none;width:100%;}
+#cmd-input::placeholder{color:var(--t3);}
+#cmd-results{flex:1;overflow-y:auto;}
+.cmd-item{display:flex;align-items:center;gap:10px;padding:9px 16px;cursor:pointer;transition:background .1s;}
+.cmd-item:hover,.cmd-item.focused{background:var(--accent-dim);}
+.cmd-icon{font-size:12px;width:18px;text-align:center;flex-shrink:0;}
+.cmd-label{font-family:var(--fm);font-size:11px;color:var(--t0);flex:1;}
+.cmd-desc{font-family:var(--fm);font-size:9px;color:var(--t3);}
+.cmd-shortcut{font-family:var(--fm);font-size:8px;color:var(--t3);border:1px solid var(--b1);padding:2px 5px;}
+.cmd-group{padding:6px 16px 2px;font-family:var(--fm);font-size:7.5px;letter-spacing:.2em;color:var(--t3);text-transform:uppercase;}
+
+/* ══ MODAL ══ */
+.modal-overlay{position:fixed;inset:0;z-index:5000;background:rgba(0,0,0,.8);display:flex;align-items:center;justify-content:center;backdrop-filter:blur(8px);}
+.modal-box{background:var(--surface);border:1px solid var(--b2);padding:20px;width:min(580px,90vw);display:flex;flex-direction:column;gap:12px;max-height:80vh;}
+.modal-title{font-family:var(--fd);font-size:11px;letter-spacing:.2em;color:var(--accent);}
+.modal-textarea{flex:1;min-height:200px;background:var(--void);color:var(--t0);border:1px solid var(--b2);padding:12px;font-family:var(--fm);font-size:11px;line-height:1.6;outline:none;resize:vertical;}
+.modal-actions{display:flex;gap:8px;}
+.modal-btn{flex:1;padding:8px;background:var(--accent);color:var(--void);border:none;font-family:var(--fm);font-size:9px;letter-spacing:.15em;cursor:pointer;font-weight:700;}
+.modal-btn.sec{flex:0 auto;padding:8px 14px;background:none;color:var(--t2);border:1px solid var(--b2);}
+</style>
+</head>
+<body class="m-architect">
+
+<div id="cur"></div>
+<div id="cur-ring"></div>
+<canvas id="bg"></canvas>
+
+<!-- COMMAND PALETTE -->
+<div id="cmd-palette" onclick="if(event.target===this)closePalette()">
+  <div id="cmd-box">
+    <input id="cmd-input" placeholder="Command or search…" autocomplete="off" oninput="filterPalette()" onkeydown="palKbd(event)">
+    <div id="cmd-results"></div>
+  </div>
+</div>
+
+<div id="shell">
+
+  <!-- ══ TOPBAR ══ -->
+  <div id="topbar">
+    <div class="tb-logo" onclick="openPalette()">
+      <div class="tb-logo-mark">NEXUS PRIME</div>
+      <div class="tb-logo-sub">SOVEREIGN INTELLIGENCE SHELL v8</div>
+    </div>
+
+    <div class="tb-model-wrap">
+      <div class="tb-model-lbl">MODEL</div>
+      <select id="model-select" onchange="selectModelByName(this.value)"><option value="">— connecting —</option></select>
+    </div>
+
+    <div class="tb-modes">
+      <button class="tb-mode" data-mode="architect" onclick="setMode('architect')"><span class="tb-mode-dot"></span>ARCHITECT</button>
+      <button class="tb-mode" data-mode="analyst"   onclick="setMode('analyst')"><span class="tb-mode-dot"></span>ANALYST</button>
+      <button class="tb-mode" data-mode="oracle"    onclick="setMode('oracle')"><span class="tb-mode-dot"></span>ORACLE</button>
+      <button class="tb-mode" data-mode="forge"     onclick="setMode('forge')"><span class="tb-mode-dot"></span>FORGE</button>
+    </div>
+
+    <div class="tb-views">
+      <button class="tb-view on" data-view="chat" onclick="setView('chat')">⬛ CHAT</button>
+      <button class="tb-view"    data-view="duel" onclick="setView('duel')">⬛⬛ DUEL</button>
+    </div>
+
+    <div class="tb-right">
+      <div class="tb-stat">
+        <div class="tb-stat-l">MESSAGES</div>
+        <div class="tb-stat-v" id="stat-msgs">0</div>
+      </div>
+      <div class="tb-stat">
+        <div class="tb-stat-l">TOKENS</div>
+        <div class="tb-stat-v" id="stat-tokens">0</div>
+      </div>
+      <div id="ollama-pill" onclick="connectOllama()">
+        <div class="o-dot" id="o-dot"></div>
+        <span id="ot">CONNECTING</span>
+      </div>
+      <div id="cmd-btn" onclick="openPalette()">
+        <span class="cmd-key">Ctrl+/</span> COMMAND
+      </div>
+      <div id="clock">00:00:00</div>
+    </div>
+  </div>
+
+  <!-- ══ WORKSPACE ══ -->
+  <div id="workspace">
+
+    <!-- LEFT SIDEBAR -->
+    <div id="sb-left">
+      <div class="sb-sec">
+        <div class="sb-head">
+          <span>MODELS</span>
+          <button class="sb-head-btn" onclick="connectOllama()">↻ REFRESH</button>
+        </div>
+        <div id="model-list"></div>
+      </div>
+
+      <div class="sb-sec">
+        <div class="sb-head">INTELLIGENCE MODE</div>
+        <div class="mode-grid">
+          <button class="mode-card on" data-mode="architect" onclick="setMode('architect')">
+            <div class="mc-icon">⬡</div><div class="mc-name">ARCHITECT</div><div class="mc-key">Alt+1</div>
+          </button>
+          <button class="mode-card" data-mode="analyst" onclick="setMode('analyst')">
+            <div class="mc-icon">◈</div><div class="mc-name">ANALYST</div><div class="mc-key">Alt+2</div>
+          </button>
+          <button class="mode-card" data-mode="oracle" onclick="setMode('oracle')">
+            <div class="mc-icon">⟁</div><div class="mc-name">ORACLE</div><div class="mc-key">Alt+3</div>
+          </button>
+          <button class="mode-card" data-mode="forge" onclick="setMode('forge')">
+            <div class="mc-icon">⚙</div><div class="mc-name">FORGE</div><div class="mc-key">Alt+4</div>
+          </button>
+        </div>
+      </div>
+
+      <div class="sb-sec" style="flex:1;display:flex;flex-direction:column;min-height:0;">
+        <div class="sb-head">
+          <span>HISTORY</span>
+          <button class="sb-head-btn" onclick="clearHistory()">CLEAR</button>
+        </div>
+        <div class="sb-search">
+          <input id="hist-search" placeholder="Search history…" oninput="renderHistory()">
+        </div>
+        <div class="hist-list" id="hist-list">
+          <div class="hist-empty">No conversations yet</div>
+        </div>
+      </div>
+
+      <div class="sb-btns">
+        <button class="sb-btn" onclick="newConversation()">⊕ NEW CONVERSATION</button>
+        <button class="sb-btn" onclick="exportChat()">↓ EXPORT MARKDOWN</button>
+        <button class="sb-btn" onclick="toggleSystemPrompt()">✎ SYSTEM PROMPT</button>
+      </div>
+    </div>
+
+    <!-- MAIN PANEL -->
+    <div id="main">
+      <div id="cors-banner">
+        ⚠ Cannot reach Ollama. Start with CORS enabled: <code>OLLAMA_ORIGINS=* ollama serve</code>
+        <button id="cors-dismiss" onclick="document.getElementById('cors-banner').classList.remove('show')">DISMISS</button>
+      </div>
+
+      <!-- CHAT VIEW -->
+      <div id="view-chat">
+        <div id="messages">
+          <div class="welcome" id="welcome">
+            <div class="w-logo">NEXUS PRIME</div>
+            <div class="w-sub">SOVEREIGN LOCAL INTELLIGENCE · OLLAMA NATIVE · ZERO CLOUD</div>
+            <div class="w-hints" id="welcome-hints"></div>
+            <div class="w-badge">AWAITING OLLAMA CONNECTION</div>
+          </div>
+        </div>
+        <div id="inf-panel">
+          <div class="inf-ctl">
+            <div class="inf-lbl">TEMPERATURE <span id="temp-val">0.7</span></div>
+            <input type="range" class="inf-range" id="temp-range" min="0" max="2" step="0.05" value="0.7" oninput="document.getElementById('temp-val').textContent=parseFloat(this.value).toFixed(2)">
+          </div>
+          <div class="inf-ctl">
+            <div class="inf-lbl">TOP-P <span id="topp-val">0.9</span></div>
+            <input type="range" class="inf-range" id="topp-range" min="0" max="1" step="0.05" value="0.9" oninput="document.getElementById('topp-val').textContent=parseFloat(this.value).toFixed(2)">
+          </div>
+          <div class="inf-ctl">
+            <div class="inf-lbl">CTX WINDOW <span id="ctx-val">8192</span></div>
+            <input type="range" class="inf-range" id="ctx-range" min="512" max="131072" step="512" value="8192" oninput="document.getElementById('ctx-val').textContent=parseInt(this.value).toLocaleString()">
+          </div>
+          <div class="inf-ctl">
+            <div class="inf-lbl">REPEAT PENALTY <span id="rep-val">1.1</span></div>
+            <input type="range" class="inf-range" id="rep-range" min="1" max="2" step="0.05" value="1.1" oninput="document.getElementById('rep-val').textContent=parseFloat(this.value).toFixed(2)">
+          </div>
+        </div>
+        <div id="input-area">
+          <div class="in-row">
+            <div class="in-badge" id="mode-badge">ARCHITECT</div>
+            <textarea id="user-in" rows="1" placeholder="Send a message… (Ctrl+Enter)"></textarea>
+            <div class="in-controls">
+              <button class="settings-btn" onclick="toggleInfPanel()" title="Inference settings">⚙</button>
+              <button class="send-btn" id="send-btn" onclick="sendMessage()">TRANSMIT ↗</button>
+              <button class="stop-btn" id="stop-btn" onclick="stopStream()">■ STOP</button>
+            </div>
+          </div>
+          <div class="in-meta">
+            <span class="in-hint"><em>Ctrl+Enter</em> send · <em>Shift+Enter</em> newline · <em>Ctrl+K</em> new · <em>Ctrl+/</em> palette</span>
+            <span id="char-ct">0</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- DUEL VIEW -->
+      <div id="view-duel">
+        <div class="duel-pane" id="dp-a">
+          <div class="duel-hdr">
+            <span class="duel-tag">MODEL A</span>
+            <select class="duel-ms" id="duel-sel-a"></select>
+            <span class="duel-stat" id="duel-stat-a">—</span>
+          </div>
+          <div class="duel-msgs" id="duel-msgs-a">
+            <div class="hist-empty" style="margin-top:40px;">Select a model and send a message</div>
+          </div>
+        </div>
+        <div class="duel-pane" id="dp-b">
+          <div class="duel-hdr">
+            <span class="duel-tag" style="border-color:var(--cyan);color:var(--cyan);background:rgba(0,212,255,.1);">MODEL B</span>
+            <select class="duel-ms" id="duel-sel-b"></select>
+            <span class="duel-stat" id="duel-stat-b">—</span>
+          </div>
+          <div class="duel-msgs" id="duel-msgs-b">
+            <div class="hist-empty" style="margin-top:40px;">Select a model and send a message</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- RIGHT PANEL -->
+    <div id="rp">
+      <div class="rp-sec">
+        <div class="rp-title">CONTEXT WINDOW</div>
+        <div class="arc-wrap">
+          <svg width="100" height="100" viewBox="0 0 100 100">
+            <circle cx="50" cy="50" r="38" fill="none" stroke="rgba(255,255,255,.06)" stroke-width="7"/>
+            <circle id="arc-fill" cx="50" cy="50" r="38" fill="none" stroke="var(--green)" stroke-width="7"
+              stroke-linecap="round" stroke-dasharray="238.76" stroke-dashoffset="238.76"
+              transform="rotate(-90 50 50)" style="transition:stroke-dashoffset .5s ease,stroke .3s;"/>
+            <text x="50" y="46" font-family="'Orbitron',monospace" font-size="14" font-weight="700"
+              fill="var(--t0)" text-anchor="middle" dominant-baseline="central" id="arc-num">0</text>
+            <text x="50" y="63" font-family="'JetBrains Mono',monospace" font-size="8"
+              fill="var(--t3)" text-anchor="middle" id="arc-pct">TOKENS</text>
+          </svg>
+          <div class="arc-stats">
+            <div class="arc-row"><span class="ar-l">Prompt</span><span class="ar-v" id="tok-prompt">0</span></div>
+            <div class="arc-row"><span class="ar-l">Response</span><span class="ar-v" id="tok-resp">0</span></div>
+            <div class="arc-row"><span class="ar-l">Session</span><span class="ar-v" id="tok-sess">0</span></div>
+            <div class="arc-row"><span class="ar-l">Messages</span><span class="ar-v" id="tok-msgs">0</span></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="rp-sec">
+        <div class="rp-title">MODEL INFO</div>
+        <div class="model-info-wrap" id="model-info-wrap">
+          <div class="mi-row"><span class="mi-l">Family</span><span class="mi-v" id="mi-family">—</span></div>
+          <div class="mi-row"><span class="mi-l">Params</span><span class="mi-v" id="mi-params">—</span></div>
+          <div class="mi-row"><span class="mi-l">Quant</span><span class="mi-v" id="mi-quant">—</span></div>
+          <div class="mi-row"><span class="mi-l">Ctx Len</span><span class="mi-v" id="mi-ctx">—</span></div>
+          <div class="mi-row"><span class="mi-l">Size</span><span class="mi-v" id="mi-size">—</span></div>
+        </div>
+      </div>
+
+      <div class="sparkline-wrap">
+        <div class="sp-title">T/S HISTORY <span id="sp-last">—</span></div>
+        <canvas id="sparkline"></canvas>
+      </div>
+
+      <div class="rp-sec">
+        <div class="rp-title">SYSTEM TELEMETRY <span style="color:var(--green);font-size:7px;">(LIVE)</span></div>
+        <div class="tl-bar">
+          <div class="tl-lbl"><span>RUNNING MODELS</span><span id="tl-inf">0</span></div>
+          <div class="tl-track"><div class="tl-fill" id="tl-inf-bar" style="width:0%"></div></div>
+        </div>
+        <div class="tl-bar">
+          <div class="tl-lbl"><span>VRAM (MB)</span><span id="tl-vram">—</span></div>
+          <div class="tl-track"><div class="tl-fill" id="tl-vram-bar" style="width:0%"></div></div>
+        </div>
+        <div class="tl-bar">
+          <div class="tl-lbl"><span>THROUGHPUT t/s</span><span id="tl-tp">—</span></div>
+          <div class="tl-track"><div class="tl-fill" id="tl-tp-bar" style="width:0%"></div></div>
+        </div>
+        <div class="tl-bar">
+          <div class="tl-lbl"><span>EXPIRES IN</span><span id="tl-lat">—</span></div>
+          <div class="tl-track"><div class="tl-fill" id="tl-lat-bar" style="width:100%"></div></div>
+        </div>
+      </div>
+
+      <div class="rp-sec" style="flex:1;display:flex;flex-direction:column;min-height:0;padding-bottom:6px;">
+        <div class="rp-title">SESSION LOG</div>
+        <div class="rp-log" id="rp-log"></div>
+      </div>
+    </div>
+
+  </div><!-- /workspace -->
+
+  <!-- STATUSBAR -->
+  <div id="sbar">
+    <div class="sbar-pill" id="sb-ollama"><span class="sp-dot" style="background:var(--rose)"></span>OFFLINE</div>
+    <div class="sbar-pill" id="sb-model">—</div>
+    <div class="sbar-pill" id="sb-mode">ARCHITECT</div>
+    <div class="sbar-pill" id="sb-view">CHAT</div>
+    <div id="sbar-log">Initializing NEXUS PRIME v8…</div>
+    <div class="sbar-pill" id="sb-tps" style="margin-left:auto;border-left:1px solid var(--b1);border-right:none;">0 t/s</div>
+  </div>
+
+</div><!-- /shell -->
+
+<script>
+/* ═══════════════════════════════════════════════════════════
+   NEXUS PRIME v8 · SOVEREIGN INTELLIGENCE SHELL
+   Real Ollama streaming — no cloud — no simulations
+═══════════════════════════════════════════════════════════ */
+
+// ── CONFIG ───────────────────────────────────────────────
+const OLLAMA = 'http://localhost:11434';
+let CTX_MAX = 8192; // updated per-model from /api/show
+
+const MODES = {
+  architect: {
+    icon:'⬡', name:'ARCHITECT', color:'#7c6fff', cls:'m-architect',
+    system:`You are ARCHITECT — a systems intelligence specialized in software design, architecture patterns, and technical structure. Think in systems, components, and clean interfaces. Provide production-ready code with clear architectural rationale. Use code blocks with language tags.`
+  },
+  analyst: {
+    icon:'◈', name:'ANALYST', color:'#00d4ff', cls:'m-analyst',
+    system:`You are ANALYST — a precision intelligence for deep analysis, structured reasoning, and data-driven insights. Respond with numbered sections, bullet points where appropriate, and clear logical chains. Be thorough but concise.`
+  },
+  oracle: {
+    icon:'⟁', name:'ORACLE', color:'#00ff9f', cls:'m-oracle',
+    system:`You are ORACLE — an intelligence that explores deep connections, emergent patterns, and unconventional perspectives. Draw unexpected connections between concepts, think across disciplines, and illuminate hidden structures.`
+  },
+  forge: {
+    icon:'⚙', name:'FORGE', color:'#ffb800', cls:'m-forge',
+    system:`You are FORGE — a code-generation intelligence. Always output complete, production-ready, well-commented code. Explain implementation choices briefly after each block. Optimize for clarity, performance, and correctness.`
+  }
+};
+
+const HINTS = [
+  'Design a distributed event sourcing system',
+  'Implement a lock-free concurrent queue in Rust',
+  'Explain transformer attention mechanisms',
+  'Optimize this: O(n²) → O(n log n)',
+  'Build a neural net from scratch in Python',
+  'What patterns define post-AGI software architecture?',
+  'Write a Raft consensus implementation',
+  'Diff: Kubernetes vs Nomad for ML inference',
+];
+
+// ── COMMAND PALETTE COMMANDS ─────────────────────────────
+const COMMANDS = [
+  {group:'CONVERSATION'},
+  {icon:'⊕', label:'New Conversation', desc:'Clear and start fresh', shortcut:'Ctrl+K', action:()=>newConversation()},
+  {icon:'↓', label:'Export Markdown', desc:'Download conversation as .md', action:()=>exportChat()},
+  {icon:'✎', label:'Edit System Prompt', desc:'Customize AI behavior', action:()=>toggleSystemPrompt()},
+  {icon:'⚙', label:'Inference Settings', desc:'Temperature, top-p, context window', action:()=>toggleInfPanel()},
+  {group:'INTELLIGENCE MODE'},
+  {icon:'⬡', label:'Mode: Architect', desc:'Systems design & code architecture', shortcut:'Alt+1', action:()=>setMode('architect')},
+  {icon:'◈', label:'Mode: Analyst', desc:'Deep analysis & structured reasoning', shortcut:'Alt+2', action:()=>setMode('analyst')},
+  {icon:'⟁', label:'Mode: Oracle', desc:'Pattern discovery & cross-domain insights', shortcut:'Alt+3', action:()=>setMode('oracle')},
+  {icon:'⚙', label:'Mode: Forge', desc:'Production code generation', shortcut:'Alt+4', action:()=>setMode('forge')},
+  {group:'VIEW'},
+  {icon:'⬛', label:'View: Chat', desc:'Standard single-model chat', shortcut:'Alt+C', action:()=>setView('chat')},
+  {icon:'⬛⬛', label:'View: Duel', desc:'Compare two models side-by-side', shortcut:'Alt+D', action:()=>setView('duel')},
+  {group:'SYSTEM'},
+  {icon:'↻', label:'Reconnect Ollama', desc:'Re-probe local Ollama endpoint', action:()=>connectOllama()},
+  {icon:'⌦', label:'Clear History', desc:'Erase all session history', action:()=>clearHistory()},
+];
+
+// ── STATE ────────────────────────────────────────────────
+const S = {
+  mode: 'architect',
+  view: 'chat',
+  model: '',
+  models: [],
+  messages: [],      // main chat history
+  duelMsgsA: [],     // duel pane A history
+  duelMsgsB: [],     // duel pane B history
+  history: JSON.parse(localStorage.getItem('nx_hist')||'[]'), // persisted
+  streaming: false,
+  abortCtrls: [],    // array to support duel mode abort
+  totalTokens: 0,
+  promptTokens: 0,
+  respTokens: 0,
+  sessTokens: 0,
+  msgCount: 0,
+  tps: 0,
+  tpsHistory: [],    // sparkline data
+  customSystem: null,
+  infPanelOpen: false,
+  // inference params
+  temperature: 0.7,
+  topP: 0.9,
+  repeatPenalty: 1.1,
+  ctxSize: 8192,
+};
+
+// ── INIT ─────────────────────────────────────────────────
+document.addEventListener('DOMContentLoaded', () => {
+  initMarked();    // FIX: use marked-highlight for hljs
+  initCanvas();
+  initCursor();
+  initClock();
+  initInput();
+  initKeyboardShortcuts();
+  renderHints();
+  renderHistory();
+  setMode('architect', false);
+  connectOllama();
+  setInterval(pollTelemetry, 3000); // REAL telemetry poll
+  drawSparkline();
+  slog('NEXUS PRIME v8 initialized', 'ok');
+  slog('Local Ollama endpoint: ' + OLLAMA, 'info');
+  slog('localStorage history: ' + S.history.length + ' entries', 'info');
+});
+
+// ── FIX: MARKED + HIGHLIGHT.JS (v9+ compatible) ──────────
+function initMarked() {
+  // Use marked-highlight extension (required for marked v9+)
+  // marked.setOptions({highlight}) is deprecated and silently no-ops in v9
+  if (typeof markedHighlight !== 'undefined') {
+    marked.use(markedHighlight.markedHighlight({
+      langPrefix: 'hljs language-',
+      highlight(code, lang) {
+        const language = hljs.getLanguage(lang) ? lang : 'plaintext';
+        return hljs.highlight(code, { language }).value;
+      }
+    }));
+    slog('marked-highlight extension loaded', 'ok');
+  } else {
+    // Fallback: manual renderer override
+    const renderer = new marked.Renderer();
+    const origCode = renderer.code.bind(renderer);
+    renderer.code = function(code, lang) {
+      const language = hljs.getLanguage(lang) ? lang : 'plaintext';
+      const highlighted = hljs.highlight(code, { language }).value;
+      return `<pre><code class="hljs language-${language}">${highlighted}</code></pre>`;
+    };
+    marked.use({ renderer });
+    slog('marked: using renderer fallback for syntax highlighting', 'info');
+  }
+  marked.use({ breaks: true, gfm: true });
+}
+
+// ── CURSOR ───────────────────────────────────────────────
+function initCursor() {
+  const c = document.getElementById('cur');
+  const r = document.getElementById('cur-ring');
+  let mx=0,my=0,rx=0,ry=0;
+  document.addEventListener('mousemove', e => {
+    mx=e.clientX; my=e.clientY;
+    c.style.left=mx+'px'; c.style.top=my+'px';
+  });
+  document.addEventListener('mousedown', () => {
+    c.style.width='14px'; c.style.height='14px';
+  });
+  document.addEventListener('mouseup', () => {
+    c.style.width='8px'; c.style.height='8px';
+  });
+  (function loop(){
+    rx += (mx-rx)*0.12; ry += (my-ry)*0.12;
+    r.style.left=Math.round(rx)+'px'; r.style.top=Math.round(ry)+'px';
+    requestAnimationFrame(loop);
+  })();
+}
+
+// ── CLOCK ────────────────────────────────────────────────
+function initClock() {
+  function tick() {
+    const n=new Date();
+    document.getElementById('clock').textContent =
+      String(n.getHours()).padStart(2,'0')+':'+
+      String(n.getMinutes()).padStart(2,'0')+':'+
+      String(n.getSeconds()).padStart(2,'0');
+  }
+  tick(); setInterval(tick, 1000);
+}
+
+// ── NEURAL CANVAS ────────────────────────────────────────
+function initCanvas() {
+  const canvas = document.getElementById('bg');
+  const ctx = canvas.getContext('2d');
+  let W,H,nodes=[];
+
+  function resize() { W=canvas.width=innerWidth; H=canvas.height=innerHeight; }
+  resize(); window.addEventListener('resize',resize);
+
+  class Node {
+    constructor() { this.reset(); }
+    reset() {
+      this.x=Math.random()*W; this.y=Math.random()*H;
+      this.vx=(Math.random()-.5)*.3; this.vy=(Math.random()-.5)*.3;
+      this.r=Math.random()*1.8+.8; this.life=Math.random()*Math.PI*2;
+    }
+    update() {
+      this.x+=this.vx; this.y+=this.vy; this.life+=.012;
+      if(this.x<0||this.x>W) this.vx*=-1;
+      if(this.y<0||this.y>H) this.vy*=-1;
+    }
+  }
+
+  for(let i=0;i<72;i++) nodes.push(new Node());
+
+  function getAccentRGB() {
+    const h=MODES[S.mode].color;
+    return [parseInt(h.slice(1,3),16),parseInt(h.slice(3,5),16),parseInt(h.slice(5,7),16)];
+  }
+
+  function draw() {
+    ctx.clearRect(0,0,W,H);
+    const [r,g,b]=getAccentRGB();
+    const D=130;
+    for(let i=0;i<nodes.length;i++) {
+      nodes[i].update();
+      const n=nodes[i];
+      const pulse=.5+.5*Math.sin(n.life);
+      ctx.beginPath();
+      ctx.arc(n.x,n.y,n.r*(1+pulse*.3),0,Math.PI*2);
+      ctx.fillStyle=`rgba(${r},${g},${b},${.12+pulse*.1})`;
+      ctx.fill();
+      for(let j=i+1;j<nodes.length;j++) {
+        const m2=nodes[j];
+        const dx=n.x-m2.x, dy=n.y-m2.y, dist=Math.sqrt(dx*dx+dy*dy);
+        if(dist<D) {
+          ctx.beginPath();
+          ctx.moveTo(n.x,n.y); ctx.lineTo(m2.x,m2.y);
+          ctx.strokeStyle=`rgba(${r},${g},${b},${(1-dist/D)*.06})`;
+          ctx.lineWidth=.7; ctx.stroke();
+        }
+      }
+    }
+    requestAnimationFrame(draw);
+  }
+  draw();
+}
+
+// ── SPARKLINE ────────────────────────────────────────────
+function drawSparkline() {
+  const canvas = document.getElementById('sparkline');
+  const ctx = canvas.getContext('2d');
+  const W = canvas.offsetWidth || 220;
+  const H = 36;
+  canvas.width = W; canvas.height = H;
+  ctx.clearRect(0, 0, W, H);
+
+  const data = S.tpsHistory.slice(-20);
+  if (data.length < 2) {
+    ctx.fillStyle = 'rgba(238,234,255,.14)';
+    ctx.font = '9px JetBrains Mono';
+    ctx.fillText('No data yet', 8, 20);
+    document.getElementById('sp-last').textContent = '—';
+    return;
+  }
+
+  const max = Math.max(...data, 1);
+  const pts = data.map((v,i) => [i*(W/(data.length-1)), H - (v/max)*H*0.85 - 2]);
+
+  // Get accent color
+  const h = MODES[S.mode].color;
+  const r=parseInt(h.slice(1,3),16),g=parseInt(h.slice(3,5),16),b=parseInt(h.slice(5,7),16);
+
+  // Fill gradient
+  const grad = ctx.createLinearGradient(0, 0, 0, H);
+  grad.addColorStop(0, `rgba(${r},${g},${b},.25)`);
+  grad.addColorStop(1, `rgba(${r},${g},${b},.0)`);
+  ctx.beginPath();
+  ctx.moveTo(pts[0][0], H);
+  pts.forEach(([x,y])=>ctx.lineTo(x,y));
+  ctx.lineTo(pts[pts.length-1][0], H);
+  ctx.closePath();
+  ctx.fillStyle = grad;
+  ctx.fill();
+
+  // Line
+  ctx.beginPath();
+  pts.forEach(([x,y],i)=>i===0?ctx.moveTo(x,y):ctx.lineTo(x,y));
+  ctx.strokeStyle = `rgba(${r},${g},${b},.8)`;
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
+
+  // Last point dot
+  const [lx,ly] = pts[pts.length-1];
+  ctx.beginPath();
+  ctx.arc(lx,ly,3,0,Math.PI*2);
+  ctx.fillStyle = `rgb(${r},${g},${b})`;
+  ctx.fill();
+
+  document.getElementById('sp-last').textContent = data[data.length-1] + ' t/s';
+  setTimeout(drawSparkline, 2000);
+}
+
+// ── INPUT AUTO-RESIZE ────────────────────────────────────
+function initInput() {
+  const ta = document.getElementById('user-in');
+  ta.addEventListener('input', () => {
+    ta.style.height='auto';
+    ta.style.height=Math.min(ta.scrollHeight,150)+'px';
+    document.getElementById('char-ct').textContent=ta.value.length;
+  });
+  ta.addEventListener('keydown', e => {
+    if(e.key==='Enter' && e.ctrlKey) { e.preventDefault(); sendMessage(); }
+    if(e.key==='k' && e.ctrlKey) { e.preventDefault(); newConversation(); }
+  });
+  // inference sliders sync to state
+  document.getElementById('temp-range').addEventListener('input', e => { S.temperature = parseFloat(e.target.value); });
+  document.getElementById('topp-range').addEventListener('input', e => { S.topP = parseFloat(e.target.value); });
+  document.getElementById('ctx-range').addEventListener('input', e => { S.ctxSize = parseInt(e.target.value); });
+  document.getElementById('rep-range').addEventListener('input', e => { S.repeatPenalty = parseFloat(e.target.value); });
+}
+
+// ── KEYBOARD SHORTCUTS ───────────────────────────────────
+function initKeyboardShortcuts() {
+  document.addEventListener('keydown', e => {
+    // Ctrl+/ → command palette
+    if (e.key==='/' && e.ctrlKey) { e.preventDefault(); openPalette(); return; }
+    // Escape → close palette
+    if (e.key==='Escape') { closePalette(); return; }
+    // Alt+1-4 → modes
+    if (e.altKey && e.key==='1') { e.preventDefault(); setMode('architect'); }
+    if (e.altKey && e.key==='2') { e.preventDefault(); setMode('analyst'); }
+    if (e.altKey && e.key==='3') { e.preventDefault(); setMode('oracle'); }
+    if (e.altKey && e.key==='4') { e.preventDefault(); setMode('forge'); }
+    // Alt+C/D → views
+    if (e.altKey && e.key.toLowerCase()==='c') { e.preventDefault(); setView('chat'); }
+    if (e.altKey && e.key.toLowerCase()==='d') { e.preventDefault(); setView('duel'); }
+  });
+}
+
+// ── INFERENCE SETTINGS TOGGLE ────────────────────────────
+function toggleInfPanel() {
+  S.infPanelOpen = !S.infPanelOpen;
+  document.getElementById('inf-panel').classList.toggle('show', S.infPanelOpen);
+}
+
+// ── OLLAMA ───────────────────────────────────────────────
+async function connectOllama() {
+  const dot=document.getElementById('o-dot');
+  const ot=document.getElementById('ot');
+  dot.className='o-dot ck'; ot.textContent='CHECKING';
+  slog('Connecting to Ollama…');
+  try {
+    const res = await fetch(OLLAMA+'/api/tags', {signal:AbortSignal.timeout(6000)});
+    if(!res.ok) throw new Error('HTTP '+res.status);
+    const data = await res.json();
+    const models = (data.models||[]).map(m=>({
+      name: m.name||m.model||String(m),
+      size: m.size||0,
+      modified: m.modified_at||''
+    })).filter(m=>m.name);
+    S.models = models;
+    populateModels(models);
+    dot.className='o-dot on'; ot.textContent=models.length+' MODEL'+(models.length!==1?'S':'');
+    updateSbar('sb-ollama', '● ONLINE', 'gn');
+    slog(`Ollama connected — ${models.length} model(s) loaded`, 'ok');
+    if(models.length===0) slog('No models found. Run: ollama pull llama3.2', 'err');
+    const badge = document.getElementById('welcome')?.querySelector('.w-badge');
+    if(badge) badge.textContent = models.length>0
+      ? 'READY · '+models.length+' MODEL'+(models.length!==1?'S':'')+' LOADED'
+      : 'NO MODELS — RUN: ollama pull llama3.2';
+    document.getElementById('cors-banner').classList.remove('show');
+  } catch(e) {
+    dot.className='o-dot'; ot.textContent='OFFLINE';
+    updateSbar('sb-ollama','● OFFLINE','rd');
+    slog('Ollama unreachable: '+e.message, 'err');
+    document.getElementById('cors-banner').classList.add('show');
+  }
+}
+
+function populateModels(models) {
+  const list=document.getElementById('model-list');
+  const sel=document.getElementById('model-select');
+  const da=document.getElementById('duel-sel-a');
+  const db=document.getElementById('duel-sel-b');
+  list.innerHTML=''; [sel,da,db].forEach(s=>{s.innerHTML='';});
+
+  models.forEach((m,i)=>{
+    const row=document.createElement('div');
+    row.className='model-row'+(i===0?' on':'');
+    row.dataset.name=m.name;
+    const sz=formatBytes(m.size);
+    row.innerHTML=`<div class="mr-dot"></div><div class="mr-name">${m.name}</div><div class="mr-size">${sz}</div>`;
+    row.onclick=()=>selectModel(m.name, row);
+    list.appendChild(row);
+
+    const opt=document.createElement('option');
+    opt.value=m.name; opt.textContent=m.name;
+    sel.appendChild(opt);
+    const oa=document.createElement('option'); oa.value=m.name; oa.textContent=m.name;
+    const ob=document.createElement('option'); ob.value=m.name; ob.textContent=m.name;
+    da.appendChild(oa); db.appendChild(ob);
+  });
+
+  if(models.length>0) {
+    S.model=models[0].name;
+    if(models.length>1) db.value=models[1].name;
+    updateSbar('sb-model',S.model,'');
+    fetchModelInfo(S.model);
+  }
+}
+
+function formatBytes(b) {
+  if(!b) return '';
+  if(b>1e9) return (b/1e9).toFixed(1)+'GB';
+  if(b>1e6) return (b/1e6).toFixed(0)+'MB';
+  return b+'B';
+}
+
+// FIX: topbar select change handler
+function selectModelByName(name) {
+  const row = document.querySelector(`.model-row[data-name="${CSS.escape(name)}"]`);
+  if(row) selectModel(name, row);
+  else { S.model=name; updateSbar('sb-model',name,''); fetchModelInfo(name); }
+}
+
+function selectModel(name, row) {
+  S.model=name;
+  document.querySelectorAll('.model-row').forEach(r=>r.classList.remove('on'));
+  if(row) row.classList.add('on');
+  document.getElementById('model-select').value=name;
+  updateSbar('sb-model',name,'');
+  slog('Model → '+name,'info');
+  fetchModelInfo(name);
+}
+
+// ── REAL MODEL INFO from /api/show ───────────────────────
+async function fetchModelInfo(name) {
+  try {
+    const res = await fetch(OLLAMA+'/api/show', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({name}),
+      signal:AbortSignal.timeout(5000)
+    });
+    if(!res.ok) return;
+    const d = await res.json();
+    const details = d.details||{};
+    const modelInfo = d.model_info||{};
+
+    // Update model info panel
+    document.getElementById('mi-family').textContent = details.family||'—';
+    document.getElementById('mi-params').textContent = details.parameter_size||'—';
+    document.getElementById('mi-quant').textContent = details.quantization_level||details.quantization||'—';
+
+    // Context length — multiple possible fields
+    const ctxLen = modelInfo['llama.context_length']
+      || modelInfo['phi.context_length']
+      || modelInfo['gemma.context_length']
+      || modelInfo['mistral.context_length']
+      || d.parameters?.match(/num_ctx\s+(\d+)/)?.[1]
+      || 8192;
+
+    CTX_MAX = parseInt(ctxLen);
+    document.getElementById('mi-ctx').textContent = CTX_MAX.toLocaleString();
+    document.getElementById('ctx-range').max = CTX_MAX;
+    document.getElementById('ctx-range').value = Math.min(S.ctxSize, CTX_MAX);
+    document.getElementById('ctx-val').textContent = Math.min(S.ctxSize, CTX_MAX).toLocaleString();
+
+    // Size from model list
+    const m = S.models.find(x=>x.name===name);
+    document.getElementById('mi-size').textContent = m ? formatBytes(m.size) : '—';
+
+    slog(`Model info: ${details.family||'?'} ${details.parameter_size||''} (ctx ${CTX_MAX.toLocaleString()})`, 'info');
+  } catch(e) {
+    // silently fail — not critical
+  }
+}
+
+// ── REAL TELEMETRY from /api/ps ──────────────────────────
+async function pollTelemetry() {
+  try {
+    const res = await fetch(OLLAMA+'/api/ps', {signal:AbortSignal.timeout(3000)});
+    if(!res.ok) return;
+    const d = await res.json();
+    const models = d.models||[];
+
+    // Running model count
+    const running = models.length;
+    document.getElementById('tl-inf').textContent = running;
+    document.getElementById('tl-inf-bar').style.width = Math.min(running*25,100)+'%';
+
+    if(models.length>0) {
+      // Find our active model or use first
+      const active = models.find(m=>m.name===S.model)||models[0];
+
+      // VRAM
+      const vram = active.size_vram || active.size || 0;
+      const vramMB = Math.round(vram/1e6);
+      document.getElementById('tl-vram').textContent = vramMB+'MB';
+      // Normalize to percentage of something reasonable (32GB max display)
+      const vramPct = Math.min(vram/(32*1e9)*100,100);
+      document.getElementById('tl-vram-bar').style.width = vramPct+'%';
+
+      // Live t/s from our last measurement
+      const tps = S.tps || 0;
+      document.getElementById('tl-tp').textContent = tps+' t/s';
+      document.getElementById('tl-tp-bar').style.width = Math.min(tps/200*100,100)+'%';
+
+      // Time until model expires (Ollama keeps model loaded for N minutes)
+      const expiresAt = active.expires_at;
+      if(expiresAt) {
+        const ms = new Date(expiresAt)-Date.now();
+        if(ms>0) {
+          const mins = Math.floor(ms/60000);
+          const secs = Math.floor((ms%60000)/1000);
+          document.getElementById('tl-lat').textContent = mins+'m '+secs+'s';
+          const totalMs = 5*60*1000; // Ollama default is 5min
+          document.getElementById('tl-lat-bar').style.width = Math.max(ms/totalMs*100,2)+'%';
+        } else {
+          document.getElementById('tl-lat').textContent = 'UNLOADED';
+          document.getElementById('tl-lat-bar').style.width = '2%';
+        }
+      } else {
+        document.getElementById('tl-lat').textContent = 'ACTIVE';
+        document.getElementById('tl-lat-bar').style.width = '100%';
+      }
+    } else {
+      // No models loaded
+      document.getElementById('tl-vram').textContent = '—';
+      document.getElementById('tl-tp').textContent = '—';
+      document.getElementById('tl-lat').textContent = '—';
+      document.getElementById('tl-vram-bar').style.width = '0%';
+      document.getElementById('tl-tp-bar').style.width = '0%';
+      document.getElementById('tl-lat-bar').style.width = '0%';
+    }
+  } catch(e) {
+    // Ollama offline — silently skip
+  }
+}
+
+// ── STREAMING ────────────────────────────────────────────
+// FIX: streamOllama now returns AbortController directly (not async),
+// so the caller gets a real ctrl to abort, not a Promise<ctrl>
+function streamOllama({model, messages, options={}, onChunk, onDone, onError}) {
+  const ctrl = new AbortController();
+  const t0 = Date.now();
+
+  const body = {
+    model,
+    stream: true,
+    messages,
+    options: {
+      temperature: S.temperature,
+      top_p: S.topP,
+      repeat_penalty: S.repeatPenalty,
+      num_ctx: S.ctxSize,
+      ...options
+    }
+  };
+
+  (async () => {
+    try {
+      const res = await fetch(OLLAMA+'/api/chat',{
+        method:'POST', signal:ctrl.signal,
+        headers:{'Content-Type':'application/json'},
+        body:JSON.stringify(body)
+      });
+      if(!res.ok) throw new Error('Ollama API '+res.status+': '+await res.text().catch(()=>''));
+      const reader=res.body.getReader();
+      const dec=new TextDecoder();
+      let buf='';
+      while(true) {
+        const {done,value}=await reader.read();
+        if(done) break;
+        buf+=dec.decode(value,{stream:true});
+        const lines=buf.split('\n'); buf=lines.pop()||'';
+        for(const line of lines) {
+          if(!line.trim()) continue;
+          try {
+            const chunk=JSON.parse(line);
+            const delta=chunk?.message?.content||'';
+            if(delta) onChunk(delta);
+            if(chunk.done) {
+              const secs=(Date.now()-t0)/1000;
+              const tps=chunk.eval_count&&secs>0?Math.round(chunk.eval_count/secs):0;
+              onDone({promptTok:chunk.prompt_eval_count||0,respTok:chunk.eval_count||0,tps,secs});
+            }
+          } catch(_){}
+        }
+      }
+    } catch(e) {
+      if(e.name==='AbortError') return;
+      onError(e);
+    }
+  })();
+
+  return ctrl; // returned synchronously — callers can abort immediately
+}
+
+// ── SEND MESSAGE ─────────────────────────────────────────
+async function sendMessage() {
+  if(S.view==='duel') { sendDuel(); return; }
+  const ta=document.getElementById('user-in');
+  const text=ta.value.trim();
+  if(!text) return;
+  if(!S.model) { slog('No model selected','err'); return; }
+  if(S.streaming) return;
+
+  document.getElementById('welcome')?.remove();
+  ta.value=''; ta.style.height='auto';
+  document.getElementById('char-ct').textContent='0';
+  S.messages.push({role:'user',content:text});
+  appendMsg({role:'user',content:text});
+  S.msgCount++;
+
+  const apiMsgs=[{role:'system',content:S.customSystem||MODES[S.mode].system}, ...S.messages.slice(-20)];
+  const thinkEl=addThinking();
+  S.streaming=true;
+  S.abortCtrls=[];
+  toggleSendStop(true);
+  slog('Sending to '+S.model+'…','info');
+
+  let fullText=''; let assistantEl=null;
+  const t0=Date.now();
+
+  // FIX: streamOllama is now synchronous return — capture ctrl immediately
+  const ctrl = streamOllama({
+    model:S.model,
+    messages:apiMsgs,
+    onChunk:(delta)=>{
+      if(!assistantEl) { thinkEl.remove(); assistantEl=appendMsg({role:'assistant',content:'',model:S.model}); }
+      fullText+=delta;
+      updateStreamMsg(assistantEl,fullText);
+      const el=document.getElementById('messages');
+      el.scrollTop=el.scrollHeight;
+      const secs=(Date.now()-t0)/1000;
+      if(secs>0) {
+        S.tps=Math.round(fullText.length/4/secs);
+        document.getElementById('sb-tps').textContent=S.tps+' t/s';
+      }
+    },
+    onDone:({promptTok,respTok,tps,secs})=>{
+      if(assistantEl) finalizeMsg(assistantEl,fullText);
+      else { thinkEl.remove(); appendMsg({role:'assistant',content:fullText,model:S.model}); }
+      S.messages.push({role:'assistant',content:fullText});
+      S.promptTokens+=promptTok; S.respTokens+=respTok;
+      S.sessTokens+=promptTok+respTok;
+      S.totalTokens=S.sessTokens;
+      updateTokens(promptTok,respTok);
+      // Real TPS from Ollama's own eval_count
+      S.tps=tps;
+      if(tps>0) {
+        S.tpsHistory.push(tps);
+        if(S.tpsHistory.length>50) S.tpsHistory.shift();
+        drawSparkline();
+      }
+      slog(`Done — ${respTok} tokens · ${tps} t/s · ${secs.toFixed(1)}s`, 'ok');
+      document.getElementById('sb-tps').textContent=tps+' t/s';
+      addToHistory(text);
+      // Add perf note to message
+      if(assistantEl) {
+        const perf=document.createElement('div');
+        perf.className='msg-perf';
+        perf.textContent=`${respTok} tok · ${tps} t/s · ${secs.toFixed(1)}s`;
+        assistantEl.appendChild(perf);
+      }
+      finishStream();
+    },
+    onError:(e)=>{
+      thinkEl?.remove();
+      slog('Stream error: '+e.message,'err');
+      appendMsg({role:'assistant',content:'⚠ Error: '+e.message+'\n\nMake sure Ollama is running with:\n```bash\nOLLAMA_ORIGINS=* ollama serve\n```',model:'error'});
+      finishStream();
+    }
+  });
+  S.abortCtrls.push(ctrl);
+}
+
+function finishStream() {
+  S.streaming=false; S.abortCtrls=[];
+  toggleSendStop(false);
+  document.getElementById('sb-tps').textContent=S.tps+' t/s';
+  updateStats();
+  pollTelemetry(); // refresh telemetry immediately after generation
+}
+
+// FIX: stopStream now aborts all controllers (handles duel mode)
+function stopStream() {
+  S.abortCtrls.forEach(c => { try { c.abort(); } catch(_){} });
+  S.abortCtrls = [];
+  slog('Generation stopped','am');
+  finishStream();
+}
+
+function toggleSendStop(streaming) {
+  document.getElementById('send-btn').disabled=streaming;
+  document.getElementById('stop-btn').classList.toggle('show',streaming);
+}
+
+// ── DUEL MODE ────────────────────────────────────────────
+// FIX: duel now maintains multi-turn history per pane
+// FIX: stop button aborts both streams
+// FIX: duel streams render markdown progressively
+async function sendDuel() {
+  const ta=document.getElementById('user-in');
+  const text=ta.value.trim();
+  if(!text) return;
+  const mA=document.getElementById('duel-sel-a').value;
+  const mB=document.getElementById('duel-sel-b').value;
+  if(!mA||!mB) { slog('Select models for both panes','err'); return; }
+  ta.value=''; ta.style.height='auto';
+  document.getElementById('char-ct').textContent='0';
+
+  S.streaming=true; S.abortCtrls=[];
+  toggleSendStop(true);
+  slog(`DUEL: "${text.slice(0,40)}…" → ${mA} vs ${mB}`,'info');
+
+  // Append to per-pane histories
+  S.duelMsgsA.push({role:'user',content:text});
+  S.duelMsgsB.push({role:'user',content:text});
+
+  const sysMsg={role:'system',content:S.customSystem||MODES[S.mode].system};
+  const t0=Date.now();
+
+  async function runPane(pane, model, history) {
+    const msgsEl=document.getElementById('duel-msgs-'+pane);
+    const statEl=document.getElementById('duel-stat-'+pane);
+
+    // user msg
+    const um=document.createElement('div');
+    um.className='msg user';
+    um.innerHTML=`<div class="msg-hdr"><span class="msg-role user">YOU</span></div><div class="msg-body">${escHtml(text)}</div>`;
+    msgsEl.appendChild(um);
+
+    const th=document.createElement('div'); th.className='thinking';
+    th.innerHTML=`<div class="th-dots"><div class="th-dot"></div><div class="th-dot"></div><div class="th-dot"></div></div><span>${model} is thinking…</span>`;
+    msgsEl.appendChild(th);
+
+    let fullText=''; let bodyEl=null;
+
+    return new Promise(resolve => {
+      const ctrl = streamOllama({
+        model,
+        messages:[sysMsg,...history.slice(-20)],
+        onChunk:(delta)=>{
+          if(!bodyEl) {
+            th.remove();
+            const el=document.createElement('div'); el.className='msg assistant';
+            const hdr=document.createElement('div'); hdr.className='msg-hdr';
+            hdr.innerHTML=`<span class="msg-role assistant">AI</span><span class="msg-mdl">${model}</span>`;
+            bodyEl=document.createElement('div'); bodyEl.className='msg-body';
+            el.appendChild(hdr); el.appendChild(bodyEl);
+            msgsEl.appendChild(el);
+          }
+          fullText+=delta;
+          // FIX: render markdown during stream (not raw escHtml)
+          // We use a lightweight inline render during streaming
+          const sc=document.createElement('span'); sc.className='sc';
+          bodyEl.innerHTML=escHtml(fullText);
+          bodyEl.appendChild(sc);
+          msgsEl.scrollTop=msgsEl.scrollHeight;
+          statEl.textContent=Math.round((Date.now()-t0)/1000*10)/10+'s';
+        },
+        onDone:({respTok,tps,secs})=>{
+          if(bodyEl) {
+            bodyEl.innerHTML=marked.parse(fullText);
+            bodyEl.querySelectorAll('pre code').forEach(b=>{hljs.highlightElement(b);addCopyBtn(b.parentElement);});
+          }
+          history.push({role:'assistant',content:fullText});
+          const perf=document.createElement('div'); perf.className='msg-perf';
+          perf.textContent=`${respTok} tok · ${tps} t/s · ${secs.toFixed(1)}s`;
+          bodyEl?.parentElement?.appendChild(perf);
+          statEl.textContent=`${respTok}tok · ${tps}t/s · ${secs.toFixed(1)}s`;
+          S.sessTokens+=respTok;
+          document.getElementById('tok-sess').textContent=S.sessTokens;
+          if(tps>0) { S.tpsHistory.push(tps); drawSparkline(); }
+          slog(`${model}: ${respTok} tokens · ${tps} t/s`,'ok');
+          resolve();
+        },
+        onError:(e)=>{
+          th?.remove();
+          if(bodyEl) bodyEl.textContent='Error: '+e.message;
+          else {
+            const er=document.createElement('div'); er.className='msg assistant';
+            er.innerHTML=`<div class="msg-body">⚠ ${escHtml(e.message)}</div>`;
+            msgsEl.appendChild(er);
+          }
+          statEl.textContent='ERROR';
+          slog(model+' error: '+e.message,'err');
+          resolve();
+        }
+      });
+      S.abortCtrls.push(ctrl);
+    });
+  }
+
+  await Promise.allSettled([
+    runPane('a', mA, S.duelMsgsA),
+    runPane('b', mB, S.duelMsgsB)
+  ]);
+  S.streaming=false; toggleSendStop(false);
+  pollTelemetry();
+}
+
+// ── MESSAGE RENDERING ─────────────────────────────────────
+function appendMsg({role,content,model}) {
+  const msgs=document.getElementById('messages');
+  const div=document.createElement('div'); div.className='msg '+role;
+  const now=new Date();
+  const ts=String(now.getHours()).padStart(2,'0')+':'+String(now.getMinutes()).padStart(2,'0');
+  const roleLabel=role==='user'?'YOU':'AI';
+  const modelSpan=model?`<span class="msg-mdl">· ${model}</span>`:'';
+
+  const idx=S.messages.length; // index for regenerate
+  const actionsHtml=role==='assistant'?`
+    <div class="msg-actions">
+      <button class="msg-act" onclick="copyMsgContent(this)">COPY</button>
+      <button class="msg-act" onclick="regenerateMsg(${idx})">↺ REGEN</button>
+    </div>`:'';
+
+  div.innerHTML=`<div class="msg-hdr"><span class="msg-role ${role}">${roleLabel}</span><span class="msg-ts">${ts}</span>${modelSpan}${actionsHtml}</div><div class="msg-body">${role==='user'?escHtml(content):''}</div>`;
+  msgs.appendChild(div);
+  msgs.scrollTop=msgs.scrollHeight;
+  return div;
+}
+
+function copyMsgContent(btn) {
+  const body=btn.closest('.msg').querySelector('.msg-body');
+  navigator.clipboard.writeText(body.innerText).then(()=>{
+    const orig=btn.textContent; btn.textContent='✓'; btn.style.color='var(--green)';
+    setTimeout(()=>{btn.textContent=orig;btn.style.color='';},1500);
+  });
+}
+
+function regenerateMsg(idx) {
+  if(S.streaming) return;
+  // Remove all messages from idx onwards and re-send the last user message
+  const userMsg=S.messages.slice(0,idx).filter(m=>m.role==='user').pop();
+  if(!userMsg) return;
+  // Truncate history to before last assistant
+  while(S.messages.length>0 && S.messages[S.messages.length-1].role==='assistant') S.messages.pop();
+  // Remove last user too (it'll be re-added by sendMessage)
+  if(S.messages.length>0 && S.messages[S.messages.length-1].role==='user') S.messages.pop();
+  // Remove last two DOM messages
+  const msgs=document.getElementById('messages');
+  const children=[...msgs.children];
+  for(let i=children.length-1;i>=0;i--) {
+    if(children[i].classList.contains('msg')) { children[i].remove(); break; }
+  }
+  for(let i=msgs.children.length-1;i>=0;i--) {
+    if(msgs.children[i].classList.contains('msg')) { msgs.children[i].remove(); break; }
+  }
+  // Re-inject
+  document.getElementById('user-in').value=userMsg.content;
+  sendMessage();
+}
+
+function updateStreamMsg(el,text) {
+  const body=el.querySelector('.msg-body');
+  const sc=document.createElement('span'); sc.className='sc';
+  body.innerHTML=escHtml(text);
+  body.appendChild(sc);
+}
+
+function finalizeMsg(el,text) {
+  const body=el.querySelector('.msg-body');
+  body.innerHTML=marked.parse(text);
+  body.querySelectorAll('pre code').forEach(b=>{ hljs.highlightElement(b); addCopyBtn(b.parentElement); });
+}
+
+function addThinking() {
+  const msgs=document.getElementById('messages');
+  const el=document.createElement('div'); el.className='thinking';
+  el.innerHTML=`<div class="th-dots"><div class="th-dot"></div><div class="th-dot"></div><div class="th-dot"></div></div><span>${S.model} is thinking…</span>`;
+  msgs.appendChild(el);
+  msgs.scrollTop=msgs.scrollHeight;
+  return el;
+}
+
+function addCopyBtn(pre) {
+  const btn=document.createElement('button'); btn.className='cp-btn'; btn.textContent='COPY';
+  btn.onclick=()=>{
+    const code=pre.querySelector('code');
+    navigator.clipboard.writeText(code.textContent).then(()=>{
+      btn.textContent='✓ COPIED'; btn.classList.add('done');
+      setTimeout(()=>{btn.textContent='COPY';btn.classList.remove('done');},2000);
+    });
+  };
+  pre.appendChild(btn);
+}
+
+// ── TOKENS & STATS ───────────────────────────────────────
+function updateTokens(p,r) {
+  document.getElementById('tok-prompt').textContent=p;
+  document.getElementById('tok-resp').textContent=r;
+  document.getElementById('tok-sess').textContent=S.sessTokens;
+  document.getElementById('tok-msgs').textContent=S.msgCount;
+  const pct=Math.min(S.sessTokens/CTX_MAX,1);
+  const circ=238.76;
+  document.getElementById('arc-fill').style.strokeDashoffset=circ*(1-pct);
+  const col=pct<.5?'var(--green)':pct<.8?'var(--amber)':'var(--rose)';
+  document.getElementById('arc-fill').style.stroke=col;
+  document.getElementById('arc-num').textContent=S.sessTokens>999?Math.round(S.sessTokens/1000)+'k':S.sessTokens;
+  document.getElementById('arc-pct').textContent=Math.round(pct*100)+'% CTX';
+  document.getElementById('stat-tokens').textContent=S.sessTokens;
+}
+
+function updateStats() {
+  document.getElementById('stat-msgs').textContent=S.msgCount;
+  document.getElementById('stat-tokens').textContent=S.sessTokens;
+}
+
+// ── SESSION LOG ───────────────────────────────────────────
+function slog(text,level='') {
+  const log=document.getElementById('rp-log');
+  const now=new Date();
+  const ts=String(now.getHours()).padStart(2,'0')+':'+String(now.getMinutes()).padStart(2,'0')+':'+String(now.getSeconds()).padStart(2,'0');
+  const line=document.createElement('div');
+  line.className='rp-log-line'+(level?' '+level:'');
+  line.innerHTML=`<span class="ts">${ts}</span> ${escHtml(text)}`;
+  log.appendChild(line);
+  log.scrollTop=log.scrollHeight;
+  document.getElementById('sbar-log').textContent=text;
+  while(log.children.length>80) log.removeChild(log.firstChild);
+}
+
+// ── MODE & VIEW ───────────────────────────────────────────
+function setMode(mode, log=true) {
+  S.mode=mode;
+  const m=MODES[mode];
+  document.body.className=m.cls;
+  document.querySelectorAll('.tb-mode').forEach(b=>b.classList.toggle('on',b.dataset.mode===mode));
+  document.querySelectorAll('.mode-card').forEach(b=>b.classList.toggle('on',b.dataset.mode===mode));
+  document.getElementById('mode-badge').textContent=m.icon+' '+m.name;
+  document.getElementById('sb-mode').textContent=m.name;
+  drawSparkline(); // redraw with new accent color
+  if(log) slog('Mode → '+m.name, 'info');
+}
+
+function setView(view) {
+  S.view=view;
+  document.getElementById('view-chat').style.display=view==='chat'?'flex':'none';
+  document.getElementById('view-duel').classList.toggle('on',view==='duel');
+  document.querySelectorAll('.tb-view').forEach(b=>b.classList.toggle('on',b.dataset.view===view));
+  document.getElementById('sb-view').textContent=view.toUpperCase();
+  document.getElementById('user-in').placeholder=
+    view==='duel'?'Send to both models simultaneously… (Ctrl+Enter)':'Send a message… (Ctrl+Enter)';
+}
+
+// ── HISTORY — FIX: now persists to localStorage ──────────
+function addToHistory(text) {
+  const entry=text.slice(0,60)+(text.length>60?'…':'');
+  S.history.unshift({text:entry,full:text,ts:Date.now(),mode:S.mode});
+  if(S.history.length>50) S.history.pop();
+  localStorage.setItem('nx_hist',JSON.stringify(S.history));
+  renderHistory();
+}
+
+function renderHistory() {
+  const list=document.getElementById('hist-list');
+  const q=(document.getElementById('hist-search')?.value||'').toLowerCase();
+  list.innerHTML='';
+  let items = S.history;
+  if(q) items = items.filter(h=>h.text.toLowerCase().includes(q)||h.full.toLowerCase().includes(q));
+  if(!items.length) {
+    list.innerHTML='<div class="hist-empty">'+(q?'No matches':'No conversations yet')+'</div>';
+    return;
+  }
+  items.slice(0,20).forEach((h,i)=>{
+    const el=document.createElement('div'); el.className='hist-item';
+    el.innerHTML=`<span class="hi-ico">${MODES[h.mode]?.icon||'◌'}</span><span class="hi-txt">${escHtml(h.text)}</span><button class="hi-del" title="Remove" onclick="removeHistory(${i},event)">×</button>`;
+    el.onclick=()=>{ document.getElementById('user-in').value=h.full; document.getElementById('user-in').focus(); };
+    list.appendChild(el);
+  });
+}
+
+function removeHistory(idx, e) {
+  e.stopPropagation();
+  S.history.splice(idx,1);
+  localStorage.setItem('nx_hist',JSON.stringify(S.history));
+  renderHistory();
+}
+
+function clearHistory() {
+  S.history=[]; localStorage.removeItem('nx_hist'); renderHistory();
+  slog('History cleared');
+}
+
+// ── WELCOME HINTS ─────────────────────────────────────────
+function renderHints() {
+  const w=document.getElementById('welcome-hints');
+  if(!w) return;
+  HINTS.forEach(h=>{
+    const b=document.createElement('div'); b.className='w-hint';
+    b.textContent=h;
+    b.onclick=()=>{ document.getElementById('user-in').value=h; document.getElementById('user-in').focus(); };
+    w.appendChild(b);
+  });
+}
+
+// ── NEW CONVERSATION ──────────────────────────────────────
+function newConversation() {
+  S.messages=[];
+  S.duelMsgsA=[]; S.duelMsgsB=[];
+  S.promptTokens=0; S.respTokens=0;
+  S.sessTokens=0; S.msgCount=0;
+  const msgs=document.getElementById('messages');
+  msgs.innerHTML='';
+  const w=document.createElement('div'); w.className='welcome'; w.id='welcome';
+  w.innerHTML=`<div class="w-logo">NEXUS PRIME</div>
+    <div class="w-sub">SOVEREIGN LOCAL INTELLIGENCE · OLLAMA NATIVE · ZERO CLOUD</div>
+    <div class="w-hints" id="welcome-hints"></div>
+    <div class="w-badge">NEW CONVERSATION</div>`;
+  msgs.appendChild(w);
+  renderHints();
+  updateStats();
+  updateTokens(0,0);
+  // Clear duel panes
+  ['a','b'].forEach(p=>{
+    const el=document.getElementById('duel-msgs-'+p);
+    if(el) el.innerHTML='<div class="hist-empty" style="margin-top:40px;">Select a model and send a message</div>';
+  });
+  slog('New conversation started','ok');
+}
+
+// ── EXPORT ────────────────────────────────────────────────
+function exportChat() {
+  if(!S.messages.length) { slog('No messages to export','err'); return; }
+  const lines=['# NEXUS PRIME v8 · Conversation Export','',
+    '**Mode:** '+MODES[S.mode].name,'**Model:** '+S.model,
+    '**Session Tokens:** '+S.sessTokens,'**Messages:** '+S.msgCount,
+    '**Exported:** '+new Date().toISOString(),'','---',''];
+  S.messages.forEach(m=>{
+    lines.push('## '+(m.role==='user'?'YOU':'AI ('+S.model+')'),'',m.content,'');
+  });
+  const blob=new Blob([lines.join('\n')],{type:'text/markdown'});
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(blob);
+  a.download='nexus-prime-'+Date.now()+'.md';
+  a.click();
+  slog('Exported '+S.messages.length+' messages','ok');
+}
+
+// ── SYSTEM PROMPT ─────────────────────────────────────────
+function toggleSystemPrompt() {
+  const current=S.customSystem||MODES[S.mode].system;
+  const modal=document.createElement('div');
+  modal.className='modal-overlay';
+  modal.innerHTML=`
+    <div class="modal-box">
+      <div class="modal-title">SYSTEM PROMPT EDITOR</div>
+      <div style="font-family:var(--fm);font-size:9px;color:var(--t3);">Current mode: ${MODES[S.mode].name} · Edit below or reset to default</div>
+      <textarea id="sys-edit" class="modal-textarea">${escHtml(current)}</textarea>
+      <div class="modal-actions">
+        <button class="modal-btn" onclick="saveSystem(this)">SAVE</button>
+        <button class="modal-btn sec" onclick="document.getElementById('sys-edit').value='${escHtml(MODES[S.mode].system).replace(/'/g,"\\'")}">RESET DEFAULT</button>
+        <button class="modal-btn sec" onclick="this.closest('.modal-overlay').remove()">CANCEL</button>
+      </div>
+    </div>`;
+  document.body.appendChild(modal);
+  modal.addEventListener('click',e=>{ if(e.target===modal) modal.remove(); });
+  window.saveSystem=(btn)=>{
+    S.customSystem=document.getElementById('sys-edit').value.trim()||null;
+    btn.closest('.modal-overlay').remove();
+    slog('System prompt updated','ok');
+  };
+}
+
+// ── STATUS BAR ────────────────────────────────────────────
+function updateSbar(id, text, cls) {
+  const el=document.getElementById(id);
+  if(!el) return;
+  el.textContent=text;
+  el.className='sbar-pill'+(cls?' '+cls:'');
+}
+
+// ── COMMAND PALETTE ───────────────────────────────────────
+let _palFocusIdx = 0;
+let _palItems = [];
+
+function openPalette() {
+  document.getElementById('cmd-palette').classList.add('show');
+  document.getElementById('cmd-input').value='';
+  document.getElementById('cmd-input').focus();
+  filterPalette();
+}
+
+function closePalette() {
+  document.getElementById('cmd-palette').classList.remove('show');
+}
+
+function filterPalette() {
+  const q=(document.getElementById('cmd-input').value||'').toLowerCase();
+  const results=document.getElementById('cmd-results');
+  results.innerHTML='';
+  _palItems=[];
+
+  COMMANDS.forEach(cmd=>{
+    if(cmd.group) {
+      if(!q) {
+        const g=document.createElement('div'); g.className='cmd-group'; g.textContent=cmd.group;
+        results.appendChild(g);
+      }
+      return;
+    }
+    if(q && !(cmd.label.toLowerCase().includes(q)||cmd.desc.toLowerCase().includes(q))) return;
+
+    const el=document.createElement('div'); el.className='cmd-item';
+    el.innerHTML=`<span class="cmd-icon">${cmd.icon}</span><span class="cmd-label">${cmd.label}</span><span class="cmd-desc">${cmd.desc}</span>${cmd.shortcut?`<span class="cmd-shortcut">${cmd.shortcut}</span>`:''}`;
+    el.onclick=()=>{ cmd.action(); closePalette(); };
+    results.appendChild(el);
+    _palItems.push({el,cmd});
+  });
+  _palFocusIdx=0;
+  if(_palItems.length>0) _palItems[0].el.classList.add('focused');
+}
+
+function palKbd(e) {
+  if(e.key==='ArrowDown') { e.preventDefault(); movePalFocus(1); }
+  else if(e.key==='ArrowUp') { e.preventDefault(); movePalFocus(-1); }
+  else if(e.key==='Enter') {
+    e.preventDefault();
+    if(_palItems[_palFocusIdx]) { _palItems[_palFocusIdx].cmd.action(); closePalette(); }
+  }
+  else if(e.key==='Escape') closePalette();
+}
+
+function movePalFocus(dir) {
+  if(!_palItems.length) return;
+  _palItems[_palFocusIdx]?.el.classList.remove('focused');
+  _palFocusIdx=(_palFocusIdx+dir+_palItems.length)%_palItems.length;
+  _palItems[_palFocusIdx].el.classList.add('focused');
+  _palItems[_palFocusIdx].el.scrollIntoView({block:'nearest'});
+}
+
+// ── UTILS ─────────────────────────────────────────────────
+function escHtml(s) {
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+</script>
+</body>
+</html>

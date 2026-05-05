@@ -1,0 +1,947 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FlowState IDE v4</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:ital,wght@0,300;0,400;0,500;0,600;1,400&family=Geist:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg0: #000000;
+            --bg1: #0a0a0a;
+            --bg2: #141414;
+            --bg3: #1e1e1e;
+            --bg4: #282828;
+            --b0: #1e1e1e;
+            --b1: #2a2a2a;
+            --b2: #3a3a3a;
+            --b3: #4a4a4a;
+            --c0: #ffffff;
+            --c1: #e0e0e0;
+            --c2: #c0c0c0;
+            --c3: #a0a0a0;
+            --c4: #808080;
+            --lime: #b0ff00;
+            --lime2: #c8ff40;
+            --limedim: rgba(176, 255, 0, .2);
+            --limebrd: rgba(176, 255, 0, .4);
+            --cyan: #00d4ff;
+            --cyandim: rgba(0, 212, 255, .2);
+            --cyanbrd: rgba(0, 212, 255, .4);
+            --amber: #ffb000;
+            --amberdim: rgba(255, 176, 0, .2);
+            --amberbrd: rgba(255, 176, 0, .4);
+            --rose: #ff3860;
+            --rosedim: rgba(255, 56, 96, .2);
+            --rosebrd: rgba(255, 56, 96, .4);
+            --violet: #b080ff;
+            --mono: 'JetBrains Mono', monospace;
+            --sans: 'Geist', 'JetBrains Mono', sans-serif;
+            --r2: 5px;
+            --r3: 9px;
+            --r4: 14px;
+        }
+
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0 }
+        html, body { height: 100%; overflow: hidden }
+        body { background: var(--bg0); color: var(--c0); font-family: var(--sans); font-size: 16px; line-height: 1.6; -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility }
+        ::-webkit-scrollbar { width: 8px; height: 8px }
+        ::-webkit-scrollbar-track { background: transparent }
+        ::-webkit-scrollbar-thumb { background: var(--b2); border-radius: 2px }
+        ::-webkit-scrollbar-thumb:hover { background: var(--b3) }
+
+        .shell { display: grid; grid-template-rows: 50px 1fr 180px; grid-template-columns: 260px 1fr 300px; height: 100vh }
+
+        .topbar { grid-column: 1/-1; display: flex; align-items: center; gap: 12px; padding: 0 16px; background: var(--bg1); border-bottom: 2px solid var(--b1); z-index: 20; }
+        .logo { font-family: var(--mono); font-size: 16px; font-weight: 600; color: var(--lime); letter-spacing: -.01em; display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+        .logo-icon { width: 24px; height: 24px; background: var(--lime); border-radius: 4px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+        .logo-icon svg { width: 13px; height: 13px }
+        .logo-ver { font-size: 12px; color: var(--c2); font-weight: 500; letter-spacing: .1em }
+        .vdiv { width: 2px; height: 20px; background: var(--b2); flex-shrink: 0 }
+        .model-chip { display: flex; align-items: center; gap: 8px; background: var(--bg2); border: 2px solid var(--b2); border-radius: 20px; padding: 5px 12px 5px 10px; cursor: default; transition: border-color .15s; }
+        .conn-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--c3); flex-shrink: 0; transition: all .3s }
+        .conn-dot.ok { background: var(--lime); box-shadow: 0 0 8px var(--lime) }
+        .conn-dot.checking { background: var(--amber); animation: pulse 1s infinite }
+        @keyframes pulse { 0%, 100% { opacity: 1 } 50% { opacity: .5 } }
+        .model-chip select { background: none; border: none; color: var(--c0); font-family: var(--mono); font-size: 14px; font-weight: 500; outline: none; cursor: pointer; }
+        .model-chip select option { background: var(--bg3) }
+        .routes { display: flex; gap: 4px; flex-shrink: 0 }
+        .route { padding: 6px 12px; border: 2px solid transparent; border-radius: 12px; font-family: var(--mono); font-size: 13px; font-weight: 500; color: var(--c1); cursor: pointer; transition: all .1s; user-select: none; white-space: nowrap; }
+        .route:hover { color: var(--c0); border-color: var(--b2) }
+        .route.on { color: var(--lime); border-color: var(--limebrd); background: var(--limedim) }
+        .topbar-r { display: flex; align-items: center; gap: 8px; margin-left: auto }
+        .iconbtn { width: 32px; height: 32px; display: flex; align-items: center; justify-content: center; border: 2px solid var(--b2); border-radius: var(--r2); background: var(--bg2); cursor: pointer; transition: all .1s; color: var(--c0); }
+        .iconbtn:hover { border-color: var(--b3); background: var(--bg3) }
+        .iconbtn svg { width: 16px; height: 16px }
+
+        .panel-l { display: flex; flex-direction: column; background: var(--bg1); border-right: 2px solid var(--b1) }
+        .panel-head { padding: 14px; background: var(--bg2); border-bottom: 2px solid var(--b1); display: flex; align-items: center; justify-content: space-between; gap: 8px }
+        .panel-title { font-family: var(--mono); font-size: 15px; font-weight: 600; color: var(--c0) }
+        .panel-badge { font-family: var(--mono); font-size: 12px; font-weight: 500; color: var(--c2); background: var(--bg3); padding: 3px 8px; border-radius: 8px; border: 1px solid var(--b2) }
+        .prompt-box { flex: 1; padding: 14px; display: flex; flex-direction: column; gap: 8px; overflow: hidden }
+        .prompt-box textarea { flex: 1; width: 100%; background: var(--bg0); color: var(--c0); border: 2px solid var(--b2); border-radius: var(--r3); padding: 12px; font-family: var(--mono); font-size: 15px; line-height: 1.6; resize: none; outline: none; transition: border-color .15s }
+        .prompt-box textarea:focus { border-color: var(--lime) }
+        .prompt-box textarea::placeholder { color: var(--c3); opacity: 1; }
+        .btn { background: var(--lime); color: var(--bg0); border: none; border-radius: var(--r3); padding: 10px 16px; font-family: var(--mono); font-size: 14px; font-weight: 600; cursor: pointer; transition: all .15s; display: inline-flex; align-items: center; justify-content: center; gap: 6px; user-select: none }
+        .btn:hover { background: var(--lime2); transform: translateY(-1px) }
+        .btn:active { transform: translateY(0) }
+        .btn.building { background: var(--c3); color: var(--c0); cursor: wait }
+        .btn-row { display: flex; gap: 8px }
+        .btn-ghost { background: transparent; color: var(--c0); border: 2px solid var(--b2); font-weight: 500; }
+        .btn-ghost:hover { border-color: var(--b3); background: var(--bg3); transform: none }
+
+        .panel-c { display: flex; flex-direction: column; background: var(--bg1) }
+        .tabs { display: flex; gap: 2px; background: var(--bg2); padding: 8px 14px; border-bottom: 2px solid var(--b1) }
+        .tab { padding: 6px 14px; border-radius: var(--r2); font-family: var(--mono); font-size: 13px; font-weight: 500; color: var(--c2); cursor: pointer; transition: all .1s; user-select: none; background: transparent; border: 2px solid transparent; }
+        .tab:hover { color: var(--c0); background: var(--bg3) }
+        .tab.on { color: var(--lime); background: var(--limedim); border-color: var(--limebrd) }
+        .tc { display: none; flex: 1; overflow: hidden }
+        .tc.on { display: flex; flex-direction: column }
+        .output-box { flex: 1; padding: 14px; overflow: hidden; display: flex; flex-direction: column; gap: 8px }
+        .output-box textarea { flex: 1; width: 100%; background: var(--bg0); color: var(--c0); border: 2px solid var(--b2); border-radius: var(--r3); padding: 12px; font-family: var(--mono); font-size: 14px; line-height: 1.6; resize: none; outline: none }
+        .preview-cont { flex: 1; position: relative; overflow: hidden; background: var(--bg0); border-radius: var(--r3); margin: 14px; border: 2px solid var(--b2) }
+        .preview-ph { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: var(--c2); font-family: var(--mono); font-size: 15px; font-weight: 500; }
+        #previewFrame { width: 100%; height: 100%; border: none; background: #ffffff }
+
+        .panel-r { display: flex; flex-direction: column; background: var(--bg1); border-left: 2px solid var(--b1) }
+        .state-scroll { flex: 1; overflow-y: auto; padding: 14px }
+        .state-item { background: var(--bg2); border: 2px solid var(--b2); border-radius: var(--r3); padding: 12px; margin-bottom: 10px; transition: border-color .15s }
+        .state-item:hover { border-color: var(--b3) }
+        .state-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px }
+        .state-seq { font-family: var(--mono); font-size: 12px; font-weight: 600; color: var(--lime); background: var(--limedim); padding: 3px 8px; border-radius: 6px; border: 1px solid var(--limebrd) }
+        .state-ts { font-family: var(--mono); font-size: 11px; color: var(--c2); font-weight: 500; }
+        .state-txt { font-family: var(--mono); font-size: 14px; color: var(--c0); line-height: 1.5; font-weight: 400; }
+
+        .panel-b { grid-column: 1/-1; display: flex; flex-direction: column; background: var(--bg1); border-top: 2px solid var(--b1) }
+        .btabs { display: flex; gap: 2px; background: var(--bg2); padding: 8px 14px; border-bottom: 2px solid var(--b1) }
+        .btab { padding: 6px 14px; border-radius: var(--r2); font-family: var(--mono); font-size: 13px; font-weight: 500; color: var(--c2); cursor: pointer; transition: all .1s; user-select: none; background: transparent; border: 2px solid transparent; }
+        .btab:hover { color: var(--c0); background: var(--bg3) }
+        .btab.on { color: var(--cyan); background: var(--cyandim); border-color: var(--cyanbrd) }
+        .bc { display: none; flex: 1; overflow: hidden }
+        .bc.on { display: flex; flex-direction: column }
+        .sys-log { flex: 1; overflow-y: auto; padding: 12px; font-family: var(--mono); font-size: 13px; line-height: 1.6; font-weight: 400; }
+        .sys-line { color: var(--c1); margin-bottom: 2px }
+        .sys-line.ok { color: var(--lime) }
+        .sys-line.err { color: var(--rose) }
+        .sys-line.info { color: var(--cyan) }
+        .status { padding: 8px 14px; font-family: var(--mono); font-size: 13px; font-weight: 500; background: var(--bg2); border-top: 2px solid var(--b1); color: var(--c1) }
+        .status.ok { color: var(--lime); background: var(--limedim) }
+        .status.err { color: var(--rose); background: var(--rosedim) }
+        .status.info { color: var(--cyan); background: var(--cyandim) }
+        .progress-bar { height: 3px; background: var(--bg2); overflow: hidden; display: none }
+        .progress-bar.on { display: block }
+        .progress-fill { height: 100%; background: var(--lime); width: 0; transition: width .3s }
+
+        .ir-panel { display: flex; flex-direction: column; gap: 10px; padding: 14px }
+        .ir-panel textarea { flex: 1; background: var(--bg0); color: var(--c0); border: 2px solid var(--b2); border-radius: var(--r3); padding: 12px; font-family: var(--mono); font-size: 14px; line-height: 1.5; resize: none; outline: none; font-weight: 400; }
+
+        .overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.85); display: none; align-items: center; justify-content: center; z-index: 1000; backdrop-filter: blur(4px) }
+        .overlay.open { display: flex }
+        .modal { background: var(--bg2); border: 2px solid var(--b2); border-radius: var(--r4); padding: 24px; max-width: 600px; width: 90%; max-height: 85vh; overflow-y: auto; box-shadow: 0 20px 60px rgba(0,0,0,0.5) }
+        .modal-title { font-family: var(--mono); font-size: 18px; font-weight: 600; color: var(--c0); margin-bottom: 18px }
+        .form-group { margin-bottom: 16px }
+        .form-label { display: block; font-family: var(--mono); font-size: 13px; font-weight: 600; color: var(--c0); margin-bottom: 6px }
+        .form-input { width: 100%; background: var(--bg0); color: var(--c0); border: 2px solid var(--b2); border-radius: var(--r2); padding: 10px; font-family: var(--mono); font-size: 14px; outline: none; transition: border-color .15s; font-weight: 400; }
+        .form-input:focus { border-color: var(--lime) }
+        .form-input::placeholder { color: var(--c3); opacity: 1; }
+        textarea.form-input { resize: vertical; min-height: 80px; font-family: var(--mono); line-height: 1.5 }
+        .form-actions { display: flex; gap: 10px; margin-top: 20px }
+
+        .schema-lib { display: flex; flex-direction: column; gap: 10px; padding: 14px }
+        .schema-card { background: var(--bg2); border: 2px solid var(--b2); border-radius: var(--r3); padding: 14px; cursor: pointer; transition: all .15s }
+        .schema-card:hover { border-color: var(--lime); background: var(--bg3) }
+        .schema-name { font-family: var(--mono); font-size: 15px; font-weight: 600; color: var(--c0); margin-bottom: 6px }
+        .schema-desc { font-family: var(--sans); font-size: 13px; color: var(--c1); line-height: 1.5; font-weight: 400; }
+
+        .lang-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); gap: 8px; padding: 14px }
+        .lang-btn { background: var(--bg2); border: 2px solid var(--b2); border-radius: var(--r2); padding: 10px; font-family: var(--mono); font-size: 13px; font-weight: 600; color: var(--c1); cursor: pointer; transition: all .15s; text-align: center }
+        .lang-btn:hover { border-color: var(--lime); color: var(--lime); background: var(--limedim) }
+
+        .tl-controls { padding: 14px; display: flex; flex-direction: column; gap: 12px }
+        .tl-scrub { width: 100%; height: 6px; border-radius: 3px; background: var(--b2); outline: none; cursor: pointer }
+        .tl-buttons { display: flex; gap: 8px }
+
+        .text-c2 { color: var(--c2) }
+        .text-c3 { color: var(--c3) }
+        .mono { font-family: var(--mono) }
+    </style>
+</head>
+
+<body>
+    <div class="shell">
+        <!-- TOPBAR -->
+        <div class="topbar">
+            <div class="logo">
+                <div class="logo-icon">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3">
+                        <path d="M4 12h16M12 4v16" stroke="#000" />
+                    </svg>
+                </div>
+                FlowState
+                <span class="logo-ver">V4</span>
+            </div>
+            <div class="vdiv"></div>
+            <div class="model-chip">
+                <div class="conn-dot" id="connDot"></div>
+                <select id="modelSelect" onchange="changeModel()">
+                    <option value="">connecting...</option>
+                </select>
+            </div>
+            <div class="routes">
+                <div class="route on" id="r-draft" onclick="setRoute('draft')">draft</div>
+                <div class="route" id="r-refine" onclick="setRoute('refine')">refine</div>
+                <div class="route" id="r-compile" onclick="setRoute('compile')">compile</div>
+                <div class="route" id="r-audit" onclick="setRoute('audit')">audit</div>
+            </div>
+            <div class="topbar-r">
+                <div class="iconbtn" onclick="openSettings()" title="Settings (⌘,)">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <circle cx="12" cy="12" r="3" />
+                        <path d="M12 1v6m0 6v6m8.66-15.66l-4.24 4.24m-4.24 4.24l-4.24 4.24m15.66.84h-6m-6 0H1m15.66-8.66l-4.24-4.24m-4.24-4.24l-4.24-4.24" />
+                    </svg>
+                </div>
+            </div>
+        </div>
+
+        <!-- LEFT PANEL: PROMPT -->
+        <div class="panel-l">
+            <div class="panel-head">
+                <div class="panel-title">Prompt</div>
+                <div class="panel-badge" id="charCount">0 chars</div>
+            </div>
+            <div class="prompt-box">
+                <textarea id="promptTA" placeholder="Describe your app or system…" oninput="onPromptInput()"></textarea>
+                <div class="btn-row">
+                    <button class="btn" id="buildBtn" onclick="buildApp()">build ↗</button>
+                    <button class="btn btn-ghost" onclick="clearWorkspace()">clear</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- CENTER PANEL: OUTPUT -->
+        <div class="panel-c">
+            <div class="progress-bar" id="pbar">
+                <div class="progress-fill" id="pbarFill"></div>
+            </div>
+            <div class="tabs">
+                <div class="tab on" data-tab="output" onclick="switchTab('output')">output</div>
+                <div class="tab" data-tab="preview" onclick="switchTab('preview')">preview</div>
+                <div class="tab" data-tab="ir" onclick="switchTab('ir')">IR</div>
+                <div class="tab" data-tab="library" onclick="switchTab('library')">library</div>
+                <div class="tab" data-tab="lang" onclick="switchTab('lang')">lang</div>
+            </div>
+            <div class="tc on" id="tab-output">
+                <div class="panel-head">
+                    <div class="panel-title">Generated Code</div>
+                    <div class="panel-badge" id="outBadge">—</div>
+                </div>
+                <div class="output-box">
+                    <textarea id="outputTA" readonly></textarea>
+                    <div class="btn-row">
+                        <button class="btn btn-ghost" onclick="exportHTML()">download html</button>
+                        <button class="btn btn-ghost" onclick="copyOutput()">copy</button>
+                    </div>
+                </div>
+            </div>
+            <div class="tc" id="tab-preview">
+                <div class="preview-cont">
+                    <div class="preview-ph" id="previewPh">Preview appears here</div>
+                    <iframe id="previewFrame" style="display:none"></iframe>
+                </div>
+            </div>
+            <div class="tc" id="tab-ir">
+                <div class="panel-head">
+                    <div class="panel-title">Intermediate Representation</div>
+                </div>
+                <div class="ir-panel">
+                    <textarea id="irTA" placeholder='{"events":[]}'></textarea>
+                    <div class="btn-row">
+                        <button class="btn btn-ghost" onclick="compileIR()">compile IR → HTML</button>
+                        <button class="btn btn-ghost" onclick="renderIRPreview()">preview IR</button>
+                    </div>
+                </div>
+            </div>
+            <div class="tc" id="tab-library">
+                <div class="panel-head">
+                    <div class="panel-title">Schema Library</div>
+                    <button class="btn btn-ghost" onclick="openNewSchema()">+ new</button>
+                </div>
+                <div class="schema-lib" id="schemaLib"></div>
+            </div>
+            <div class="tc" id="tab-lang">
+                <div class="panel-head">
+                    <div class="panel-title">Language Specs</div>
+                </div>
+                <div class="lang-grid" id="langGrid"></div>
+            </div>
+        </div>
+
+        <!-- RIGHT PANEL: STATE -->
+        <div class="panel-r">
+            <div class="panel-head">
+                <div class="panel-title">State</div>
+                <button class="btn btn-ghost" onclick="clearStateView()" style="font-size: 11px; padding: 4px 8px;">clear</button>
+            </div>
+            <div class="state-scroll" id="stateScroll"></div>
+        </div>
+
+        <!-- BOTTOM PANEL: CONSOLE -->
+        <div class="panel-b">
+            <div class="btabs">
+                <div class="btab on" data-btab="console" onclick="switchBTab('console')">console</div>
+                <div class="btab" data-btab="events" onclick="switchBTab('events')">events</div>
+                <div class="btab" data-btab="timeline" onclick="switchBTab('timeline')">timeline</div>
+            </div>
+            <div class="bc on" id="btab-console">
+                <div class="sys-log" id="sysLog"></div>
+                <div class="status" id="mainStatus"></div>
+            </div>
+            <div class="bc" id="btab-events">
+                <div class="sys-log" id="eventLog"></div>
+            </div>
+            <div class="bc" id="btab-timeline">
+                <div class="tl-controls">
+                    <input type="range" class="tl-scrub" id="tlScrub" min="0" max="0" value="0" oninput="scrubTL(this.value)">
+                    <div class="tl-buttons">
+                        <button class="btn btn-ghost" onclick="tlPlay()">▶ play</button>
+                        <button class="btn btn-ghost" onclick="scrubTL(0)">⏮ reset</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- OVERLAYS -->
+    <div class="overlay" id="settingsOverlay" onclick="maybeClose(event, 'settingsOverlay')">
+        <div class="modal">
+            <div class="modal-title">⚙ Settings</div>
+            <div class="form-group">
+                <label class="form-label">Local Ollama URL</label>
+                <input type="text" class="form-input" id="cfgUrl" value="http://localhost:11434">
+            </div>
+            <div class="form-group">
+                <label class="form-label">Refine Model</label>
+                <input type="text" class="form-input" id="cfgRefine" value="">
+            </div>
+            <div class="form-group">
+                <label class="form-label">System Prompt</label>
+                <textarea class="form-input" id="cfgSysPrompt" rows="4">You are an expert code generator. Generate clean, working HTML applications.</textarea>
+            </div>
+            <div class="form-group">
+                <label class="form-label">Temperature</label>
+                <input type="number" class="form-input" id="cfgTemp" value="0.7" step="0.1" min="0" max="2">
+            </div>
+            <div class="form-group">
+                <label class="form-label">Max Tokens</label>
+                <input type="number" class="form-input" id="cfgTokens" value="4096" step="512">
+            </div>
+            <div class="form-group">
+                <label class="form-label">Timeout (ms)</label>
+                <input type="number" class="form-input" id="cfgTimeout" value="60000" step="1000">
+            </div>
+            <div class="form-actions">
+                <button class="btn" onclick="saveSettings()">Save</button>
+                <button class="btn btn-ghost" onclick="closeOverlay('settingsOverlay')">Cancel</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="overlay" id="newSchemaOverlay" onclick="maybeClose(event, 'newSchemaOverlay')">
+        <div class="modal">
+            <div class="modal-title">Create Schema</div>
+            <div class="form-group">
+                <label class="form-label">Name</label>
+                <input type="text" class="form-input" id="ns-name" placeholder="My Schema">
+            </div>
+            <div class="form-group">
+                <label class="form-label">Description</label>
+                <textarea class="form-input" id="ns-desc" rows="2"></textarea>
+            </div>
+            <div class="form-group">
+                <label class="form-label">State (one per line)</label>
+                <textarea class="form-input" id="ns-state" rows="3"></textarea>
+            </div>
+            <div class="form-group">
+                <label class="form-label">Events (one per line)</label>
+                <textarea class="form-input" id="ns-events" rows="3"></textarea>
+            </div>
+            <div class="form-group">
+                <label class="form-label">Convergence</label>
+                <input type="text" class="form-input" id="ns-conv" value="last-write-wins on seq">
+            </div>
+            <div class="form-group">
+                <label class="form-label">Style Guide</label>
+                <textarea class="form-input" id="ns-style" rows="3"></textarea>
+            </div>
+            <div class="form-actions">
+                <button class="btn" onclick="saveNewSchema()">Create</button>
+                <button class="btn btn-ghost" onclick="closeOverlay('newSchemaOverlay')">Cancel</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ════════════════════════════════════════════════════════
+        // CONFIG
+        // ════════════════════════════════════════════════════════
+        const CFG = {
+            ollamaUrl: localStorage.getItem('fs4-url') || 'http://localhost:11434',
+            refineModel: localStorage.getItem('fs4-refine') || '',
+            systemPrompt: localStorage.getItem('fs4-sys') || 'You are an expert code generator. Generate clean, working HTML applications.',
+            temp: parseFloat(localStorage.getItem('fs4-temp')) || 0.7,
+            maxTokens: parseInt(localStorage.getItem('fs4-tokens')) || 4096,
+            timeout: parseInt(localStorage.getItem('fs4-timeout')) || 60000,
+            set(k, v) {
+                const map = { url: 'ollamaUrl', refine: 'refineModel', sys: 'systemPrompt', temp: 'temp', tokens: 'maxTokens', timeout: 'timeout' };
+                this[map[k]] = v;
+                localStorage.setItem('fs4-' + k, v);
+            }
+        };
+
+        // ════════════════════════════════════════════════════════
+        // STATE ENGINE
+        // ════════════════════════════════════════════════════════
+        const PEER_ID = 'peer-' + Math.random().toString(36).slice(2, 9);
+        let seqNum = 0;
+        const stateLog = [];
+        const eventBus = [];
+
+        const ENGINE = {
+            getSeq: () => seqNum,
+            emit(type, txt) {
+                seqNum++;
+                const ev = { seq: seqNum, type, text: txt, ts: Date.now(), peer: PEER_ID };
+                stateLog.push(ev);
+                eventBus.push(ev);
+                this.render();
+                if (type === 'system') {
+                    const el = document.getElementById('eventLog');
+                    if (el) {
+                        const line = document.createElement('div');
+                        line.className = 'sys-line info';
+                        line.textContent = `[${ev.seq}] ${txt}`;
+                        el.appendChild(line);
+                        el.scrollTop = el.scrollHeight;
+                    }
+                }
+            },
+            render() {
+                const container = document.getElementById('stateScroll');
+                container.innerHTML = '';
+                stateLog.slice(-20).reverse().forEach(ev => {
+                    const item = document.createElement('div');
+                    item.className = 'state-item';
+                    item.innerHTML = `
+                        <div class="state-header">
+                            <div class="state-seq">#${ev.seq}</div>
+                            <div class="state-ts">${new Date(ev.ts).toLocaleTimeString()}</div>
+                        </div>
+                        <div class="state-txt">${esc(ev.text)}</div>
+                    `;
+                    container.appendChild(item);
+                });
+            }
+        };
+
+        // ════════════════════════════════════════════════════════
+        // OLLAMA CONNECTION
+        // ════════════════════════════════════════════════════════
+        let currentModel = '';
+        let ollamaReady = false;
+
+        async function connectOllama() {
+            const dot = document.getElementById('connDot');
+            dot.className = 'conn-dot checking';
+            try {
+                const resp = await fetch(`${CFG.ollamaUrl}/api/tags`, {
+                    signal: AbortSignal.timeout(5000)
+                });
+                if (!resp.ok) throw new Error('Ollama not responding');
+
+                const data = await resp.json();
+                const models = (data.models || []).map(m => m.name).sort();
+
+                const sel = document.getElementById('modelSelect');
+                sel.innerHTML = '';
+
+                if (models.length === 0) {
+                    const opt = document.createElement('option');
+                    opt.value = '';
+                    opt.textContent = 'no models found';
+                    sel.appendChild(opt);
+                    ollamaReady = false;
+                    dot.className = 'conn-dot';
+                    sysLog('⚠ Ollama connected but no models installed. Run: ollama pull <model>', 'err');
+                    setStatus('mainStatus', 'No models found. Run: ollama pull <modelname>', 'err');
+                } else {
+                    models.forEach(name => {
+                        const opt = document.createElement('option');
+                        opt.value = name;
+                        opt.textContent = name;
+                        sel.appendChild(opt);
+                    });
+                    // custom model escape hatch
+                    const customOpt = document.createElement('option');
+                    customOpt.value = 'custom';
+                    customOpt.textContent = 'custom model...';
+                    sel.appendChild(customOpt);
+
+                    // restore previously selected model if it's still available
+                    const saved = localStorage.getItem('fs4-model');
+                    if (saved && models.includes(saved)) {
+                        sel.value = saved;
+                        currentModel = saved;
+                    } else {
+                        sel.value = models[0];
+                        currentModel = models[0];
+                    }
+
+                    ollamaReady = true;
+                    dot.className = 'conn-dot ok';
+                    ENGINE.emit('system', `Connected — ${models.length} model(s) available`);
+                    sysLog(`✓ Ollama connected. ${models.length} model(s): ${models.join(', ')}`, 'ok');
+                }
+            } catch (err) {
+                ollamaReady = false;
+                const dot2 = document.getElementById('connDot');
+                dot2.className = 'conn-dot';
+                const sel = document.getElementById('modelSelect');
+                sel.innerHTML = '<option value="">not connected</option>';
+                currentModel = '';
+                ENGINE.emit('system', `Failed to connect to Ollama: ${err.message}`);
+                sysLog(`✗ Ollama connection failed: ${err.message}`, 'err');
+                setStatus('mainStatus', `Cannot reach Ollama at ${CFG.ollamaUrl}. Check settings.`, 'err');
+            }
+        }
+
+        function changeModel() {
+            const sel = document.getElementById('modelSelect');
+            if (sel.value === 'custom') {
+                const custom = prompt('Enter custom model name:');
+                if (custom && custom.trim()) {
+                    currentModel = custom.trim();
+                    // insert before the "custom model..." option
+                    const opt = document.createElement('option');
+                    opt.value = currentModel;
+                    opt.textContent = currentModel;
+                    sel.insertBefore(opt, sel.lastElementChild);
+                    sel.value = currentModel;
+                } else {
+                    // user cancelled — revert to previous model
+                    sel.value = currentModel;
+                    return;
+                }
+            } else if (sel.value) {
+                currentModel = sel.value;
+            }
+            localStorage.setItem('fs4-model', currentModel);
+            ENGINE.emit('system', `Model → ${currentModel}`);
+            sysLog(`Model → ${currentModel}`, 'info');
+        }
+
+        // ════════════════════════════════════════════════════════
+        // BUILD APP
+        // ════════════════════════════════════════════════════════
+        async function buildApp() {
+            const prompt = document.getElementById('promptTA').value.trim();
+            if (!prompt) {
+                setStatus('mainStatus', 'Enter a prompt first.', 'err');
+                return;
+            }
+            if (!ollamaReady) {
+                setStatus('mainStatus', 'Ollama not connected. Check settings.', 'err');
+                return;
+            }
+            if (!currentModel) {
+                setStatus('mainStatus', 'No model selected. Pull a model first: ollama pull <model>', 'err');
+                return;
+            }
+
+            _setBuildState(true);
+            ENGINE.emit('state', `Building: "${prompt.slice(0, 60)}..."`);
+            setStatus('mainStatus', `Generating with ${currentModel}...`, 'info');
+
+            try {
+                const msgs = [
+                    { role: 'system', content: CFG.systemPrompt },
+                    { role: 'user', content: `Generate a complete, working HTML file for: ${prompt}\n\nInclude all CSS and JavaScript inline. Return ONLY the HTML code, no explanations.` }
+                ];
+
+                _animPbar(30);
+                const resp = await fetch(`${CFG.ollamaUrl}/api/chat`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        model: currentModel,
+                        messages: msgs,
+                        stream: false,
+                        options: { temperature: CFG.temp, num_predict: CFG.maxTokens }
+                    }),
+                    signal: AbortSignal.timeout(CFG.timeout)
+                });
+
+                if (!resp.ok) throw new Error(`Ollama error: ${resp.statusText}`);
+
+                const data = await resp.json();
+                _animPbar(80);
+
+                let code = data.message?.content || '';
+                code = code.replace(/^```html?\n?/, '').replace(/\n?```$/, '').trim();
+
+                document.getElementById('outputTA').value = code;
+                document.getElementById('outBadge').textContent = `${code.length} chars`;
+
+                _animPbar(100);
+                ENGINE.emit('state', 'Build complete.');
+                setStatus('mainStatus', 'Code generated successfully!', 'ok');
+                sysLog('✓ Build complete', 'ok');
+
+                setTimeout(() => { _setBuildState(false); }, 500);
+
+            } catch (err) {
+                _setBuildState(false);
+                ENGINE.emit('state', `Build failed: ${err.message}`);
+                setStatus('mainStatus', `Error: ${err.message}`, 'err');
+                sysLog(`✗ Build failed: ${err.message}`, 'err');
+            }
+        }
+
+        // ════════════════════════════════════════════════════════
+        // PREVIEW
+        // ════════════════════════════════════════════════════════
+        function _loadPreview(html) {
+            const frame = document.getElementById('previewFrame');
+            const ph = document.getElementById('previewPh');
+            frame.srcdoc = html;
+            frame.style.display = '';
+            ph.style.display = 'none';
+        }
+
+        // ════════════════════════════════════════════════════════
+        // IR COMPILATION
+        // ════════════════════════════════════════════════════════
+        const IR_EXAMPLES = {
+            square: {
+                events: [
+                    { type: 'createElement', tag: 'div', id: 'box' },
+                    { type: 'setStyle', id: 'box', prop: 'width', value: '100px' },
+                    { type: 'setStyle', id: 'box', prop: 'height', value: '100px' },
+                    { type: 'setStyle', id: 'box', prop: 'background', value: '#9de84a' }
+                ]
+            }
+        };
+
+        function compileIR() {
+            try {
+                const ir = JSON.parse(document.getElementById('irTA').value);
+                const html = _irToHTML(ir);
+                document.getElementById('outputTA').value = html;
+                document.getElementById('outBadge').textContent = `${html.length} chars`;
+                ENGINE.emit('state', 'IR compiled to HTML.');
+                setStatus('mainStatus', 'IR compiled successfully.', 'ok');
+            } catch (err) {
+                setStatus('mainStatus', `IR error: ${err.message}`, 'err');
+            }
+        }
+
+        function renderIRPreview() {
+            try {
+                const ir = JSON.parse(document.getElementById('irTA').value);
+                const html = _irToHTML(ir);
+                switchTab('preview');
+                _loadPreview(html);
+                ENGINE.emit('state', 'IR preview rendered.');
+            } catch (err) {
+                setStatus('mainStatus', `IR error: ${err.message}`, 'err');
+            }
+        }
+
+        function _irToHTML(ir) {
+            const els = {};
+            let bodyHTML = '';
+            ir.events.forEach(ev => {
+                if (ev.type === 'createElement') { els[ev.id] = { tag: ev.tag, style: {} }; }
+                else if (ev.type === 'setStyle') { if (els[ev.id]) els[ev.id].style[ev.prop] = ev.value; }
+            });
+            Object.entries(els).forEach(([id, el]) => {
+                const styleStr = Object.entries(el.style).map(([k, v]) => `${k}:${v}`).join(';');
+                bodyHTML += `<${el.tag} id="${id}" style="${styleStr}"></${el.tag}>`;
+            });
+            return `<!DOCTYPE html>\n<html>\n<head><meta charset="UTF-8"><title>IR Output</title></head>\n<body style="margin:0;padding:20px;background:#000">${bodyHTML}</body>\n</html>`;
+        }
+
+        // ════════════════════════════════════════════════════════
+        // SCHEMA LIBRARY
+        // ════════════════════════════════════════════════════════
+        const SCHEMAS = [
+            { id: 'todo', name: 'Todo List', description: 'Task manager with add/remove', state: ['tasks: array of {id, text, done}'], events: ['addTask(text)', 'toggleTask(id)', 'removeTask(id)'], convergence: 'last-write-wins on seq', style: 'minimal, accessible', prompt: 'Build a todo list app with add, toggle, and remove.' },
+            { id: 'counter', name: 'Counter', description: 'Simple increment/decrement counter', state: ['count: number'], events: ['increment', 'decrement', 'reset'], convergence: 'commutative (order-independent)', style: 'clean, centered', prompt: 'Build a counter with +/- buttons.' }
+        ];
+
+        let customSchemas = JSON.parse(localStorage.getItem('fs4-custom') || '[]');
+
+        function renderSchemas() {
+            const lib = document.getElementById('schemaLib');
+            lib.innerHTML = '';
+            [...SCHEMAS, ...customSchemas].forEach(s => {
+                const card = document.createElement('div');
+                card.className = 'schema-card';
+                card.onclick = () => loadSchema(s);
+                card.innerHTML = `<div class="schema-name">${esc(s.name)}</div><div class="schema-desc">${esc(s.description)}</div>`;
+                lib.appendChild(card);
+            });
+        }
+
+        function loadSchema(schema) {
+            document.getElementById('promptTA').value = schema.prompt;
+            onPromptInput();
+            switchTab('output');
+            ENGINE.emit('state', `Loaded schema: ${schema.name}`);
+            sysLog(`Schema loaded: ${schema.name}`, 'info');
+        }
+
+        // ════════════════════════════════════════════════════════
+        // LANG GRID
+        // ════════════════════════════════════════════════════════
+        const LANGS = ['HTML', 'CSS', 'JS', 'React', 'Vue', 'Svelte', 'Python', 'Rust', 'Go', 'TypeScript'];
+
+        function initLangGrid() {
+            const grid = document.getElementById('langGrid');
+            LANGS.forEach(lang => {
+                const btn = document.createElement('div');
+                btn.className = 'lang-btn';
+                btn.textContent = lang;
+                btn.onclick = () => { ENGINE.emit('system', `Language spec: ${lang}`); sysLog(`Lang → ${lang}`, 'info'); };
+                grid.appendChild(btn);
+            });
+        }
+
+        // ════════════════════════════════════════════════════════
+        // PROMPT INPUT
+        // ════════════════════════════════════════════════════════
+        function onPromptInput() {
+            const val = document.getElementById('promptTA').value;
+            document.getElementById('charCount').textContent = `${val.length} chars`;
+        }
+
+        // ════════════════════════════════════════════════════════
+        // EXPORT
+        // ════════════════════════════════════════════════════════
+        function copyOutput() {
+            const text = document.getElementById('outputTA').value;
+            navigator.clipboard.writeText(text);
+            setStatus('mainStatus', 'Code copied to clipboard.', 'ok');
+        }
+
+        function exportHTML() {
+            const code = document.getElementById('outputTA').value;
+            if (!code.trim()) { setStatus('mainStatus', 'No code to export.', 'err'); return; }
+            const filename = 'flowstate-' + Date.now() + '.html';
+            _download(code, filename, 'text/html');
+            ENGINE.emit('state', `Exported "${filename}".`);
+            sysLog(`Exported → ${filename}`, 'ok');
+        }
+
+        // ════════════════════════════════════════════════════════
+        // TIME TRAVEL
+        // ════════════════════════════════════════════════════════
+        let tlPlaying = false;
+
+        function scrubTL(seq) {
+            ENGINE.emit('system', `Timeline scrubbed to seq ${seq}.`);
+        }
+
+        function tlPlay() {
+            if (tlPlaying) { tlPlaying = false; return; }
+            tlPlaying = true;
+            const sc = document.getElementById('tlScrub');
+            let cur = 0;
+            const max = ENGINE.getSeq();
+            const step = () => {
+                if (!tlPlaying || cur >= max) { tlPlaying = false; return; }
+                cur++;
+                sc.value = cur;
+                scrubTL(cur);
+                setTimeout(step, 120);
+            };
+            step();
+        }
+
+        // ════════════════════════════════════════════════════════
+        // ROUTING
+        // ════════════════════════════════════════════════════════
+        let activeRoute = 'draft';
+
+        function setRoute(route) {
+            activeRoute = route;
+            ['draft', 'refine', 'compile', 'audit'].forEach(r => {
+                document.getElementById(`r-${r}`)?.classList.toggle('on', r === route);
+            });
+            ENGINE.emit('system', `Route: ${route}`);
+        }
+
+        // ════════════════════════════════════════════════════════
+        // TABS
+        // ════════════════════════════════════════════════════════
+        function switchTab(name) {
+            document.querySelectorAll('.tab').forEach(t => t.classList.toggle('on', t.dataset.tab === name));
+            document.querySelectorAll('.tc').forEach(t => t.classList.toggle('on', t.id === `tab-${name}`));
+            if (name === 'preview') {
+                const html = document.getElementById('outputTA').value;
+                if (html.trim()) _loadPreview(html);
+            }
+        }
+
+        function switchBTab(name) {
+            document.querySelectorAll('.btab').forEach(t => t.classList.toggle('on', t.dataset.btab === name));
+            document.querySelectorAll('.bc').forEach(t => t.classList.toggle('on', t.id === `btab-${name}`));
+        }
+
+        // ════════════════════════════════════════════════════════
+        // BUILD STATE UI
+        // ════════════════════════════════════════════════════════
+        function _setBuildState(on) {
+            document.getElementById('pbar').classList.toggle('on', on);
+            if (!on) document.getElementById('pbarFill').style.width = '0';
+            const btn = document.getElementById('buildBtn');
+            btn.textContent = on ? 'building…' : 'build ↗';
+            btn.classList.toggle('building', on);
+        }
+
+        function _animPbar(pct) {
+            document.getElementById('pbarFill').style.width = pct + '%';
+        }
+
+        // ════════════════════════════════════════════════════════
+        // SETTINGS / MODALS
+        // ════════════════════════════════════════════════════════
+        function openSettings() {
+            document.getElementById('cfgUrl').value = CFG.ollamaUrl;
+            document.getElementById('cfgRefine').value = CFG.refineModel;
+            document.getElementById('cfgSysPrompt').value = CFG.systemPrompt;
+            document.getElementById('cfgTemp').value = CFG.temp;
+            document.getElementById('cfgTokens').value = CFG.maxTokens;
+            document.getElementById('cfgTimeout').value = CFG.timeout;
+            openOverlay('settingsOverlay');
+        }
+
+        function saveSettings() {
+            CFG.set('url', document.getElementById('cfgUrl').value.trim());
+            CFG.set('refine', document.getElementById('cfgRefine').value.trim());
+            CFG.set('sys', document.getElementById('cfgSysPrompt').value.trim());
+            CFG.set('temp', document.getElementById('cfgTemp').value);
+            CFG.set('tokens', document.getElementById('cfgTokens').value);
+            CFG.set('timeout', document.getElementById('cfgTimeout').value);
+            closeOverlay('settingsOverlay');
+            ENGINE.emit('state', `Settings saved. URL: ${CFG.ollamaUrl}. Temp: ${CFG.temp}.`);
+            connectOllama();
+        }
+
+        function openNewSchema() { openOverlay('newSchemaOverlay'); }
+
+        function saveNewSchema() {
+            const name = document.getElementById('ns-name').value.trim();
+            if (!name) return;
+            const schema = {
+                id: 'custom-' + Date.now(),
+                name,
+                description: document.getElementById('ns-desc').value.trim(),
+                state: document.getElementById('ns-state').value.trim().split('\n').filter(Boolean),
+                events: document.getElementById('ns-events').value.trim().split('\n').filter(Boolean),
+                convergence: document.getElementById('ns-conv').value.trim() || 'last-write-wins on seq',
+                style: document.getElementById('ns-style').value.trim(),
+                prompt: `Build an app: ${name}.\n${document.getElementById('ns-desc').value}`,
+            };
+            customSchemas.push(schema);
+            localStorage.setItem('fs4-custom', JSON.stringify(customSchemas));
+            renderSchemas();
+            closeOverlay('newSchemaOverlay');
+            ENGINE.emit('state', `Custom schema "${name}" created.`);
+            ['ns-name', 'ns-desc', 'ns-state', 'ns-events', 'ns-conv', 'ns-style'].forEach(id => document.getElementById(id).value = '');
+        }
+
+        function openOverlay(id) { document.getElementById(id).classList.add('open'); }
+        function closeOverlay(id) { document.getElementById(id).classList.remove('open'); }
+        function maybeClose(e, id) { if (e.target === document.getElementById(id)) closeOverlay(id); }
+
+        // ════════════════════════════════════════════════════════
+        // UTILITIES
+        // ════════════════════════════════════════════════════════
+        function esc(s) {
+            return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+        }
+
+        function setStatus(id, msg, type) {
+            const el = document.getElementById(id);
+            if (!el) return;
+            el.textContent = msg;
+            el.className = `status ${type}`;
+            if (['ok', 'info'].includes(type)) setTimeout(() => { if (el.textContent === msg) el.className = 'status'; }, 5000);
+        }
+
+        function sysLog(msg, cls = '') {
+            const log = document.getElementById('sysLog');
+            const d = document.createElement('div');
+            d.className = 'sys-line ' + cls;
+            d.textContent = `[${new Date().toTimeString().slice(0,8)}] ${msg}`;
+            log.appendChild(d);
+            log.scrollTop = log.scrollHeight;
+        }
+
+        function _download(content, filename, mime) {
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(new Blob([content], { type: mime }));
+            a.download = filename;
+            a.click();
+            URL.revokeObjectURL(a.href);
+        }
+
+        function clearWorkspace() {
+            document.getElementById('promptTA').value = '';
+            document.getElementById('outputTA').value = '';
+            document.getElementById('outBadge').textContent = '—';
+            const f = document.getElementById('previewFrame');
+            f.srcdoc = '';
+            f.style.display = 'none';
+            document.getElementById('previewPh').style.display = '';
+            onPromptInput();
+            ENGINE.emit('system', 'Workspace cleared.');
+        }
+
+        function clearStateView() {
+            document.getElementById('stateScroll').innerHTML = '';
+            ENGINE.emit('system', 'State view cleared.');
+        }
+
+        // ════════════════════════════════════════════════════════
+        // KEYBOARD SHORTCUTS
+        // ════════════════════════════════════════════════════════
+        document.addEventListener('keydown', e => {
+            if (!(e.metaKey || e.ctrlKey)) return;
+            if (e.key === 'Enter') { e.preventDefault(); buildApp(); }
+            if (e.key === 'k') { e.preventDefault(); clearWorkspace(); }
+            if (e.key === ',') { e.preventDefault(); openSettings(); }
+        });
+
+        // ════════════════════════════════════════════════════════
+        // INIT
+        // ════════════════════════════════════════════════════════
+        renderSchemas();
+        initLangGrid();
+        connectOllama();
+
+        document.getElementById('irTA').value = JSON.stringify(IR_EXAMPLES.square, null, 2);
+
+        ENGINE.emit('state', 'FlowState IDE v4 initialized. State is sentences.');
+        ENGINE.emit('state', 'Sentences become events. Events are causally ordered.');
+        ENGINE.emit('state', `Replaying events produces convergent state. Peer: ${PEER_ID}.`);
+        ENGINE.emit('system', `CRDT channel open on peer ${PEER_ID}.`);
+        sysLog('FlowState IDE v4 ready', 'ok');
+        sysLog(`CRDT peer: ${PEER_ID}`, 'info');
+        sysLog('Local Ollama configured - all AI requests stay on your machine', 'ok');
+    </script>
+</body>
+
+</html>

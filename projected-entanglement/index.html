@@ -1,0 +1,4552 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>UPDATE4D v5 — ENTANGLED PROJECTION RUNTIME</title>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:ital,wght@0,400;0,700;1,400&family=Orbitron:wght@700;900&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg: #04040a;
+            --panel: #08080f;
+            --panel2: #0d0d16;
+            --panel3: #121220;
+            --border: #1e1e2e;
+            --border2: #2a2a3e;
+            --amber: #f5a623;
+            --white: #dde0f0;
+            --dim: #8888aa;
+            --dim2: #a0a0c4;
+            --pulse: #ff4422;
+            --harm: #00c8ff;
+            --mel: #00ff77;
+            --tex: #cc66ff;
+            --red: #ff2244;
+            --green: #00ff77;
+            --blue: #4488ff;
+            --nodeA: #00c8ff;
+            --nodeB: #ff6633;
+            --collapse: #f5a623;
+            --entropy: #cc66ff;
+            --converge: #00ff77;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            background: var(--bg);
+            color: var(--white);
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 13px;
+            height: 100vh;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* ── HEADER ── */
+        header {
+            background: #050510;
+            border-bottom: 1px solid var(--border);
+            padding: 5px 14px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            flex-shrink: 0;
+            min-height: 46px;
+            position: relative;
+        }
+
+        header::after {
+            content: '';
+            position: absolute;
+            bottom: -1px;
+            left: 0;
+            right: 0;
+            height: 1px;
+            background: linear-gradient(90deg, transparent, var(--nodeA) 15%, var(--amber) 40%, var(--nodeB) 65%, var(--mel) 85%, transparent);
+            opacity: 0.6;
+        }
+
+        .title {
+            font-family: 'Orbitron', monospace;
+            font-size: 14px;
+            font-weight: 900;
+            color: var(--amber);
+            letter-spacing: 3px;
+        }
+
+        .subtitle {
+            font-size: 11px;
+            color: var(--white);
+            letter-spacing: 2px;
+            margin-top: 2px;
+        }
+
+        .hdr-block {
+            display: flex;
+            flex-direction: column;
+            gap: 1px;
+            padding: 0 10px;
+            border-left: 1px solid var(--border);
+        }
+
+        .hdr-lbl {
+            font-size: 10px;
+            color: var(--white);
+            letter-spacing: 2px;
+            text-transform: uppercase;
+        }
+
+        .hdr-val {
+            font-family: 'Orbitron', monospace;
+            font-size: 14px;
+            font-weight: 900;
+            color: var(--amber);
+            line-height: 1;
+        }
+
+        .hdr-val.node-a {
+            color: var(--nodeA);
+        }
+
+        .hdr-val.node-b {
+            color: var(--nodeB);
+        }
+
+        .transport {
+            margin-left: auto;
+            display: flex;
+            gap: 6px;
+            align-items: center;
+        }
+
+        /* ── ENTANGLEMENT STATE BADGE ── */
+        .entangle-state {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            padding: 4px 10px;
+            border: 1px solid var(--border2);
+            border-radius: 2px;
+            background: var(--panel);
+            font-size: 12px;
+            font-weight: 700;
+            letter-spacing: 1.5px;
+        }
+
+        .entangle-dot {
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background: var(--dim);
+            flex-shrink: 0;
+        }
+
+        .entangle-dot.idle {
+            background: var(--dim);
+        }
+
+        .entangle-dot.running {
+            background: var(--amber);
+            animation: pulse-dot 0.8s ease-in-out infinite;
+        }
+
+        .entangle-dot.converged {
+            background: var(--converge);
+        }
+
+        .entangle-dot.collapsed {
+            background: var(--collapse);
+        }
+
+        .entangle-dot.error {
+            background: var(--red);
+        }
+
+        @keyframes pulse-dot {
+
+            0%,
+            100% {
+                opacity: 1;
+                transform: scale(1);
+            }
+
+            50% {
+                transform: scale(0.7);
+            }
+        }
+
+        /* ── BUTTONS ── */
+        .btn {
+            background: var(--panel2);
+            border: 1px solid var(--border2);
+            color: var(--white);
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 10px;
+            font-weight: 700;
+            padding: 5px 12px;
+            cursor: pointer;
+            letter-spacing: 1px;
+            transition: all 0.12s;
+        }
+
+        .btn:hover {
+            border-color: var(--amber);
+            color: var(--amber);
+        }
+
+        .btn.active {
+            background: var(--amber);
+            color: #000;
+            border-color: var(--amber);
+        }
+
+        .btn.active:hover {
+            background: #ffc040;
+        }
+
+        .btn.danger:hover {
+            border-color: var(--red);
+            color: var(--red);
+        }
+
+        .btn.accent {
+            border-color: var(--nodeA);
+            color: var(--nodeA);
+        }
+
+        .btn.accent:hover {
+            background: var(--nodeA);
+            color: #000;
+        }
+
+        .btn.collapse-btn {
+            border-color: var(--collapse);
+            color: var(--collapse);
+        }
+
+        .btn.collapse-btn:hover {
+            background: var(--collapse);
+            color: #000;
+        }
+
+        .btn:disabled {
+            opacity: 0.3;
+            cursor: not-allowed;
+        }
+
+        /* ── MAIN LAYOUT ── */
+        .main {
+            display: grid;
+            grid-template-columns: 260px 1fr 220px;
+            flex: 1;
+            min-height: 0;
+            overflow: hidden;
+        }
+
+        /* ── LEFT PANEL — ENTANGLED ENGINE ── */
+        .left-col {
+            border-right: 1px solid var(--border);
+            background: var(--panel);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        .panel-section {
+            border-bottom: 1px solid var(--border);
+            padding: 10px;
+            flex-shrink: 0;
+        }
+
+        .panel-section.grow {
+            flex: 1;
+            overflow-y: auto;
+        }
+
+        .section-head {
+            font-size: 11px;
+            font-weight: 700;
+            letter-spacing: 2px;
+            color: var(--white);
+            margin-bottom: 8px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .section-head::before {
+            content: '';
+            display: block;
+            width: 2px;
+            height: 10px;
+            background: var(--amber);
+        }
+
+        /* Intention selector */
+        .intention-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 4px;
+        }
+
+        .intent-btn {
+            background: var(--panel2);
+            border: 1px solid var(--border);
+            color: var(--white);
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 12px;
+            font-weight: 700;
+            padding: 6px 4px;
+            cursor: pointer;
+            text-align: center;
+            letter-spacing: 0.5px;
+            transition: all 0.12s;
+            line-height: 1.3;
+        }
+
+        .intent-btn:hover {
+            border-color: var(--amber);
+            color: var(--amber);
+        }
+
+        .intent-btn.active {
+            border-color: var(--amber);
+            color: #000;
+            background: var(--amber);
+        }
+
+        /* Node bias display */
+        .bias-display {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 6px;
+            margin-top: 6px;
+        }
+
+        .bias-card {
+            background: var(--panel2);
+            border: 1px solid var(--border);
+            padding: 6px;
+            font-size: 11px;
+            line-height: 1.5;
+        }
+
+        .bias-card-hdr {
+            font-size: 11px;
+            font-weight: 700;
+            letter-spacing: 1px;
+            margin-bottom: 4px;
+            padding-bottom: 3px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .bias-a {
+            border-left: 2px solid var(--nodeA);
+        }
+
+        .bias-b {
+            border-left: 2px solid var(--nodeB);
+        }
+
+        .bias-a .bias-card-hdr {
+            color: var(--nodeA);
+        }
+
+        .bias-b .bias-card-hdr {
+            color: var(--nodeB);
+        }
+
+        .bias-tag {
+            display: inline-block;
+            background: var(--panel3);
+            border: 1px solid var(--border);
+            padding: 1px 5px;
+            font-size: 10px;
+            margin: 1px;
+            color: var(--white);
+        }
+
+        .bias-a .bias-tag {
+            color: var(--nodeA);
+            border-color: rgba(0, 200, 255, 0.3);
+        }
+
+        .bias-b .bias-tag {
+            color: var(--nodeB);
+            border-color: rgba(255, 102, 51, 0.3);
+        }
+
+        /* Collapse controls */
+        .ctrl-row {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            margin-bottom: 6px;
+        }
+
+        .ctrl-label {
+            font-size: 11px;
+            color: var(--white);
+            min-width: 70px;
+            letter-spacing: 1px;
+        }
+
+        .ctrl-select {
+            flex: 1;
+            background: var(--panel2);
+            border: 1px solid var(--border);
+            color: var(--white);
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 12px;
+            padding: 3px 6px;
+            outline: none;
+        }
+
+        .ctrl-select:focus {
+            border-color: var(--amber);
+        }
+
+        .ctrl-val {
+            min-width: 28px;
+            text-align: right;
+            color: var(--amber);
+            font-weight: 700;
+            font-size: 12px;
+        }
+
+        input[type=range] {
+            flex: 1;
+            height: 2px;
+            accent-color: var(--amber);
+            background: var(--border2);
+            cursor: pointer;
+        }
+
+        /* Similarity matrix */
+        .sim-matrix-wrap {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        .sim-row {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .sim-label {
+            font-size: 11px;
+            min-width: 55px;
+            color: var(--white);
+        }
+
+        .sim-bar-outer {
+            flex: 1;
+            height: 8px;
+            background: var(--panel3);
+            border: 1px solid var(--border);
+            position: relative;
+        }
+
+        .sim-bar-inner {
+            height: 100%;
+            background: var(--dim);
+            transition: width 0.4s, background 0.4s;
+        }
+
+        .sim-value {
+            font-size: 12px;
+            min-width: 40px;
+            text-align: right;
+            font-weight: 700;
+            font-family: 'Orbitron', monospace;
+        }
+
+        .entropy-row {
+            margin-top: 6px;
+            padding-top: 6px;
+            border-top: 1px solid var(--border);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 11px;
+        }
+
+        .entropy-val {
+            font-family: 'Orbitron', monospace;
+            color: var(--entropy);
+            font-size: 13px;
+            font-weight: 700;
+        }
+
+        /* Collapse output */
+        .collapse-output {
+            background: var(--panel3);
+            border: 1px solid var(--border2);
+            padding: 8px;
+            font-size: 12px;
+            line-height: 1.5;
+            min-height: 50px;
+            color: var(--white);
+            font-style: italic;
+            word-break: break-all;
+            max-height: 120px;
+            overflow-y: auto;
+        }
+
+        .collapse-output.populated {
+            color: var(--white);
+            font-style: normal;
+            border-color: var(--amber);
+        }
+
+        .collapse-meta {
+            display: flex;
+            gap: 8px;
+            margin-top: 4px;
+            font-size: 11px;
+            color: var(--white);
+        }
+
+        .collapse-meta span {
+            color: var(--amber);
+        }
+
+        /* Ollama config */
+        .ollama-row {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            margin-bottom: 6px;
+        }
+
+        .ollama-input {
+            flex: 1;
+            background: var(--panel2);
+            border: 1px solid var(--border);
+            color: var(--white);
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 12px;
+            padding: 4px 6px;
+            outline: none;
+        }
+
+        .ollama-input:focus {
+            border-color: var(--amber);
+        }
+
+        .dot {
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            flex-shrink: 0;
+        }
+
+        .dot.green {
+            background: var(--green);
+        }
+
+        .dot.amber {
+            background: var(--amber);
+            animation: pulse-dot 0.8s ease-in-out infinite;
+        }
+
+        .dot.red {
+            background: var(--red);
+        }
+
+        .dot.dim {
+            background: var(--dim);
+        }
+
+        .status-txt {
+            font-size: 11px;
+            color: var(--white);
+            letter-spacing: 1px;
+        }
+
+        /* ── CENTER — RENDERERS ── */
+        .center-col {
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        .renderer-tabs {
+            display: flex;
+            border-bottom: 1px solid var(--border);
+            background: var(--panel);
+            flex-shrink: 0;
+        }
+
+        .mode-tab {
+            padding: 7px 14px;
+            font-size: 12px;
+            font-weight: 700;
+            letter-spacing: 1px;
+            cursor: pointer;
+            border-right: 1px solid var(--border);
+            color: var(--white);
+            transition: all 0.12s;
+        }
+
+        .mode-tab:hover {
+            color: var(--amber);
+        }
+
+        .mode-tab.active {
+            color: var(--amber);
+            border-bottom: 2px solid var(--amber);
+            background: var(--panel2);
+        }
+
+        /* Node stream panels */
+        .node-streams {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            border-bottom: 1px solid var(--border);
+            background: var(--panel);
+            flex-shrink: 0;
+            height: 110px;
+        }
+
+        .stream-panel {
+            padding: 8px;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .stream-panel:first-child {
+            border-right: 1px solid var(--border);
+        }
+
+        .stream-hdr {
+            font-size: 11px;
+            font-weight: 700;
+            letter-spacing: 1.5px;
+            margin-bottom: 6px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .stream-hdr .node-label-a {
+            color: var(--nodeA);
+        }
+
+        .stream-hdr .node-label-b {
+            color: var(--nodeB);
+        }
+
+        .stream-body {
+            font-size: 11px;
+            line-height: 1.5;
+            color: var(--white);
+            height: 66px;
+            overflow: hidden;
+            font-family: 'JetBrains Mono', monospace;
+            word-break: break-all;
+        }
+
+        .stream-body.live {
+            color: var(--white);
+        }
+
+        .stream-cursor {
+            display: inline-block;
+            width: 5px;
+            height: 9px;
+            background: var(--amber);
+            animation: blink 0.7s step-end infinite;
+            vertical-align: text-bottom;
+        }
+
+        @keyframes blink {
+            50% {
+                opacity: 0;
+            }
+        }
+
+        .stream-meta {
+            font-size: 10px;
+            color: var(--white);
+            margin-top: 3px;
+        }
+
+        /* Main canvas area */
+        .renderer-area {
+            flex: 1;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .renderer-view {
+            position: absolute;
+            inset: 0;
+            display: none;
+        }
+
+        .renderer-view.visible {
+            display: block;
+        }
+
+        .renderer-label {
+            position: absolute;
+            top: 6px;
+            left: 8px;
+            z-index: 10;
+            font-size: 10px;
+            color: var(--white);
+            letter-spacing: 1.5px;
+            pointer-events: none;
+        }
+
+        canvas.full {
+            width: 100%;
+            height: 100%;
+            display: block;
+        }
+
+        /* Convergence / iteration trace in renderer */
+        .iter-trace {
+            position: absolute;
+            bottom: 30px;
+            left: 8px;
+            right: 8px;
+            display: flex;
+            gap: 3px;
+            pointer-events: none;
+        }
+
+        .iter-pip {
+            height: 20px;
+            width: 20px;
+            border: 1px solid var(--border);
+            display: flex;
+            align-items: flex-end;
+            justify-content: center;
+            font-size: 10px;
+            font-weight: 700;
+            color: var(--white);
+            background: rgba(4, 4, 10, 0.7);
+            overflow: hidden;
+            flex-shrink: 0;
+        }
+
+        .iter-pip .fill {
+            width: 100%;
+            background: var(--dim);
+            transition: height 0.3s;
+        }
+
+        .iter-pip.done .fill {
+            background: var(--converge);
+        }
+
+        .iter-pip.forced .fill {
+            background: var(--amber);
+        }
+
+        /* pos bar */
+        .pos-bar {
+            display: flex;
+            gap: 0;
+            border-top: 1px solid var(--border);
+            background: var(--panel);
+            flex-shrink: 0;
+        }
+
+        .pos-item {
+            padding: 4px 12px;
+            border-right: 1px solid var(--border);
+        }
+
+        .pos-label {
+            font-size: 10px;
+            color: var(--white);
+            letter-spacing: 2px;
+            display: block;
+        }
+
+        .pos-val {
+            font-family: 'Orbitron', monospace;
+            font-size: 13px;
+            font-weight: 700;
+            color: var(--amber);
+        }
+
+        /* trace */
+        .trace-panel {
+            border-top: 1px solid var(--border);
+            background: var(--panel);
+            flex-shrink: 0;
+            height: 52px;
+            overflow: hidden;
+        }
+
+        .trace-head {
+            font-size: 10px;
+            color: var(--white);
+            padding: 4px 8px;
+            letter-spacing: 1.5px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .trace-body {
+            padding: 3px 8px;
+            overflow: hidden;
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        /* ── RIGHT PANEL — GLOBAL + LAYERS ── */
+        .right-col {
+            border-left: 1px solid var(--border);
+            background: var(--panel);
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 0;
+        }
+
+        .global-panel {
+            padding: 10px;
+            border-bottom: 1px solid var(--border);
+            flex-shrink: 0;
+        }
+
+        .global-head {
+            font-size: 11px;
+            font-weight: 700;
+            letter-spacing: 2px;
+            color: var(--white);
+            margin-bottom: 8px;
+        }
+
+        .bpm-row {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .bpm-btn {
+            background: var(--panel3);
+            border: 1px solid var(--border);
+            color: var(--white);
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 12px;
+            width: 24px;
+            height: 24px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .bpm-btn:hover {
+            border-color: var(--amber);
+            color: var(--amber);
+        }
+
+        .bpm-val {
+            font-family: 'Orbitron', monospace;
+            font-size: 18px;
+            font-weight: 900;
+            color: var(--amber);
+            min-width: 45px;
+            text-align: center;
+        }
+
+        .slider-row {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            flex: 1;
+        }
+
+        .slider-val {
+            font-size: 12px;
+            color: var(--amber);
+            min-width: 22px;
+            text-align: right;
+            font-weight: 700;
+        }
+
+        .slider-lbl {
+            font-size: 11px;
+            color: var(--white);
+            min-width: 24px;
+        }
+
+        .wave-select {
+            width: 100%;
+            background: var(--panel2);
+            border: 1px solid var(--border);
+            color: var(--white);
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 12px;
+            padding: 3px;
+            outline: none;
+            margin-bottom: 4px;
+        }
+
+        .layer-card {
+            padding: 10px;
+            border-bottom: 1px solid var(--border);
+            border-left: 3px solid var(--dim);
+            flex-shrink: 0;
+        }
+
+        .layer-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 6px;
+        }
+
+        .layer-name {
+            font-size: 12px;
+            font-weight: 700;
+            letter-spacing: 2px;
+        }
+
+        .layer-toggle {
+            font-size: 11px;
+            font-weight: 700;
+            padding: 2px 7px;
+            border: 1px solid var(--border2);
+            cursor: pointer;
+            letter-spacing: 1px;
+            color: var(--white);
+        }
+
+        .layer-toggle.on {
+            border-color: var(--green);
+            color: var(--green);
+        }
+
+        .offset-lbl {
+            font-size: 11px;
+            color: var(--white);
+            margin: 4px 0 2px;
+            letter-spacing: 1px;
+        }
+
+        /* Entanglement viz overlay */
+        .entangle-viz {
+            position: absolute;
+            top: 8px;
+            right: 8px;
+            width: 90px;
+            height: 60px;
+            pointer-events: none;
+            z-index: 10;
+        }
+
+        /* Phase indicators in header */
+        .phase-strip {
+            display: flex;
+            gap: 2px;
+            margin-left: 8px;
+        }
+
+        .ph-pill {
+            font-size: 10px;
+            padding: 2px 6px;
+            letter-spacing: 1px;
+            border: 1px solid var(--border2);
+            color: var(--white);
+            font-weight: 700;
+        }
+
+        .ph-pill.active {
+            color: #000;
+        }
+
+        .ph-EXPANSION.active {
+            background: var(--mel);
+            border-color: var(--mel);
+        }
+
+        .ph-DEVELOPMENT.active {
+            background: var(--harm);
+            border-color: var(--harm);
+        }
+
+        .ph-PEAK.active {
+            background: var(--amber);
+            border-color: var(--amber);
+        }
+
+        .ph-COMPRESSION.active {
+            background: var(--tex);
+            border-color: var(--tex);
+        }
+
+        /* Collapse animation */
+        @keyframes collapse-flash {
+            0% {
+                border-color: var(--amber);
+                box-shadow: 0 0 20px rgba(245, 166, 35, 0.6);
+            }
+
+            100% {
+                border-color: var(--border2);
+                box-shadow: none;
+            }
+        }
+
+        .collapse-output.flash {
+            animation: collapse-flash 0.8s ease-out;
+        }
+
+        /* token chips */
+        .token-chip {
+            display: inline-block;
+            padding: 1px 5px;
+            font-size: 11px;
+            font-weight: 700;
+            border: 1px solid var(--border);
+            cursor: pointer;
+            letter-spacing: 0.5px;
+            transition: all 0.1s;
+        }
+
+        .token-chip:hover {
+            border-color: var(--red);
+            opacity: 0.6;
+        }
+
+        .token-chip.keyword {
+            color: var(--harm);
+            border-color: rgba(0, 200, 255, 0.3);
+        }
+
+        .token-chip.operator {
+            color: var(--amber);
+            border-color: rgba(245, 166, 35, 0.3);
+        }
+
+        .token-chip.identifier {
+            color: var(--mel);
+            border-color: rgba(0, 255, 119, 0.3);
+        }
+
+        .token-chip.number {
+            color: var(--tex);
+            border-color: rgba(204, 102, 255, 0.3);
+        }
+
+        #token-list {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 3px;
+            max-height: 80px;
+            overflow-y: auto;
+        }
+
+        /* ── SCROLLBARS ── */
+        ::-webkit-scrollbar {
+            width: 4px;
+            height: 4px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: var(--panel);
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: var(--border2);
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: var(--dim);
+        }
+
+        /* field split for "all" mode */
+        #view-all {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            grid-template-rows: 1fr 1fr;
+            gap: 1px;
+            background: var(--border);
+        }
+
+        #view-all>div {
+            position: relative;
+            overflow: hidden;
+        }
+
+        #view-all>div:last-child {
+            grid-column: 1 / -1;
+        }
+
+        /* domain legend */
+        .domain-legend {
+            position: absolute;
+            bottom: 6px;
+            right: 8px;
+            display: flex;
+            gap: 8px;
+            pointer-events: none;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 3px;
+            font-size: 10px;
+            color: var(--white);
+        }
+
+        .legend-dot {
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+        }
+
+        /* Instruction tooltip */
+        .intent-desc {
+            font-size: 11px;
+            color: var(--white);
+            line-height: 1.4;
+            margin-top: 4px;
+            padding: 5px 6px;
+            background: var(--panel3);
+            border-left: 2px solid var(--amber);
+            min-height: 28px;
+        }
+
+        /* Ollama → JSON pipeline link indicator */
+        .pipe-arrow {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 11px;
+            color: var(--white);
+            letter-spacing: 1px;
+            padding: 5px 8px;
+            border: 1px dashed var(--border2);
+            background: var(--panel3);
+            margin-top: 6px;
+        }
+
+        .pipe-arrow .pipe-dot {
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background: var(--converge);
+            flex-shrink: 0;
+        }
+
+        .pipe-badge {
+            display: inline-block;
+            font-size: 10px;
+            font-weight: 700;
+            padding: 1px 6px;
+            border-radius: 2px;
+            background: rgba(0, 255, 119, 0.12);
+            border: 1px solid rgba(0, 255, 119, 0.3);
+            color: var(--converge);
+            letter-spacing: 1px;
+        }
+
+        /* JSON schema helper */
+        .schema-hint {
+            font-size: 10px;
+            color: var(--white);
+            line-height: 1.7;
+            padding: 6px 8px;
+            background: var(--panel3);
+            border: 1px solid var(--border);
+            border-left: 2px solid var(--amber);
+            margin-bottom: 6px;
+        }
+
+        .schema-hint code {
+            color: var(--amber);
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        .schema-hint .req {
+            color: var(--nodeA);
+        }
+
+        .schema-hint .opt {
+            color: var(--white);
+        }
+
+        /* Prompt override textarea */
+        .prompt-override {
+            width: 100%;
+            background: var(--panel3);
+            border: 1px solid var(--border);
+            color: var(--white);
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 11px;
+            padding: 5px 7px;
+            outline: none;
+            resize: vertical;
+            min-height: 38px;
+            max-height: 80px;
+            line-height: 1.5;
+        }
+
+        .prompt-override:focus {
+            border-color: var(--amber);
+        }
+
+        /* Collapsed JSON preview */
+        #json-from-ollama-preview {
+            background: var(--panel3);
+            border: 1px solid var(--border2);
+            color: var(--mel);
+            font-size: 11px;
+            line-height: 1.5;
+            padding: 6px 8px;
+            max-height: 80px;
+            overflow-y: auto;
+            display: none;
+            word-break: break-all;
+            font-style: italic;
+        }
+
+        #json-from-ollama-preview.populated {
+            font-style: normal;
+            border-color: var(--converge);
+            display: block;
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- ══ HEADER ══ -->
+    <header>
+        <div>
+            <div class="title">UPDATE4D <span style="color:var(--mel)">v8</span></div>
+            <div class="subtitle">ENTANGLED PROJECTION RUNTIME · OLLAMA → JSON FLOW PIPELINE</div>
+        </div>
+        <div class="hdr-block">
+            <div class="hdr-lbl">STEP</div>
+            <div class="hdr-val" id="hdr-step">000</div>
+        </div>
+        <div class="hdr-block">
+            <div class="hdr-lbl">BAR</div>
+            <div class="hdr-val" id="hdr-bar">01</div>
+        </div>
+        <div class="hdr-block">
+            <div class="hdr-lbl">TOKENS</div>
+            <div class="hdr-val" id="hdr-tokens">0</div>
+        </div>
+        <div class="hdr-block">
+            <div class="hdr-lbl">SIMILARITY</div>
+            <div class="hdr-val" id="hdr-sim" style="color:var(--white)">—</div>
+        </div>
+        <div class="hdr-block">
+            <div class="hdr-lbl">ITERS</div>
+            <div class="hdr-val" id="hdr-iters" style="color:var(--white)">—</div>
+        </div>
+
+        <div class="phase-strip">
+            <div class="ph-pill ph-EXPANSION" id="ph-EXPANSION">EXP</div>
+            <div class="ph-pill ph-DEVELOPMENT" id="ph-DEVELOPMENT">DEV</div>
+            <div class="ph-pill ph-PEAK" id="ph-PEAK">PEAK</div>
+            <div class="ph-pill ph-COMPRESSION" id="ph-COMPRESSION">COMP</div>
+        </div>
+
+        <div class="transport" style="margin-left: auto; gap:8px">
+            <div class="entangle-state">
+                <div class="entangle-dot idle" id="eng-dot"></div>
+                <span id="eng-status">IDLE</span>
+            </div>
+            <button class="btn" onclick="togglePlay()" id="btn-play">▶ PLAY</button>
+            <button class="btn" onclick="dispatch({type:'STOP'})">■ STOP</button>
+            <button class="btn" onclick="dispatch({type:'TOGGLE_LOOP'})" id="btn-loop" style="min-width:60px">LOOP: ON</button>
+        </div>
+    </header>
+
+    <!-- ══ MAIN ══ -->
+    <div class="main">
+
+        <!-- ══ LEFT: INPUT ENGINE ══ -->
+        <div class="left-col">
+
+            <!-- Input mode switcher -->
+            <div class="panel-section" style="padding:7px 10px">
+                <div style="display:flex;gap:0;border:1px solid var(--border2);border-radius:2px;overflow:hidden">
+                    <button class="mode-switch-btn active" id="msb-json" onclick="setInputMode('json')" style="flex:1;padding:5px;font-size:11px;font-weight:700;letter-spacing:1px;background:var(--amber);color:#000;border:none;cursor:pointer">⚡ JSON FLOW</button>
+                    <button class="mode-switch-btn" id="msb-ollama" onclick="setInputMode('ollama')" style="flex:1;padding:5px;font-size:11px;font-weight:700;letter-spacing:1px;background:var(--panel2);color:var(--white);border:none;cursor:pointer;border-left:1px solid var(--border2)">⊗ OLLAMA</button>
+                </div>
+            </div>
+
+            <!-- ── JSON FLOW PANEL ── -->
+            <div id="panel-json" style="display:flex;flex-direction:column;flex:1;overflow:hidden;min-height:0">
+
+                <!-- Presets -->
+                <div class="panel-section" style="padding:8px 10px">
+                    <div class="section-head">FLOW PRESETS</div>
+                    <div style="display:grid;grid-template-columns:1fr 1fr;gap:4px" id="json-presets"></div>
+                </div>
+
+                <!-- JSON editor -->
+                <div class="panel-section" style="flex:1;overflow:hidden;display:flex;flex-direction:column;min-height:0">
+                    <div class="section-head" style="margin-bottom:4px">
+                        JSON INPUT
+                        <span id="json-valid-badge" style="margin-left:auto;font-size:11px;padding:1px 6px;border-radius:2px;background:var(--panel3);color:var(--white)">EMPTY</span>
+                    </div>
+                    <!-- Schema quick-ref (collapsible) -->
+                    <div class="schema-hint" id="schema-hint" style="display:none">
+                        <div style="display:flex;justify-content:space-between;margin-bottom:3px">
+                            <span style="color:var(--amber);font-weight:700;letter-spacing:1px">SCHEMA REFERENCE</span>
+                            <span style="cursor:pointer;color:var(--white)" onclick="toggleSchemaHint()">✕</span>
+                        </div>
+                        <div><span class="req">tokens</span>: <code>["word",…]</code> — direct token array</div>
+                        <div><span class="req">text</span>: <code>"any code"</code> — auto-tokenized</div>
+                        <div><span class="req">nodeA</span>+<span class="req">nodeB</span>: dual-node similarity collapse</div>
+                        <div><span class="opt">bpm</span>: <code>120</code> · <span class="opt">scale</span>: <code>"pentatonic"</code></div>
+                        <div><span class="opt">scorer</span>: <code>"ngram"|"jaccard"|"lengthNorm"</code></div>
+                        <div><span class="opt">collapse</span>: <code>"medoid"|"longest"|"merge"</code></div>
+                        <div><span class="opt">threshold</span>: <code>0.72</code> · <span class="opt">intention</span>: <code>"label"</code></div>
+                    </div>
+                    <textarea id="json-editor" spellcheck="false" style="
+          flex:1;min-height:0;resize:none;
+          background:var(--panel3);border:1px solid var(--border2);
+          color:#c9d8ff;font-family:'JetBrains Mono',monospace;
+          font-size:12px;line-height:1.6;padding:8px;
+          outline:none;tab-size:2;
+          scrollbar-width:thin;
+        " placeholder='Paste JSON or pick a preset.&#10;&#10;{ "tokens": ["word", …] }       ← direct&#10;{ "text": "code string" }       ← auto-tokenized&#10;{ "nodeA": "…", "nodeB": "…" } ← dual-node&#10;&#10;Optional: bpm, scale, scorer, collapse, threshold'></textarea>
+                    <div style="display:flex;gap:4px;margin-top:6px">
+                        <button class="btn collapse-btn" onclick="injectJSON()" style="flex:1;font-size:12px">▶ INJECT FLOW</button>
+                        <button class="btn" onclick="toggleSchemaHint()" style="font-size:12px;padding:5px 8px" title="Schema reference">?</button>
+                        <button class="btn" onclick="copyJSONEditor()" style="font-size:12px;padding:5px 8px" title="Copy JSON">⎘</button>
+                        <button class="btn danger" onclick="clearJSON()" style="font-size:12px;padding:5px 8px">CLR</button>
+                    </div>
+                    <div id="json-error" style="display:none;margin-top:4px;font-size:11px;color:var(--red);padding:4px 6px;background:rgba(255,34,68,0.08);border-left:2px solid var(--red)"></div>
+                </div>
+
+                <!-- Injected state display -->
+                <div class="panel-section grow" style="overflow-y:auto">
+                    <div class="section-head">FLOW STATE → TOKEN SOURCE</div>
+                    <div class="collapse-output" id="collapse-output" style="min-height:40px">awaiting flow injection…</div>
+                    <div class="collapse-meta">
+                        <div>SOURCE: <span id="meta-iters">—</span></div>
+                        <div>SIM: <span id="meta-sim">—</span></div>
+                        <div>NODE: <span id="meta-node">—</span></div>
+                        <div>METHOD: <span id="meta-method">json</span></div>
+                    </div>
+                    <div style="display:flex;gap:4px;margin-top:6px">
+                        <button class="btn accent" onclick="projectFromCollapse()" id="project-btn" disabled style="flex:1;font-size:12px">▶ PROJECT TO AUDIO</button>
+                    </div>
+                    <!-- Sim field (shown when nodeA+nodeB provided) -->
+                    <div id="json-sim-section" style="display:none;margin-top:8px">
+                        <div class="section-head" style="margin-bottom:4px">SIMILARITY FIELD</div>
+                        <div class="sim-matrix-wrap">
+                            <div class="sim-row">
+                                <div class="sim-label">A×B</div>
+                                <div class="sim-bar-outer">
+                                    <div class="sim-bar-inner" id="sim-ab" style="width:0%"></div>
+                                </div>
+                                <div class="sim-value" id="sim-ab-val" style="color:var(--white)">—</div>
+                            </div>
+                        </div>
+                        <div class="entropy-row">
+                            <span style="color:var(--white);font-size:11px">FIELD ENTROPY</span>
+                            <span class="entropy-val" id="entropy-val">—</span>
+                        </div>
+                    </div>
+                    <!-- token list -->
+                    <div style="margin-top:8px">
+                        <div style="font-size:10px;color:var(--white);letter-spacing:2px;margin-bottom:4px">TOKEN SPACE · <span id="token-count">0</span></div>
+                        <div id="token-list"></div>
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- ── OLLAMA PANEL ── -->
+            <div id="panel-ollama" style="display:none;flex-direction:column;flex:1;overflow:hidden;min-height:0">
+
+                <!-- Ollama config -->
+                <div class="panel-section">
+                    <div class="section-head">OLLAMA CONNECTION</div>
+                    <div class="ollama-row">
+                        <input class="ollama-input" id="ollama-host" value="http://localhost:11434" placeholder="http://localhost:11434">
+                        <button class="btn" onclick="checkOllama()" style="white-space:nowrap;font-size:12px;padding:4px 8px">PING</button>
+                    </div>
+                    <div class="ollama-row">
+                        <div class="dot dim" id="ollama-dot"></div>
+                        <span class="status-txt" id="ollama-status">NOT CHECKED</span>
+                        <select id="model-a" class="ctrl-select" style="flex:1;font-size:11px">
+                            <option>llama3.2</option>
+                            <option>deepseek-v3.2</option>
+                            <option>mistral</option>
+                            <option>gemma2</option>
+                            <option>phi3</option>
+                            <option>qwen2</option>
+                        </select>
+                        <select id="model-b" class="ctrl-select" style="flex:1;font-size:11px">
+                            <option>mistral</option>
+                            <option>llama3.2</option>
+                            <option>deepseek-v3.2</option>
+                            <option>gemma2</option>
+                            <option>phi3</option>
+                            <option>qwen2</option>
+                        </select>
+                    </div>
+                    <div style="font-size:10px;color:var(--white);display:flex;gap:8px;margin-top:2px">
+                        <span style="color:var(--nodeA)">NODE A: <span id="lbl-model-a">llama3.2</span></span>
+                        <span style="color:var(--nodeB)">NODE B: <span id="lbl-model-b">mistral</span></span>
+                    </div>
+                    <!-- Custom core prompt override -->
+                    <div style="margin-top:8px">
+                        <div style="font-size:10px;color:var(--white);letter-spacing:2px;margin-bottom:3px">CORE PROMPT <span style="color:var(--border2)">(optional override)</span></div>
+                        <textarea class="prompt-override" id="custom-core-prompt" placeholder="Leave blank for default: 'Write a Java code snippet…'&#10;Override with any prompt to drive both nodes."></textarea>
+                    </div>
+                </div>
+
+                <!-- Intention space -->
+                <div class="panel-section">
+                    <div class="section-head">INTENTION SPACE</div>
+                    <div class="intention-grid" id="intention-grid"></div>
+                    <div class="intent-desc" id="intent-desc">Select an intention to generate divergent node biases</div>
+                </div>
+
+                <!-- Node bias display -->
+                <div class="panel-section">
+                    <div class="section-head">NODE BIAS PROMPTS</div>
+                    <div class="bias-display">
+                        <div class="bias-card bias-a">
+                            <div class="bias-card-hdr">NODE A</div>
+                            <div id="bias-tags-a" style="line-height:2">—</div>
+                        </div>
+                        <div class="bias-card bias-b">
+                            <div class="bias-card-hdr">NODE B</div>
+                            <div id="bias-tags-b" style="line-height:2">—</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Collapse controls -->
+                <div class="panel-section">
+                    <div class="section-head">COLLAPSE FUNCTION</div>
+                    <div class="ctrl-row">
+                        <div class="ctrl-label">SCORER</div>
+                        <select id="scorer-select" class="ctrl-select">
+                            <option value="ngram">NGRAM</option>
+                            <option value="jaccard">JACCARD</option>
+                            <option value="lengthNorm">LENGTH+JACCARD</option>
+                        </select>
+                    </div>
+                    <div class="ctrl-row">
+                        <div class="ctrl-label">THRESHOLD</div>
+                        <input type="range" min="0.30" max="0.98" step="0.01" value="0.72" id="threshold-sl" oninput="setText('threshold-val',parseFloat(this.value).toFixed(2))">
+                        <div class="ctrl-val" id="threshold-val">0.72</div>
+                    </div>
+                    <div class="ctrl-row">
+                        <div class="ctrl-label">MAX ITERS</div>
+                        <input type="range" min="1" max="8" step="1" value="4" id="maxiter-sl" oninput="setText('maxiter-val',this.value)">
+                        <div class="ctrl-val" id="maxiter-val">4</div>
+                    </div>
+                    <div class="ctrl-row">
+                        <div class="ctrl-label">COLLAPSE</div>
+                        <select id="collapse-method" class="ctrl-select">
+                            <option value="medoid">MEDOID (structural)</option>
+                            <option value="longest">LONGEST COHERENT</option>
+                            <option value="merge">MERGE CLUSTER</option>
+                        </select>
+                    </div>
+                    <div style="display:flex;gap:6px;margin-top:6px">
+                        <button class="btn collapse-btn" onclick="runEntanglement()" id="run-btn" style="flex:1">⊗ ENTANGLE</button>
+                        <button class="btn danger" onclick="abortEntanglement()" id="abort-btn" style="font-size:12px;padding:5px 8px" disabled>✕</button>
+                    </div>
+                </div>
+
+                <!-- Similarity field -->
+                <div class="panel-section">
+                    <div class="section-head">SIMILARITY FIELD</div>
+                    <div class="sim-matrix-wrap" id="sim-matrix">
+                        <div class="sim-row">
+                            <div class="sim-label">A×B</div>
+                            <div class="sim-bar-outer">
+                                <div class="sim-bar-inner" id="sim-ab-ollama" style="width:0%"></div>
+                            </div>
+                            <div class="sim-value" id="sim-ab-val-ollama" style="color:var(--white)">—</div>
+                        </div>
+                    </div>
+                    <div class="entropy-row">
+                        <span style="color:var(--white);font-size:11px">FIELD ENTROPY</span>
+                        <span class="entropy-val" id="entropy-val-ollama">—</span>
+                    </div>
+                </div>
+
+                <!-- Collapse output (ollama) -->
+                <div class="panel-section grow">
+                    <div class="section-head">COLLAPSED OUTPUT → TOKEN SOURCE</div>
+                    <div class="collapse-output" id="collapse-output-ollama">awaiting entanglement collapse…</div>
+                    <div class="collapse-meta">
+                        <div>ITERS: <span id="meta-iters-ollama">—</span></div>
+                        <div>SIM: <span id="meta-sim-ollama">—</span></div>
+                        <div>NODE: <span id="meta-node-ollama">—</span></div>
+                        <div>METHOD: <span id="meta-method-ollama">—</span></div>
+                    </div>
+                    <div style="display:flex;gap:4px;margin-top:6px">
+                        <button class="btn accent" onclick="projectFromCollapse()" id="project-btn-ollama" disabled style="flex:1;font-size:12px">▶ PROJECT TO AUDIO</button>
+                        <button class="btn" onclick="clearCollapse()" style="font-size:12px;padding:5px 8px">CLR</button>
+                    </div>
+
+                    <!-- ── OLLAMA → JSON FLOW PIPELINE ── -->
+                    <div class="pipe-arrow" id="pipe-arrow-container" style="display:none;margin-top:8px">
+                        <div class="pipe-dot"></div>
+                        <span>OLLAMA OUTPUT → JSON FLOW</span>
+                        <span class="pipe-badge" style="margin-left:auto">PIPELINE</span>
+                    </div>
+                    <div id="json-from-ollama-preview" style="margin-top:4px"></div>
+                    <div style="display:flex;gap:4px;margin-top:4px;display:none" id="pipe-btn-row">
+                        <button class="btn" onclick="exportOllamaToJSONFlow()" id="export-json-btn" disabled style="flex:1;font-size:12px;border-color:var(--converge);color:var(--converge)">
+                            ⟶ SEND TO JSON FLOW
+                        </button>
+                        <button class="btn" onclick="copyCollapseJSON()" id="copy-json-btn" disabled style="font-size:12px;padding:5px 8px" title="Copy JSON to clipboard">⎘ COPY</button>
+                    </div>
+
+                    <div style="margin-top:8px">
+                        <div style="font-size:10px;color:var(--white);letter-spacing:2px;margin-bottom:4px">TOKEN SPACE · <span id="token-count-ollama">0</span></div>
+                        <div id="token-list-ollama"></div>
+                    </div>
+                </div>
+
+            </div>
+
+        </div>
+
+        <!-- ══ CENTER: RENDERERS ══ -->
+        <div class="center-col">
+
+            <!-- Mode tabs -->
+            <div class="renderer-tabs">
+                <div class="mode-tab active" data-mode="field" onclick="setMode('field')">① FIELD</div>
+                <div class="mode-tab" data-mode="sim" onclick="setMode('sim')">② PARTICLES</div>
+                <div class="mode-tab" data-mode="scope" onclick="setMode('scope')">③ SCOPE</div>
+                <div class="mode-tab" data-mode="all" onclick="setMode('all')">④ ALL</div>
+                <div class="mode-tab" data-mode="zplane" onclick="setMode('zplane')">⑤ Z-PLANE</div>
+            </div>
+
+            <!-- Node stream output panels -->
+            <div class="node-streams">
+                <div class="stream-panel">
+                    <div class="stream-hdr">
+                        <span class="node-label-a">● NODE A</span>
+                        <span id="model-label-a" style="font-size:10px;color:var(--white)">llama3.2</span>
+                        <span id="meta-a" style="font-size:10px;color:var(--white);margin-left:auto"></span>
+                    </div>
+                    <div class="stream-body" id="body-a">waiting for entanglement run…</div>
+                </div>
+                <div class="stream-panel">
+                    <div class="stream-hdr">
+                        <span class="node-label-b">● NODE B</span>
+                        <span id="model-label-b" style="font-size:10px;color:var(--white)">mistral</span>
+                        <span id="meta-b" style="font-size:10px;color:var(--white);margin-left:auto"></span>
+                    </div>
+                    <div class="stream-body" id="body-b">waiting for entanglement run…</div>
+                </div>
+            </div>
+
+            <!-- Canvas renderers -->
+            <div class="renderer-area">
+
+                <div class="renderer-view visible" id="view-field">
+                    <div class="renderer-label">① EVENT FIELD · freq→Y · vel→brightness · layer→color</div>
+                    <canvas class="full" id="field-canvas"></canvas>
+                    <div class="domain-legend">
+                        <div class="legend-item">
+                            <div class="legend-dot" style="background:var(--pulse)"></div>PULSE
+                        </div>
+                        <div class="legend-item">
+                            <div class="legend-dot" style="background:var(--harm)"></div>HARMONIC
+                        </div>
+                        <div class="legend-item">
+                            <div class="legend-dot" style="background:var(--mel)"></div>MELODIC
+                        </div>
+                        <div class="legend-item">
+                            <div class="legend-dot" style="background:var(--tex)"></div>TEXTURE
+                        </div>
+                    </div>
+                    <canvas class="entangle-viz" id="entangle-canvas" width="90" height="60"></canvas>
+                    <div class="iter-trace" id="iter-trace"></div>
+                </div>
+
+                <div class="renderer-view" id="view-sim">
+                    <div class="renderer-label">② PARTICLE SIMULATION · events→forces · vel→magnitude · freq→direction</div>
+                    <canvas class="full" id="sim-canvas"></canvas>
+                    <div style="position:absolute;top:6px;right:8px;font-size:11px;color:var(--white)" id="sim-overlay">PARTICLES: 0</div>
+                </div>
+
+                <div class="renderer-view" id="view-scope">
+                    <div class="renderer-label">③ WAVEFORM SCOPE · audio domain</div>
+                    <canvas class="full" id="scope-canvas"></canvas>
+                </div>
+
+                <div class="renderer-view" id="view-all">
+                    <div style="position:relative;overflow:hidden">
+                        <canvas class="full" id="field-mini-canvas"></canvas>
+                        <div style="position:absolute;top:4px;left:6px;font-size:11px;color:var(--amber);opacity:0.5">FIELD</div>
+                    </div>
+                    <div style="position:relative;overflow:hidden">
+                        <canvas class="full" id="sim-mini-canvas"></canvas>
+                        <div style="position:absolute;top:4px;left:6px;font-size:11px;color:var(--amber);opacity:0.5">PARTICLES</div>
+                    </div>
+                    <div style="position:relative;overflow:hidden">
+                        <canvas class="full" id="scope-mini-canvas"></canvas>
+                        <div style="position:absolute;top:4px;left:6px;font-size:11px;color:var(--amber);opacity:0.5">SCOPE</div>
+                    </div>
+                </div>
+
+                <div class="renderer-view" id="view-zplane" style="background:#02020a">
+                    <div class="renderer-label">⑤ Z-PLANE · complex field · phase→hue · mag→size · type→orbit</div>
+                    <canvas class="full" id="zplane-canvas"></canvas>
+                    <div style="position:absolute;top:6px;right:8px;display:flex;flex-direction:column;gap:3px;pointer-events:none;z-index:10">
+                        <div style="font-size:10px;color:var(--white);letter-spacing:1.5px;background:rgba(4,4,10,0.85);padding:2px 6px;border-left:2px solid var(--dim)" id="zp-points">POINTS: 0</div>
+                        <div style="font-size:10px;color:var(--white);letter-spacing:1.5px;background:rgba(4,4,10,0.85);padding:2px 6px;border-left:2px solid var(--dim)" id="zp-energy">ENERGY: —</div>
+                        <div style="font-size:10px;color:var(--white);letter-spacing:1.5px;background:rgba(4,4,10,0.85);padding:2px 6px;border-left:2px solid var(--dim)" id="zp-coherence">COHERENCE: —</div>
+                    </div>
+                    <div style="position:absolute;bottom:6px;left:8px;display:flex;gap:4px;z-index:10">
+                        <button onclick="zpToggle('trails')" id="zp-trails" style="background:rgba(4,4,10,0.85);border:1px solid var(--entropy);color:var(--entropy);font-family:'JetBrains Mono',monospace;font-size:11px;font-weight:700;padding:3px 8px;cursor:pointer;letter-spacing:1px">TRAILS</button>
+                        <button onclick="zpToggle('grid')" id="zp-grid" style="background:rgba(4,4,10,0.85);border:1px solid var(--border);color:var(--white);font-family:'JetBrains Mono',monospace;font-size:11px;font-weight:700;padding:3px 8px;cursor:pointer;letter-spacing:1px">GRID</button>
+                        <button onclick="zpToggle('field')" id="zp-field" style="background:rgba(4,4,10,0.85);border:1px solid var(--border);color:var(--white);font-family:'JetBrains Mono',monospace;font-size:11px;font-weight:700;padding:3px 8px;cursor:pointer;letter-spacing:1px">FIELD</button>
+                        <button onclick="zpToggle('interfere')" id="zp-interfere" style="background:rgba(4,4,10,0.85);border:1px solid var(--border);color:var(--white);font-family:'JetBrains Mono',monospace;font-size:11px;font-weight:700;padding:3px 8px;cursor:pointer;letter-spacing:1px">INTERF</button>
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- Pos bar -->
+            <div class="pos-bar">
+                <div class="pos-item"><span class="pos-label">STEP</span><span class="pos-val" id="pos-step">000</span></div>
+                <div class="pos-item"><span class="pos-label">BAR</span><span class="pos-val" id="pos-bar">01/16</span></div>
+                <div class="pos-item"><span class="pos-label">BEAT</span><span class="pos-val" id="pos-beat">1</span></div>
+                <div class="pos-item"><span class="pos-label">PHASE</span><span class="pos-val" id="pos-phase" style="font-size:12px;color:var(--mel)">EXPANSION</span></div>
+                <div class="pos-item" style="margin-left:auto"><span class="pos-label">EVENTS</span><span class="pos-val" id="pos-events" style="color:var(--green)">0</span></div>
+            </div>
+
+            <!-- Trace -->
+            <div class="trace-panel">
+                <div class="trace-head">PROJECTION TRACE — P(state, t)</div>
+                <div class="trace-body" id="trace-list"></div>
+            </div>
+
+        </div>
+
+        <!-- ══ RIGHT: GLOBAL + LAYERS ══ -->
+        <div class="right-col">
+
+            <div class="global-panel">
+                <div class="global-head">GLOBAL</div>
+                <div class="ctrl-row">
+                    <div class="ctrl-label">SCALE</div>
+                    <select id="scale-select" class="ctrl-select" onchange="dispatch({type:'SET_SCALE',scale:this.value,root:parseInt(document.getElementById('root-select').value)})">
+                        <option value="pentatonic">PENTATONIC</option>
+                        <option value="major">MAJOR</option>
+                        <option value="minor">MINOR</option>
+                        <option value="dorian">DORIAN</option>
+                        <option value="phrygian">PHRYGIAN</option>
+                        <option value="lydian">LYDIAN</option>
+                        <option value="mixolydian">MIXOLYDIAN</option>
+                        <option value="chromatic">CHROMATIC</option>
+                    </select>
+                </div>
+                <div class="ctrl-row">
+                    <div class="ctrl-label">ROOT</div>
+                    <select id="root-select" class="ctrl-select" onchange="dispatch({type:'SET_SCALE',scale:document.getElementById('scale-select').value,root:parseInt(this.value)})">
+                        <option value="0">C</option>
+                        <option value="1">C#</option>
+                        <option value="2">D</option>
+                        <option value="3">D#</option>
+                        <option value="4">E</option>
+                        <option value="5">F</option>
+                        <option value="6">F#</option>
+                        <option value="7">G</option>
+                        <option value="8">G#</option>
+                        <option value="9">A</option>
+                        <option value="10">A#</option>
+                        <option value="11">B</option>
+                    </select>
+                </div>
+                <div class="ctrl-row">
+                    <div class="ctrl-label">BPM</div>
+                    <div class="bpm-row">
+                        <button class="bpm-btn" onclick="dispatch({type:'SET_BPM',bpm:state.bpm-5})">−</button>
+                        <div class="bpm-val" id="bpm-display">120</div>
+                        <button class="bpm-btn" onclick="dispatch({type:'SET_BPM',bpm:state.bpm+5})">+</button>
+                    </div>
+                </div>
+                <div class="ctrl-row">
+                    <div class="ctrl-label">MASTER VOL</div>
+                    <div class="slider-row">
+                        <input type="range" min="0" max="100" value="70" oninput="setMasterVol(this.value)">
+                        <span class="slider-val" id="master-vol-val">70</span>
+                    </div>
+                </div>
+                <div class="ctrl-row">
+                    <div class="ctrl-label">REVERB</div>
+                    <div class="slider-row">
+                        <input type="range" min="0" max="100" value="20" oninput="setReverb(this.value)">
+                        <span class="slider-val" id="reverb-val">20</span>
+                    </div>
+                </div>
+                <div class="ctrl-row">
+                    <div class="ctrl-label">PARTICLES</div>
+                    <div class="slider-row">
+                        <input type="range" min="20" max="400" value="120" id="particle-count-sl" oninput="setText('particle-count-val',this.value)">
+                        <span class="slider-val" id="particle-count-val">120</span>
+                    </div>
+                </div>
+                <div class="ctrl-row">
+                    <div class="ctrl-label">FIELD TRAIL</div>
+                    <div class="slider-row">
+                        <input type="range" min="0" max="98" value="65" id="trail-sl">
+                        <span class="slider-val" id="trail-val">65</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Layer cards -->
+            <div class="layer-card" style="border-left-color:var(--pulse)">
+                <div class="layer-header">
+                    <div class="layer-name" style="color:var(--pulse)">PULSE</div>
+                    <div class="layer-toggle on" id="tog-pulse" onclick="dispatch({type:'TOGGLE_LAYER',layer:'pulse'})">ON</div>
+                </div>
+                <div class="ctrl-row">
+                    <div class="ctrl-label" style="font-size:11px">VOL</div>
+                    <div class="slider-row">
+                        <input type="range" min="0" max="100" value="80" oninput="dispatch({type:'SET_LAYER_VOL',layer:'pulse',vol:this.value/100})">
+                        <span class="slider-val" id="vol-pulse">80</span>
+                    </div>
+                </div>
+                <select class="wave-select" onchange="dispatch({type:'SET_LAYER_WAVE',layer:'pulse',waveform:this.value})">
+                    <option value="sine">SINE</option>
+                    <option value="square">SQUARE</option>
+                    <option value="sawtooth">SAWTOOTH</option>
+                    <option value="triangle">TRIANGLE</option>
+                </select>
+                <div class="offset-lbl">OFFSET <span id="off-pulse">0</span></div>
+                <input type="range" min="0" max="49" value="0" style="width:100%" oninput="dispatch({type:'SET_LAYER_OFFSET',layer:'pulse',offset:parseInt(this.value)})">
+            </div>
+
+            <div class="layer-card" style="border-left-color:var(--harm)">
+                <div class="layer-header">
+                    <div class="layer-name" style="color:var(--harm)">HARMONIC</div>
+                    <div class="layer-toggle on" id="tog-harmonic" onclick="dispatch({type:'TOGGLE_LAYER',layer:'harmonic'})">ON</div>
+                </div>
+                <div class="ctrl-row">
+                    <div class="ctrl-label" style="font-size:11px">VOL</div>
+                    <div class="slider-row">
+                        <input type="range" min="0" max="100" value="60" oninput="dispatch({type:'SET_LAYER_VOL',layer:'harmonic',vol:this.value/100})">
+                        <span class="slider-val" id="vol-harmonic">60</span>
+                    </div>
+                </div>
+                <select class="wave-select" onchange="dispatch({type:'SET_LAYER_WAVE',layer:'harmonic',waveform:this.value})">
+                    <option value="sawtooth">SAWTOOTH</option>
+                    <option value="sine">SINE</option>
+                    <option value="square">SQUARE</option>
+                    <option value="triangle">TRIANGLE</option>
+                </select>
+                <div class="offset-lbl">OFFSET <span id="off-harmonic">7</span></div>
+                <input type="range" min="0" max="49" value="7" style="width:100%" oninput="dispatch({type:'SET_LAYER_OFFSET',layer:'harmonic',offset:parseInt(this.value)})">
+            </div>
+
+            <div class="layer-card" style="border-left-color:var(--mel)">
+                <div class="layer-header">
+                    <div class="layer-name" style="color:var(--mel)">MELODIC</div>
+                    <div class="layer-toggle on" id="tog-melodic" onclick="dispatch({type:'TOGGLE_LAYER',layer:'melodic'})">ON</div>
+                </div>
+                <div class="ctrl-row">
+                    <div class="ctrl-label" style="font-size:11px">VOL</div>
+                    <div class="slider-row">
+                        <input type="range" min="0" max="100" value="70" oninput="dispatch({type:'SET_LAYER_VOL',layer:'melodic',vol:this.value/100})">
+                        <span class="slider-val" id="vol-melodic">70</span>
+                    </div>
+                </div>
+                <select class="wave-select" onchange="dispatch({type:'SET_LAYER_WAVE',layer:'melodic',waveform:this.value})">
+                    <option value="triangle">TRIANGLE</option>
+                    <option value="sine">SINE</option>
+                    <option value="square">SQUARE</option>
+                    <option value="sawtooth">SAWTOOTH</option>
+                </select>
+                <div class="offset-lbl">OFFSET <span id="off-melodic">13</span></div>
+                <input type="range" min="0" max="49" value="13" style="width:100%" oninput="dispatch({type:'SET_LAYER_OFFSET',layer:'melodic',offset:parseInt(this.value)})">
+            </div>
+
+            <div class="layer-card" style="border-left-color:var(--tex)">
+                <div class="layer-header">
+                    <div class="layer-name" style="color:var(--tex)">TEXTURE</div>
+                    <div class="layer-toggle on" id="tog-texture" onclick="dispatch({type:'TOGGLE_LAYER',layer:'texture'})">ON</div>
+                </div>
+                <div class="ctrl-row">
+                    <div class="ctrl-label" style="font-size:11px">VOL</div>
+                    <div class="slider-row">
+                        <input type="range" min="0" max="100" value="40" oninput="dispatch({type:'SET_LAYER_VOL',layer:'texture',vol:this.value/100})">
+                        <span class="slider-val" id="vol-texture">40</span>
+                    </div>
+                </div>
+                <select class="wave-select" onchange="dispatch({type:'SET_LAYER_WAVE',layer:'texture',waveform:this.value})">
+                    <option value="sine">SINE</option>
+                    <option value="sawtooth">SAWTOOTH</option>
+                    <option value="square">SQUARE</option>
+                    <option value="triangle">TRIANGLE</option>
+                </select>
+                <div class="offset-lbl">OFFSET <span id="off-texture">23</span></div>
+                <input type="range" min="0" max="49" value="23" style="width:100%" oninput="dispatch({type:'SET_LAYER_OFFSET',layer:'texture',offset:parseInt(this.value)})">
+            </div>
+
+        </div>
+    </div>
+
+    <script>
+        'use strict';
+
+        // ═══════════════════════════════════════════════════════════════════════════
+        // LAYER 1 — INTENTION ENGINE
+        // Maps high-level musical intentions → divergent node bias prompts
+        // Nodes NEVER share raw output before collapse
+        // ═══════════════════════════════════════════════════════════════════════════
+
+        const INTENTIONS = [{
+                id: 'chaotic_resolving',
+                label: 'CHAOTIC→RESOLVING',
+                desc: 'Starts fragmented, ends with structural compression',
+                biasA: {
+                    tags: ['instability', 'recursion', 'mutation', 'branching'],
+                    prompt: 'Write Java code that exhibits instability, deep recursion, mutation, and branching complexity. Prefer chaotic, fractal-like structure. Use recursion, nested loops, and mutation.'
+                },
+                biasB: {
+                    tags: ['resolution', 'linear', 'compression', 'closure'],
+                    prompt: 'Write Java code that shows resolution, linear flow, compression, and structural closure. Prefer iterative, convergent, clean-terminating patterns.'
+                }
+            },
+            {
+                id: 'minimal_repetitive',
+                label: 'MINIMAL REPETITIVE',
+                desc: 'Both nodes constrained but different loop strategies',
+                biasA: {
+                    tags: ['sparse', 'loop', 'count', 'increment'],
+                    prompt: 'Write a minimal Java snippet: tight counting loop, counter-based, very few tokens. Focus on pure iteration with numeric primitives.'
+                },
+                biasB: {
+                    tags: ['sparse', 'stream', 'functional', 'map'],
+                    prompt: 'Write a minimal Java snippet using stream/functional style. Very few tokens. Focus on pipeline operations, map, filter, reduce.'
+                }
+            },
+            {
+                id: 'dense_complex',
+                label: 'DENSE + COMPLEX',
+                desc: 'A: syntactic density — B: semantic density',
+                biasA: {
+                    tags: ['syntactic', 'operators', 'generics', 'annotations'],
+                    prompt: 'Write dense Java code with high syntactic complexity: generics, operators, annotations, type bounds, casts. Pack many tokens into small space.'
+                },
+                biasB: {
+                    tags: ['semantic', 'abstraction', 'interface', 'pattern'],
+                    prompt: 'Write semantically dense Java: abstract design patterns, interfaces, high-level OOP. Few tokens but high conceptual abstraction — observer, strategy, builder.'
+                }
+            },
+            {
+                id: 'tension_release',
+                label: 'TENSION → RELEASE',
+                desc: 'Exception pressure then clean resolution',
+                biasA: {
+                    tags: ['exception', 'throw', 'try', 'catch', 'error'],
+                    prompt: 'Write Java code with exception handling tension: try/catch chains, throws, custom exceptions, error propagation. High tension tokens.'
+                },
+                biasB: {
+                    tags: ['Optional', 'return', 'result', 'clean'],
+                    prompt: 'Write Java code showing clean result handling: Optional, null checks, early returns, clean value passing. No exceptions — pure resolution.'
+                }
+            },
+            {
+                id: 'harmonic_parallel',
+                label: 'HARMONIC PARALLEL',
+                desc: 'Both nodes target similar structures for fast collapse',
+                biasA: {
+                    tags: ['thread', 'concurrent', 'synchronized', 'parallel'],
+                    prompt: 'Write Java concurrency code: threads, ExecutorService, synchronized, parallel streams. Focus on parallelism primitives.'
+                },
+                biasB: {
+                    tags: ['CompletableFuture', 'async', 'Promise', 'join'],
+                    prompt: 'Write Java async code: CompletableFuture, thenApply, join, async composition. Parallel structure, different vocabulary.'
+                }
+            },
+            {
+                id: 'sparse_emergent',
+                label: 'SPARSE EMERGENT',
+                desc: 'Minimal seed tokens, maximum projection richness',
+                biasA: {
+                    tags: ['seed', 'hash', 'random', 'generate'],
+                    prompt: 'Write a Java random/hash seed generator. Very short: just seed initialization, hashCode, random generation. Absolute minimum tokens.'
+                },
+                biasB: {
+                    tags: ['factory', 'create', 'build', 'new'],
+                    prompt: 'Write a Java factory/builder pattern stub. Minimal: factory method, static create(), basic instantiation. Absolute minimum tokens.'
+                }
+            }
+        ];
+
+        let currentIntention = null;
+
+        // ═══════════════════════════════════════════════════════════════════════════
+        // LAYER 1b — SIMILARITY FIELD (pure functions)
+        // ═══════════════════════════════════════════════════════════════════════════
+
+        function jaccardSim(a, b) {
+            const sa = new Set(a.toLowerCase().split(/\s+/));
+            const sb = new Set(b.toLowerCase().split(/\s+/));
+            const inter = [...sa].filter(x => sb.has(x)).length;
+            const union = new Set([...sa, ...sb]).size;
+            return union === 0 ? 1 : inter / union;
+        }
+
+        function ngramSim(a, b, n = 3) {
+            const ngrams = (s, n) => {
+                const norm = s.toLowerCase().replace(/\s+/g, ' ');
+                const g = new Set();
+                for (let i = 0; i <= norm.length - n; i++) g.add(norm.slice(i, i + n));
+                return g;
+            };
+            const ga = ngrams(a, n),
+                gb = ngrams(b, n);
+            const inter = [...ga].filter(x => gb.has(x)).length;
+            const union = new Set([...ga, ...gb]).size;
+            return union === 0 ? 1 : inter / union;
+        }
+
+        function lengthNormSim(a, b) {
+            const j = jaccardSim(a, b);
+            const lr = Math.min(a.length, b.length) / Math.max(a.length, b.length || 1);
+            return j * 0.7 + lr * 0.3;
+        }
+
+        const SCORERS = {
+            jaccard: jaccardSim,
+            ngram: ngramSim,
+            lengthNorm: lengthNormSim
+        };
+
+        // Compute pairwise similarity matrix for N qubits
+        // Returns { matrix, meanSim, entropy }
+        function computeSimilarityField(qubits, scorerKey) {
+            const scorer = SCORERS[scorerKey] || SCORERS.ngram;
+            const n = qubits.length;
+            const matrix = [];
+            let sum = 0,
+                count = 0;
+
+            for (let i = 0; i < n; i++) {
+                matrix[i] = [];
+                for (let j = 0; j < n; j++) {
+                    if (i === j) {
+                        matrix[i][j] = 1;
+                        continue;
+                    }
+                    if (j < i) {
+                        matrix[i][j] = matrix[j][i];
+                        continue;
+                    }
+                    const s = scorer(qubits[i].text, qubits[j].text);
+                    matrix[i][j] = s;
+                    sum += s;
+                    count++;
+                }
+            }
+
+            const meanSim = count > 0 ? sum / count : 0;
+            // Shannon entropy over similarity distribution
+            const bins = [0, 0, 0, 0]; // [0-0.25, 0.25-0.5, 0.5-0.75, 0.75-1]
+            for (let i = 0; i < n; i++)
+                for (let j = i + 1; j < n; j++) {
+                    const s = matrix[i][j];
+                    bins[Math.min(3, Math.floor(s * 4))]++;
+                }
+            const total = bins.reduce((a, b) => a + b, 0) || 1;
+            let entropy = 0;
+            for (const b of bins) {
+                const p = b / total;
+                if (p > 0) entropy -= p * Math.log2(p);
+            }
+
+            return {
+                matrix,
+                meanSim,
+                entropy
+            };
+        }
+
+        // ═══════════════════════════════════════════════════════════════════════════
+        // LAYER 1c — COLLAPSE FUNCTION
+        // Selection over structure — medoid, not centroid
+        // ═══════════════════════════════════════════════════════════════════════════
+
+        function collapseQubits(qubits, matrix, threshold, method) {
+            if (!qubits.length) return {
+                text: '',
+                nodeId: 'none'
+            };
+
+            // Find coherent cluster: all pairs above threshold
+            const n = qubits.length;
+
+            // Method: MEDOID — find the qubit with maximum sum similarity to all others
+            if (method === 'medoid' || method === 'longest') {
+                const scores = qubits.map((_, i) => {
+                    let s = 0;
+                    for (let j = 0; j < n; j++)
+                        if (i !== j) s += matrix[i][j];
+                    return s;
+                });
+
+                if (method === 'medoid') {
+                    // Pure medoid: select max cohesion representative
+                    const best = scores.indexOf(Math.max(...scores));
+                    return {
+                        ...qubits[best],
+                        collapseMethod: 'medoid'
+                    };
+                } else {
+                    // Longest coherent: among top-similarity nodes, prefer longer text
+                    const maxScore = Math.max(...scores);
+                    const candidates = qubits.filter((_, i) => scores[i] >= maxScore * 0.85);
+                    const best = candidates.reduce((a, b) => a.text.length >= b.text.length ? a : b);
+                    return {
+                        ...best,
+                        collapseMethod: 'longest'
+                    };
+                }
+            }
+
+            // Method: MERGE CLUSTER — merge texts in coherent cluster
+            if (method === 'merge') {
+                // Find all pairs above threshold
+                const inCluster = new Set();
+                for (let i = 0; i < n; i++)
+                    for (let j = i + 1; j < n; j++)
+                        if (matrix[i][j] >= threshold) {
+                            inCluster.add(i);
+                            inCluster.add(j);
+                        }
+
+                if (inCluster.size === 0) {
+                    // No coherent cluster — fall back to medoid
+                    return collapseQubits(qubits, matrix, threshold, 'medoid');
+                }
+
+                // Merge: take sentences unique to each, combine structurally
+                const clusterQubits = [...inCluster].map(i => qubits[i]);
+                // Structural merge: intersperse unique lines
+                const linesA = clusterQubits[0].text.split('\n').filter(l => l.trim());
+                const linesB = (clusterQubits[1]?.text || '').split('\n').filter(l => l.trim());
+                const merged = [];
+                const maxLen = Math.max(linesA.length, linesB.length);
+                for (let i = 0; i < maxLen; i++) {
+                    if (linesA[i]) merged.push(linesA[i]);
+                    if (linesB[i] && linesB[i] !== linesA[i]) merged.push(linesB[i]);
+                }
+                return {
+                    text: merged.slice(0, Math.max(linesA.length, linesB.length) + 2).join('\n'),
+                    nodeId: 'merged',
+                    collapseMethod: 'merge-cluster'
+                };
+            }
+
+            // Fallback
+            return {
+                ...qubits[0],
+                collapseMethod: 'fallback'
+            };
+        }
+
+        // ═══════════════════════════════════════════════════════════════════════════
+        // LAYER 1d — DUAL NODE ENGINE
+        // Nodes generate in parallel. NO cross-contamination before collapse.
+        // ═══════════════════════════════════════════════════════════════════════════
+
+        class OllamaNode {
+            constructor({
+                host,
+                model,
+                id,
+                biasPrompt
+            }) {
+                this.host = host;
+                this.model = model;
+                this.id = id;
+                this.biasPrompt = biasPrompt;
+                this.callCount = 0;
+                this.totalLatency = 0;
+            }
+
+            async generate(userPrompt, onToken = null) {
+                const start = Date.now();
+                this.callCount++;
+                const fullPrompt = this.biasPrompt ?
+                    `${this.biasPrompt}\n\n${userPrompt}` :
+                    userPrompt;
+
+                const res = await fetch(`${this.host}/api/generate`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        model: this.model,
+                        prompt: fullPrompt,
+                        stream: !!onToken
+                    }),
+                    signal: this._abortController?.signal
+                });
+                if (!res.ok) throw new Error(`Ollama ${res.status}: ${res.statusText}`);
+
+                let text = '';
+                if (onToken && res.body) {
+                    const reader = res.body.getReader();
+                    const dec = new TextDecoder();
+                    while (true) {
+                        const {
+                            done,
+                            value
+                        } = await reader.read();
+                        if (done) break;
+                        for (const line of dec.decode(value).split('\n').filter(Boolean)) {
+                            try {
+                                const o = JSON.parse(line);
+                                if (o.response) {
+                                    text += o.response;
+                                    onToken(o.response, text);
+                                }
+                            } catch {}
+                        }
+                    }
+                } else {
+                    const json = await res.json();
+                    text = json.response?.trim() || '';
+                }
+
+                this.totalLatency += Date.now() - start;
+                return text;
+            }
+        }
+
+        // DualNodeEngine: run A and B in strict parallel, collect ResponseQubits
+        class DualNodeEngine {
+            constructor(nodes, {
+                scorerKey = 'ngram'
+            } = {}) {
+                this.nodes = nodes;
+                this.scorerKey = scorerKey;
+                this._abortCtrl = null;
+            }
+
+            abort() {
+                if (this._abortCtrl) this._abortCtrl.abort();
+            }
+
+            // Single step: generate from all nodes in parallel (they cannot see each other)
+            async step(prompt, iteration, onTokenMap = {}) {
+                const results = await Promise.all(
+                    this.nodes.map(async (node) => {
+                        const start = Date.now();
+                        const text = await node.generate(prompt, onTokenMap[node.id] || null);
+                        return {
+                            text,
+                            nodeId: node.id,
+                            iteration,
+                            latency: Date.now() - start
+                        };
+                    })
+                );
+                const field = computeSimilarityField(results, this.scorerKey);
+                return {
+                    qubits: results,
+                    field
+                };
+            }
+
+            // Full convergence loop
+            async converge(prompt, {
+                maxIter,
+                threshold,
+                collapseMethod,
+                onIteration,
+                onToken
+            } = {}) {
+                const history = [];
+                let lastField = null;
+
+                for (let i = 0; i < maxIter; i++) {
+                    const tokenMap = onToken ?
+                        Object.fromEntries(this.nodes.map(n => [n.id, (tok, full) => onToken(n.id, tok, full, i)])) : {};
+
+                    const {
+                        qubits,
+                        field
+                    } = await this.step(prompt, i, tokenMap);
+                    lastField = field;
+                    history.push({
+                        qubits,
+                        field,
+                        prompt
+                    });
+
+                    if (onIteration) await onIteration({
+                        i,
+                        qubits,
+                        field
+                    });
+
+                    if (field.meanSim >= threshold) {
+                        const collapsed = collapseQubits(qubits, field.matrix, threshold, collapseMethod);
+                        return {
+                            collapsed,
+                            history,
+                            converged: true,
+                            iterations: i + 1,
+                            finalField: field
+                        };
+                    }
+
+                    // Divergence: re-prompt is just the same intent prompt (nodes keep their own bias)
+                    // We do NOT feed node A's output to node B — that would break entanglement
+                }
+
+                // Forced collapse at max iterations
+                const last = history[history.length - 1];
+                const collapsed = collapseQubits(last.qubits, last.field.matrix, threshold, collapseMethod);
+                return {
+                    collapsed,
+                    history,
+                    converged: false,
+                    iterations: maxIter,
+                    finalField: lastField
+                };
+            }
+        }
+
+        // ═══════════════════════════════════════════════════════════════════════════
+        // CONSTANTS (projection runtime)
+        // ═══════════════════════════════════════════════════════════════════════════
+        const BARS = 16,
+            STEPS_PER_BAR = 8,
+            TOTAL_STEPS = BARS * STEPS_PER_BAR;
+
+        const SCALES = {
+            pentatonic: [0, 2, 4, 7, 9],
+            major: [0, 2, 4, 5, 7, 9, 11],
+            minor: [0, 2, 3, 5, 7, 8, 10],
+            dorian: [0, 2, 3, 5, 7, 9, 10],
+            phrygian: [0, 1, 3, 5, 7, 8, 10],
+            lydian: [0, 2, 4, 6, 7, 9, 11],
+            mixolydian: [0, 2, 4, 5, 7, 9, 10],
+            chromatic: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]
+        };
+
+        const LAYER_COLORS = {
+            pulse: '#ff4422',
+            harmonic: '#00c8ff',
+            melodic: '#00ff77',
+            texture: '#cc66ff'
+        };
+
+        // ═══════════════════════════════════════════════════════════════════════════
+        // STATE + REDUCER
+        // ═══════════════════════════════════════════════════════════════════════════
+        const INITIAL_STATE = {
+            tokens: [],
+            scale: 'pentatonic',
+            root: 0,
+            bpm: 120,
+            looping: true,
+            layers: {
+                pulse: {
+                    enabled: true,
+                    volume: 0.80,
+                    waveform: 'sine',
+                    rhythmOffset: 0
+                },
+                harmonic: {
+                    enabled: true,
+                    volume: 0.60,
+                    waveform: 'sawtooth',
+                    rhythmOffset: 7
+                },
+                melodic: {
+                    enabled: true,
+                    volume: 0.70,
+                    waveform: 'triangle',
+                    rhythmOffset: 13
+                },
+                texture: {
+                    enabled: true,
+                    volume: 0.40,
+                    waveform: 'sine',
+                    rhythmOffset: 23
+                }
+            }
+        };
+
+        function reduce(s, action) {
+            switch (action.type) {
+                case 'SET_TOKENS':
+                    return {
+                        ...s, tokens: action.tokens
+                    };
+                case 'REMOVE_TOKEN':
+                    return {
+                        ...s, tokens: s.tokens.filter((_, i) => i !== action.index)
+                    };
+                case 'SET_SCALE':
+                    return {
+                        ...s, scale: action.scale, root: action.root
+                    };
+                case 'SET_BPM':
+                    return {
+                        ...s, bpm: Math.max(40, Math.min(280, Math.round(action.bpm)))
+                    };
+                case 'TOGGLE_LOOP':
+                    return {
+                        ...s, looping: !s.looping
+                    };
+                case 'TOGGLE_LAYER':
+                    return {
+                        ...s, layers: {
+                            ...s.layers,
+                            [action.layer]: {
+                                ...s.layers[action.layer],
+                                enabled: !s.layers[action.layer].enabled
+                            }
+                        }
+                    };
+                case 'SET_LAYER_VOL':
+                    return {
+                        ...s, layers: {
+                            ...s.layers,
+                            [action.layer]: {
+                                ...s.layers[action.layer],
+                                volume: action.vol
+                            }
+                        }
+                    };
+                case 'SET_LAYER_WAVE':
+                    return {
+                        ...s, layers: {
+                            ...s.layers,
+                            [action.layer]: {
+                                ...s.layers[action.layer],
+                                waveform: action.waveform
+                            }
+                        }
+                    };
+                case 'SET_LAYER_OFFSET':
+                    return {
+                        ...s, layers: {
+                            ...s.layers,
+                            [action.layer]: {
+                                ...s.layers[action.layer],
+                                rhythmOffset: action.offset
+                            }
+                        }
+                    };
+                case 'STOP':
+                    return s;
+                default:
+                    return s;
+            }
+        }
+
+        let state = JSON.parse(JSON.stringify(INITIAL_STATE));
+
+        function dispatch(action) {
+            state = reduce(state, action);
+            afterStateChange(action);
+        }
+
+        function afterStateChange(action) {
+            switch (action.type) {
+                case 'SET_TOKENS':
+                case 'REMOVE_TOKEN':
+                    renderTokens();
+                    updateDisplay(currentStep());
+                    break;
+                case 'SET_BPM':
+                    setText('bpm-display', state.bpm);
+                    break;
+                case 'TOGGLE_LOOP':
+                    document.getElementById('btn-loop').textContent = `LOOP: ${state.looping ? 'ON' : 'OFF'}`;
+                    document.getElementById('btn-loop').classList.toggle('active', state.looping);
+                    break;
+                case 'TOGGLE_LAYER': {
+                    const tog = document.getElementById(`tog-${action.layer}`);
+                    if (tog) {
+                        tog.classList.toggle('on', state.layers[action.layer].enabled);
+                        tog.textContent = state.layers[action.layer].enabled ? 'ON' : 'OFF';
+                    }
+                    break;
+                }
+                case 'SET_LAYER_VOL':
+                    setText(`vol-${action.layer}`, Math.round(action.vol * 100));
+                    break;
+                case 'SET_LAYER_OFFSET':
+                    setText(`off-${action.layer}`, action.offset);
+                    break;
+                case 'STOP':
+                    stopPlayback();
+                    break;
+            }
+        }
+
+        // ═══════════════════════════════════════════════════════════════════════════
+        // HASH + RHYTHM
+        // ═══════════════════════════════════════════════════════════════════════════
+        function hashStr(s) {
+            let h = 5381;
+            for (let i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) & 0x7fffffff;
+            return Math.abs(h);
+        }
+
+        function hashTokens(tokens) {
+            if (!tokens.length) return 42;
+            let h = 0;
+            for (const t of tokens) h = ((h * 31) + hashStr(t.symbol)) & 0x7fffffff;
+            return h;
+        }
+
+        function makeEuclidean(beats, steps) {
+            const pat = [];
+            let bucket = 0;
+            for (let i = 0; i < steps; i++) {
+                bucket += beats;
+                if (bucket >= steps) {
+                    bucket -= steps;
+                    pat.push(1);
+                } else pat.push(0);
+            }
+            return t => pat[((t % steps) + steps) % steps] === 1;
+        }
+        const RHYTHM_BANK = [
+            [1, 4],
+            [2, 4],
+            [3, 4],
+            [4, 4],
+            [1, 8],
+            [2, 8],
+            [3, 8],
+            [4, 8],
+            [5, 8],
+            [6, 8],
+            [7, 8],
+            [8, 8],
+            [1, 16],
+            [2, 16],
+            [3, 16],
+            [4, 16],
+            [5, 16],
+            [6, 16],
+            [7, 16],
+            [8, 16],
+            [9, 16],
+            [10, 16],
+            [11, 16],
+            [12, 16],
+            [13, 16],
+            [14, 16],
+            [15, 16],
+            [16, 16],
+            [1, 3],
+            [2, 3],
+            [1, 6],
+            [2, 6],
+            [4, 6],
+            [5, 6],
+            [3, 7],
+            [4, 7],
+            [5, 7],
+            [2, 5],
+            [3, 5],
+            [4, 9],
+            [5, 9],
+            [7, 9],
+            [4, 11],
+            [5, 11],
+            [7, 11],
+            [4, 12],
+            [7, 12],
+            [9, 12],
+            [5, 13],
+            [8, 13]
+        ].map(([b, s]) => makeEuclidean(b, s));
+
+        function getRhythm(tokens, layerName, offset) {
+            const base = hashTokens(tokens);
+            const seeds = {
+                pulse: 0,
+                harmonic: 7,
+                melodic: 13,
+                texture: 23
+            };
+            return RHYTHM_BANK[(base + seeds[layerName] + offset) % RHYTHM_BANK.length];
+        }
+
+        // ═══════════════════════════════════════════════════════════════════════════
+        // TIME
+        // ═══════════════════════════════════════════════════════════════════════════
+        function getPhase(t) {
+            const bar = Math.floor(t / STEPS_PER_BAR);
+            if (bar < 4) return 'EXPANSION';
+            if (bar < 8) return 'DEVELOPMENT';
+            if (bar < 12) return 'PEAK';
+            return 'COMPRESSION';
+        }
+
+        function stepDuration(bpm) {
+            return 60 / (bpm * 2);
+        }
+
+        // ═══════════════════════════════════════════════════════════════════════════
+        // TOKEN SYSTEM
+        // ═══════════════════════════════════════════════════════════════════════════
+        const JAVA_KEYWORDS = new Set([
+            'abstract', 'assert', 'boolean', 'break', 'byte', 'case', 'catch', 'char', 'class',
+            'const', 'continue', 'default', 'do', 'double', 'else', 'enum', 'extends', 'final',
+            'finally', 'float', 'for', 'goto', 'if', 'implements', 'import', 'instanceof', 'int',
+            'interface', 'long', 'native', 'new', 'package', 'private', 'protected', 'public',
+            'return', 'short', 'static', 'super', 'switch', 'synchronized', 'this', 'throw',
+            'throws', 'transient', 'try', 'var', 'void', 'volatile', 'while', 'function', 'const',
+            'let', 'async', 'await', 'typeof', 'of', 'in', 'from', 'export', 'Optional', 'CompletableFuture'
+        ]);
+        const OPS_SET = new Set([
+            '+', '-', '*', '/', '=', '==', '===', '!=', '!==', '<', '>', '<=', '>=',
+            '&&', '||', '!', '&', '|', '^', '~', '%', '++', '--', '=>', '?', ':', '>>', '<<', '>>>', '**', '??', '->', '::'
+        ]);
+
+        function classifyToken(w) {
+            if (JAVA_KEYWORDS.has(w)) return 'keyword';
+            if (OPS_SET.has(w)) return 'operator';
+            if (/^\d+(\.\d+)?$/.test(w)) return 'number';
+            if (/^[a-zA-Z_$][\w$]*$/.test(w)) return 'identifier';
+            return 'unknown';
+        }
+
+        function tokenizeText(text) {
+            return (text.match(/[a-zA-Z_$][\w$]*|===|!==|==|!=|<=|>=|=>|&&|\|\||>>>=|>>>|::|\*\*|\?\?|<<|>>|[+\-*\/=<>!&|^~%?:,;.]+|\d+[\d.]*/g) || [])
+                .filter(w => w.trim())
+                .map(w => ({
+                    symbol: w,
+                    id: hashStr(w) % 100,
+                    type: classifyToken(w)
+                }));
+        }
+
+        // ═══════════════════════════════════════════════════════════════════════════
+        // NOTE GENERATION
+        // ═══════════════════════════════════════════════════════════════════════════
+        function midiToFreq(m) {
+            return 440 * Math.pow(2, (m - 69) / 12);
+        }
+
+        function tokenArticulation(token) {
+            switch (token.type) {
+                case 'keyword':
+                    return {
+                        attack: 0.003, decay: 0.08, sustain: 0.55, release: 0.15, filterType: 'lowpass', filterFreq: 1800, filterQ: 3
+                    };
+                case 'operator':
+                    return {
+                        attack: 0.001, decay: 0.015, sustain: 0.15, release: 0.04, filterType: 'bandpass', filterFreq: 2800, filterQ: 7
+                    };
+                case 'identifier':
+                    return {
+                        attack: 0.008, decay: 0.07, sustain: 0.60, release: 0.18, filterType: 'lowpass', filterFreq: 3200, filterQ: 1.5
+                    };
+                case 'number':
+                    return {
+                        attack: 0.015, decay: 0.12, sustain: 0.50, release: 0.35, filterType: 'lowpass', filterFreq: 700, filterQ: 2
+                    };
+                default:
+                    return {
+                        attack: 0.020, decay: 0.10, sustain: 0.40, release: 0.30, filterType: 'lowpass', filterFreq: 900, filterQ: 0.8
+                    };
+            }
+        }
+
+        function tokenDurationMult(token) {
+            const l = token.symbol.length;
+            if (l <= 1) return 0.4;
+            if (l <= 3) return 0.7;
+            if (l <= 6) return 1.0;
+            if (l <= 10) return 1.35;
+            return 1.7;
+        }
+
+        function tokenToFreq(token, octaveBase, s) {
+            const scale = SCALES[s.scale];
+            const idx = token.id % scale.length;
+            const semi = (scale[idx] + s.root) % 12;
+            const oct = Math.max(1, Math.min(7, octaveBase + Math.floor(token.id / scale.length) % 2 - 1));
+            return midiToFreq(Math.max(28, Math.min(100, (oct + 1) * 12 + semi)));
+        }
+
+        function phaseHarmonicOffset(ph) {
+            return {
+                EXPANSION: 0,
+                DEVELOPMENT: 5,
+                PEAK: 7,
+                COMPRESSION: -2
+            } [ph] || 0;
+        }
+
+        function velFromPhase(ph) {
+            return {
+                EXPANSION: 0.60,
+                DEVELOPMENT: 0.72,
+                PEAK: 0.95,
+                COMPRESSION: 0.38
+            } [ph] || 0.55;
+        }
+
+        function phaseFilterSweep(ph) {
+            return {
+                EXPANSION: 2.0,
+                DEVELOPMENT: 3.5,
+                PEAK: 6.0,
+                COMPRESSION: 0.5
+            } [ph] || 1;
+        }
+
+        function phaseDetune(ph) {
+            return {
+                EXPANSION: 6,
+                DEVELOPMENT: 10,
+                PEAK: 16,
+                COMPRESSION: 3
+            } [ph] || 6;
+        }
+
+        // ═══════════════════════════════════════════════════════════════════════════
+        // LAYER 3 — PROJECTION ENGINE P(s, t) → events[]
+        // Pure, deterministic, domain-agnostic
+        // ═══════════════════════════════════════════════════════════════════════════
+        function P_pulse(s, t) {
+            const L = s.layers.pulse;
+            if (!L.enabled) return null;
+            const ph = getPhase(t);
+            const densityBoost = {
+                EXPANSION: 0,
+                DEVELOPMENT: 0,
+                PEAK: 1,
+                COMPRESSION: -1
+            } [ph] || 0;
+            const rh = getRhythm(s.tokens, 'pulse', L.rhythmOffset);
+            const rh2 = RHYTHM_BANK[(hashTokens(s.tokens) + 3) % RHYTHM_BANK.length];
+            if (!rh(t) && !(densityBoost > 0 && rh2(t))) return null;
+            const h = hashTokens(s.tokens);
+            const freq = 48 + (h % 28);
+            return {
+                layer: 'pulse',
+                freq,
+                velocity: ph === 'PEAK' ? 0.98 : ph === 'COMPRESSION' ? 0.45 : 0.78,
+                duration: ph === 'COMPRESSION' ? 0.04 : 0.08,
+                attack: 0.002,
+                decay: 0.04,
+                sustain: 0.1,
+                release: 0.06,
+                waveform: L.waveform,
+                volume: L.volume,
+                filterType: 'lowpass',
+                filterFreq: ph === 'PEAK' ? 320 : 200,
+                filterQ: 2,
+                filterSweep: phaseFilterSweep(ph) * 0.3
+            };
+        }
+
+        function P_harmonic(s, t) {
+            const L = s.layers.harmonic;
+            if (!L.enabled || !s.tokens.length) return null;
+            if (!getRhythm(s.tokens, 'harmonic', L.rhythmOffset)(t)) return null;
+            const ph = getPhase(t);
+            const h = hashTokens(s.tokens);
+            const token = s.tokens[(t + h) % s.tokens.length];
+            const art = tokenArticulation(token);
+            const durM = tokenDurationMult(token);
+            const semis = phaseHarmonicOffset(ph);
+            return {
+                layer: 'harmonic',
+                freq: tokenToFreq(token, 2, s) * Math.pow(2, semis / 12),
+                velocity: velFromPhase(ph) * 0.7,
+                duration: 0.35 * durM,
+                detune: phaseDetune(ph),
+                waveform: L.waveform,
+                volume: L.volume,
+                filterSweep: phaseFilterSweep(ph),
+                ...art,
+                _token: token.symbol,
+                _type: token.type,
+                _semis: semis
+            };
+        }
+
+        function P_melodic(s, t) {
+            const L = s.layers.melodic;
+            if (!L.enabled || !s.tokens.length) return null;
+            if (!getRhythm(s.tokens, 'melodic', L.rhythmOffset)(t)) return null;
+            const ph = getPhase(t);
+            const h = hashTokens(s.tokens);
+            const token = s.tokens[(t * 3 + h) % s.tokens.length];
+            const art = tokenArticulation(token);
+            const durM = tokenDurationMult(token);
+            const semis = phaseHarmonicOffset(ph);
+            const dur = token.type === 'operator' ? 0.06 : token.type === 'keyword' ? 0.28 * durM : token.type === 'number' ? 0.15 * durM : 0.18 * durM;
+            return {
+                layer: 'melodic',
+                freq: tokenToFreq(token, 4, s) * Math.pow(2, semis / 12),
+                velocity: velFromPhase(ph),
+                duration: dur,
+                waveform: L.waveform,
+                volume: L.volume,
+                filterSweep: phaseFilterSweep(ph) * 1.5,
+                ...art,
+                _token: token.symbol,
+                _type: token.type,
+                _semis: semis
+            };
+        }
+
+        function P_texture(s, t) {
+            const L = s.layers.texture;
+            if (!L.enabled || !s.tokens.length) return null;
+            if (!getRhythm(s.tokens, 'texture', L.rhythmOffset)(t)) return null;
+            const ph = getPhase(t);
+            const h = hashTokens(s.tokens);
+            const token = s.tokens[(t * 7 + h) % s.tokens.length];
+            const art = tokenArticulation(token);
+            const durM = tokenDurationMult(token);
+            const semis = phaseHarmonicOffset(ph);
+            const baseFreq = tokenToFreq(token, 5, s);
+            const freqMult = {
+                EXPANSION: 1.5,
+                DEVELOPMENT: 1.25,
+                PEAK: 2.0,
+                COMPRESSION: 1.0
+            } [ph] || 1.5;
+            const vel = {
+                EXPANSION: 0.22,
+                DEVELOPMENT: 0.30,
+                PEAK: 0.18,
+                COMPRESSION: 0.12
+            } [ph] || 0.22;
+            return {
+                layer: 'texture',
+                freq: baseFreq * freqMult * Math.pow(2, semis / 12),
+                velocity: vel,
+                duration: 0.55 * durM,
+                detune: phaseDetune(ph) * 1.5,
+                waveform: L.waveform,
+                volume: L.volume,
+                filterType: 'highpass',
+                filterFreq: ph === 'COMPRESSION' ? 600 : 200,
+                filterSweep: phaseFilterSweep(ph) * 0.8,
+                ...art,
+                _token: token.symbol,
+                _type: token.type
+            };
+        }
+
+        function project(s, t) {
+            const events = [];
+            const e0 = P_pulse(s, t);
+            if (e0) events.push(e0);
+            const e1 = P_harmonic(s, t);
+            if (e1) events.push(e1);
+            const e2 = P_melodic(s, t);
+            if (e2) events.push(e2);
+            const e3 = P_texture(s, t);
+            if (e3) events.push(e3);
+            return events;
+        }
+
+        // ═══════════════════════════════════════════════════════════════════════════
+        // AUDIO INTERPRETER
+        // ═══════════════════════════════════════════════════════════════════════════
+        let audioCtx = null,
+            masterGain = null,
+            analyser = null,
+            dryGain = null,
+            wetGain = null;
+
+        function initAudio() {
+            if (audioCtx) return;
+            audioCtx = new(window.AudioContext || window.webkitAudioContext)();
+            analyser = audioCtx.createAnalyser();
+            analyser.fftSize = 1024;
+            masterGain = audioCtx.createGain();
+            masterGain.gain.value = 0.70;
+            const delay = audioCtx.createDelay(0.5);
+            delay.delayTime.value = 0.22;
+            const fb = audioCtx.createGain();
+            fb.gain.value = 0.25;
+            dryGain = audioCtx.createGain();
+            dryGain.gain.value = 0.80;
+            wetGain = audioCtx.createGain();
+            wetGain.gain.value = 0.20;
+            masterGain.connect(dryGain);
+            dryGain.connect(analyser);
+            masterGain.connect(delay);
+            delay.connect(fb);
+            fb.connect(delay);
+            fb.connect(wetGain);
+            wetGain.connect(analyser);
+            analyser.connect(audioCtx.destination);
+        }
+
+        function interpretAudio(ev, time) {
+            if (!audioCtx || !masterGain) return;
+            const vol = Math.min(1, ev.velocity * ev.volume);
+            const dur = ev.duration;
+            const atk = ev.attack || 0.006;
+            const rel = ev.release || dur * 0.5;
+            const filt = audioCtx.createBiquadFilter();
+            filt.type = ev.filterType || 'lowpass';
+            filt.frequency.setValueAtTime(ev.filterFreq || 8000, time);
+            if (ev.filterSweep) filt.frequency.exponentialRampToValueAtTime(Math.max(20, ev.filterFreq * ev.filterSweep), time + dur * 0.6);
+            filt.Q.value = ev.filterQ || 1;
+            const g = audioCtx.createGain();
+            g.gain.setValueAtTime(0.0001, time);
+            g.gain.linearRampToValueAtTime(vol, time + atk);
+            g.gain.setValueAtTime(vol * (ev.sustain || 0.7), time + atk + (ev.decay || 0.04));
+            g.gain.exponentialRampToValueAtTime(0.0001, time + dur + rel * 0.5);
+            filt.connect(g);
+            g.connect(masterGain);
+
+            function makeOsc(type, freq, det) {
+                const o = audioCtx.createOscillator();
+                o.type = type;
+                o.frequency.setValueAtTime(freq, time);
+                o.detune.value = det || 0;
+                o.connect(filt);
+                o.start(time);
+                o.stop(time + dur + rel + 0.1);
+                return o;
+            }
+            if (ev.layer === 'pulse') {
+                const o1 = makeOsc(ev.waveform, ev.freq);
+                o1.frequency.setValueAtTime(ev.freq * 3.5, time);
+                o1.frequency.exponentialRampToValueAtTime(ev.freq, time + 0.07);
+                const o2 = audioCtx.createOscillator();
+                o2.type = 'sine';
+                o2.frequency.value = ev.freq * 0.5;
+                const sg = audioCtx.createGain();
+                sg.gain.setValueAtTime(vol * 0.5, time);
+                sg.gain.exponentialRampToValueAtTime(0.0001, time + dur * 0.8);
+                o2.connect(sg);
+                sg.connect(masterGain);
+                o2.start(time);
+                o2.stop(time + dur + 0.1);
+            } else if (ev.layer === 'harmonic') {
+                makeOsc(ev.waveform, ev.freq, -(ev.detune || 0));
+                makeOsc(ev.waveform, ev.freq, (ev.detune || 0));
+            } else if (ev.layer === 'melodic') {
+                makeOsc(ev.waveform, ev.freq);
+                const og = audioCtx.createGain();
+                og.gain.value = 0.18;
+                const ov = audioCtx.createOscillator();
+                ov.type = 'sine';
+                ov.frequency.value = ev.freq * 2;
+                ov.connect(og);
+                og.connect(filt);
+                ov.start(time);
+                ov.stop(time + dur * 0.5);
+            } else {
+                makeOsc(ev.waveform, ev.freq);
+                makeOsc(ev.waveform, ev.freq * 1.003, 12);
+            }
+        }
+
+        // ═══════════════════════════════════════════════════════════════════════════
+        // PARTICLE SIMULATION
+        // ═══════════════════════════════════════════════════════════════════════════
+        const MAX_PARTICLES = 400;
+        let particles = [];
+
+        function mkParticle(x, y, vx, vy, color, size) {
+            return {
+                x,
+                y,
+                vx,
+                vy,
+                color,
+                size,
+                trail: []
+            };
+        }
+
+        function initParticles(count, W, H) {
+            particles = [];
+            for (let i = 0; i < count; i++)
+                particles.push(mkParticle(Math.random() * W, Math.random() * H,
+                    (Math.random() - 0.5) * 0.5, (Math.random() - 0.5) * 0.5,
+                    Object.values(LAYER_COLORS)[i % 4], 2 + Math.random() * 3));
+        }
+
+        function interpretParticles(events, W, H) {
+            const count = parseInt(document.getElementById('particle-count-sl').value) || 120;
+            if (particles.length !== count) initParticles(count, W, H);
+            for (const ev of events) {
+                const mag = ev.velocity * 2.2;
+                const dir = (ev.freq * 2.1) % (Math.PI * 2);
+                const fx = Math.cos(dir) * mag,
+                    fy = Math.sin(dir) * mag;
+                const range = ev.duration * W * 0.6;
+                const cx = (hashStr(ev.layer) % W + W * 0.5 * (1 + Math.sin(ev.freq / 80))) % W;
+                const cy = H - (ev.freq / 4000) * H * 0.8;
+                for (const p of particles) {
+                    const dx = p.x - cx,
+                        dy = p.y - cy;
+                    const dist = Math.sqrt(dx * dx + dy * dy);
+                    if (dist < range && dist > 0) {
+                        const f = 1 - dist / range;
+                        p.vx += fx * f * 0.08;
+                        p.vy += fy * f * 0.08;
+                        if (ev.layer === 'pulse') {
+                            p.vx += (dx / dist) * mag * f * 0.15;
+                            p.vy += (dy / dist) * mag * f * 0.15;
+                        }
+                        if (ev.layer === 'texture') {
+                            p.vx += (-dy / dist) * mag * f * 0.05;
+                            p.vy += (dx / dist) * mag * f * 0.05;
+                        }
+                        if (ev.layer === 'harmonic') {
+                            p.vx -= (dx / dist) * mag * f * 0.04;
+                            p.vy -= (dy / dist) * mag * f * 0.04;
+                        }
+                    }
+                }
+            }
+            for (const p of particles) {
+                p.trail.push({
+                    x: p.x,
+                    y: p.y
+                });
+                if (p.trail.length > 8) p.trail.shift();
+                p.x += p.vx;
+                p.y += p.vy;
+                p.vx *= 0.96;
+                p.vy *= 0.96;
+                if (p.x < 0) p.x += W;
+                if (p.x > W) p.x -= W;
+                if (p.y < 0) p.y += H;
+                if (p.y > H) p.y -= H;
+            }
+        }
+
+        function drawParticles(ctx, W, H) {
+            for (const p of particles) {
+                const speed = Math.sqrt(p.vx * p.vx + p.vy * p.vy);
+                const bright = Math.min(1, 0.3 + speed * 0.8);
+                if (p.trail.length > 1) {
+                    ctx.beginPath();
+                    ctx.moveTo(p.trail[0].x, p.trail[0].y);
+                    for (let i = 1; i < p.trail.length; i++) ctx.lineTo(p.trail[i].x, p.trail[i].y);
+                    ctx.lineTo(p.x, p.y);
+                    ctx.strokeStyle = p.color + Math.floor(bright * 60).toString(16).padStart(2, '0');
+                    ctx.lineWidth = p.size * 0.5;
+                    ctx.stroke();
+                }
+                ctx.beginPath();
+                ctx.arc(p.x, p.y, p.size * (1 + speed * 0.3), 0, Math.PI * 2);
+                ctx.fillStyle = p.color + Math.floor(bright * 220).toString(16).padStart(2, '0');
+                ctx.fill();
+            }
+        }
+
+        // ═══════════════════════════════════════════════════════════════════════════
+        // FIELD RENDERER
+        // ═══════════════════════════════════════════════════════════════════════════
+        function freqToY(freq) {
+            return 1 - (Math.log(Math.max(20, freq)) - Math.log(20)) / (Math.log(4000) - Math.log(20));
+        }
+
+        function drawField(ctx, W, H, snap, playStep) {
+            const trailOpacity = parseInt(document.getElementById('trail-sl').value) / 100;
+            ctx.fillStyle = `rgba(4,4,10,${1-trailOpacity*0.96})`;
+            ctx.fillRect(0, 0, W, H);
+            ctx.strokeStyle = '#0a0a1a';
+            ctx.lineWidth = 1;
+            for (let i = 1; i < 8; i++) {
+                const y = (i / 8) * H;
+                ctx.beginPath();
+                ctx.moveTo(0, y);
+                ctx.lineTo(W, y);
+                ctx.stroke();
+            }
+            const stepW = W / TOTAL_STEPS;
+            for (let t = 0; t < TOTAL_STEPS; t++) {
+                const events = project(snap, t);
+                const x = (t + 0.5) * stepW;
+                for (const ev of events) {
+                    const y = freqToY(ev.freq) * H;
+                    const r = Math.max(2, ev.velocity * stepW * 2.2);
+                    const col = LAYER_COLORS[ev.layer];
+                    const isNow = (t === playStep);
+                    const alpha = isNow ? 1.0 : 0.55 + ev.velocity * 0.3;
+                    ctx.beginPath();
+                    ctx.arc(x, y, isNow ? r * 1.8 : r, 0, Math.PI * 2);
+                    ctx.fillStyle = col + Math.floor(alpha * 255).toString(16).padStart(2, '0');
+                    ctx.fill();
+                    if (isNow) {
+                        ctx.beginPath();
+                        ctx.arc(x, y, r * 3, 0, Math.PI * 2);
+                        ctx.strokeStyle = col + '44';
+                        ctx.lineWidth = 1;
+                        ctx.stroke();
+                    }
+                }
+            }
+            if (playStep !== undefined) {
+                const px = (playStep + 0.5) * stepW;
+                ctx.strokeStyle = '#ffffff18';
+                ctx.lineWidth = stepW;
+                ctx.beginPath();
+                ctx.moveTo(px, 0);
+                ctx.lineTo(px, H);
+                ctx.stroke();
+                const phColors = {
+                    EXPANSION: '#00ff77',
+                    DEVELOPMENT: '#00c8ff',
+                    PEAK: '#f5a623',
+                    COMPRESSION: '#cc66ff'
+                };
+                const ph = getPhase(playStep);
+                ctx.strokeStyle = phColors[ph] + '30';
+                ctx.lineWidth = 1;
+                ctx.setLineDash([2, 6]);
+                const phStart = {
+                    EXPANSION: 0,
+                    DEVELOPMENT: 4,
+                    PEAK: 8,
+                    COMPRESSION: 12
+                } [ph] * STEPS_PER_BAR;
+                ctx.beginPath();
+                ctx.moveTo((phStart + 0.5) * stepW, 0);
+                ctx.lineTo((phStart + 0.5) * stepW, H);
+                ctx.stroke();
+                ctx.setLineDash([]);
+            }
+            ctx.fillStyle = '#2a2a40';
+            ctx.font = '7px JetBrains Mono';
+            for (const f of [50, 100, 200, 500, 1000, 2000]) {
+                const y = freqToY(f) * H;
+                ctx.fillText(`${f}hz`, 2, y - 2);
+            }
+        }
+
+        // ═══════════════════════════════════════════════════════════════════════════
+        // SCOPE RENDERER
+        // ═══════════════════════════════════════════════════════════════════════════
+        function drawScope(ctx, W, H) {
+            ctx.fillStyle = '#000';
+            ctx.fillRect(0, 0, W, H);
+            ctx.strokeStyle = '#0a0a14';
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            ctx.moveTo(0, H / 2);
+            ctx.lineTo(W, H / 2);
+            ctx.stroke();
+            if (!analyser) return;
+            const buf = new Uint8Array(analyser.frequencyBinCount);
+            analyser.getByteTimeDomainData(buf);
+            ctx.strokeStyle = '#00c8ff';
+            ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            for (let i = 0; i < buf.length; i++) {
+                const v = buf[i] / 128;
+                const y = (v * H) / 2;
+                if (i === 0) ctx.moveTo(0, y);
+                else ctx.lineTo(i * W / buf.length, y);
+            }
+            ctx.stroke();
+            const fb = new Uint8Array(analyser.frequencyBinCount);
+            analyser.getByteFrequencyData(fb);
+            for (let i = 0; i < 64; i++) {
+                const v = fb[Math.floor(i * fb.length / 64)] / 255;
+                const bH = v * H * 0.45;
+                ctx.fillStyle = `hsla(${180+i*3},80%,60%,0.25)`;
+                ctx.fillRect(i * W / 64, H - bH, W / 64 - 1, bH);
+            }
+        }
+
+        // ═══════════════════════════════════════════════════════════════════════════
+        // ENTANGLEMENT VISUALIZATION (mini orbital diagram on field canvas)
+        // ═══════════════════════════════════════════════════════════════════════════
+        let entangleVizState = {
+            sim: 0,
+            iter: 0,
+            converged: false,
+            running: false,
+            angle: 0
+        };
+
+        function drawEntangleViz() {
+            const canvas = document.getElementById('entangle-canvas');
+            if (!canvas) return;
+            const ctx = canvas.getContext('2d');
+            const W = canvas.width,
+                H = canvas.height;
+            const cx = W / 2,
+                cy = H / 2;
+
+            ctx.clearRect(0, 0, W, H);
+
+            const ev = entangleVizState;
+            ev.angle += ev.running ? 0.04 : 0.008;
+
+            const r = 18;
+            const ax = cx + Math.cos(ev.angle) * r * 1.1;
+            const ay = cy + Math.sin(ev.angle) * r * 0.7;
+            const bx = cx + Math.cos(ev.angle + Math.PI) * r * 1.1;
+            const by = cy + Math.sin(ev.angle + Math.PI) * r * 0.7;
+
+            // Connection line (similarity-weighted)
+            const simAlpha = ev.sim;
+            const grad = ctx.createLinearGradient(ax, ay, bx, by);
+            grad.addColorStop(0, `rgba(0,200,255,${simAlpha})`);
+            grad.addColorStop(1, `rgba(255,102,51,${simAlpha})`);
+            ctx.beginPath();
+            ctx.moveTo(ax, ay);
+            ctx.lineTo(bx, by);
+            ctx.strokeStyle = grad;
+            ctx.lineWidth = 1 + ev.sim * 2;
+            ctx.stroke();
+
+            // Node A
+            ctx.beginPath();
+            ctx.arc(ax, ay, ev.running ? 4 : 3, 0, Math.PI * 2);
+            ctx.fillStyle = ev.running ? '#00c8ff' : '#2a4a60';
+            ctx.fill();
+            if (ev.running) {
+                ctx.beginPath();
+                ctx.arc(ax, ay, 7, 0, Math.PI * 2);
+                ctx.strokeStyle = 'rgba(0,200,255,0.3)';
+                ctx.lineWidth = 1;
+                ctx.stroke();
+            }
+
+            // Node B
+            ctx.beginPath();
+            ctx.arc(bx, by, ev.running ? 4 : 3, 0, Math.PI * 2);
+            ctx.fillStyle = ev.running ? '#ff6633' : '#60302a';
+            ctx.fill();
+            if (ev.running) {
+                ctx.beginPath();
+                ctx.arc(bx, by, 7, 0, Math.PI * 2);
+                ctx.strokeStyle = 'rgba(255,102,51,0.3)';
+                ctx.lineWidth = 1;
+                ctx.stroke();
+            }
+
+            // Collapse point (center flash on convergence)
+            if (ev.converged) {
+                ctx.beginPath();
+                ctx.arc(cx, cy, 4, 0, Math.PI * 2);
+                ctx.fillStyle = '#f5a623';
+                ctx.fill();
+                ctx.beginPath();
+                ctx.arc(cx, cy, 8, 0, Math.PI * 2);
+                ctx.strokeStyle = 'rgba(245,166,35,0.4)';
+                ctx.lineWidth = 1.5;
+                ctx.stroke();
+            }
+
+            // Labels
+            ctx.font = '6px JetBrains Mono';
+            ctx.fillStyle = 'rgba(0,200,255,0.6)';
+            ctx.fillText('A', ax - 3, ay + 9);
+            ctx.fillStyle = 'rgba(255,102,51,0.6)';
+            ctx.fillText('B', bx - 3, by + 9);
+        }
+
+        // ═══════════════════════════════════════════════════════════════════════════
+        // SCHEDULER
+        // ═══════════════════════════════════════════════════════════════════════════
+        let isPlaying = false,
+            schedulerStep = 0,
+            nextStepTime = 0,
+            schedTimer = null,
+            playStartTime = 0;
+        const LOOKAHEAD = 0.12,
+            SCHED_INTERVAL = 20;
+
+        function schedule() {
+            if (!audioCtx) return;
+            const snap = state;
+            while (nextStepTime < audioCtx.currentTime + LOOKAHEAD) {
+                const s = schedulerStep % TOTAL_STEPS;
+                project(snap, s).forEach(e => interpretAudio(e, nextStepTime));
+                nextStepTime += stepDuration(snap.bpm);
+                schedulerStep++;
+                if (!snap.looping && schedulerStep >= TOTAL_STEPS) {
+                    stopPlayback();
+                    return;
+                }
+            }
+        }
+
+        function currentStep() {
+            if (!isPlaying || !audioCtx) return 0;
+            const elapsed = audioCtx.currentTime - playStartTime;
+            if (elapsed < 0) return 0;
+            return Math.floor(elapsed / stepDuration(state.bpm)) % TOTAL_STEPS;
+        }
+
+        function startPlayback() {
+            initAudio();
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+            schedulerStep = 0;
+            nextStepTime = audioCtx.currentTime + 0.08;
+            playStartTime = nextStepTime;
+            isPlaying = true;
+            schedTimer = setInterval(schedule, SCHED_INTERVAL);
+            document.getElementById('btn-play').textContent = '⏸ PAUSE';
+            document.getElementById('btn-play').classList.add('active');
+            animLoop();
+        }
+
+        function pausePlayback() {
+            clearInterval(schedTimer);
+            isPlaying = false;
+            document.getElementById('btn-play').textContent = '▶ PLAY';
+            document.getElementById('btn-play').classList.remove('active');
+        }
+
+        function stopPlayback() {
+            clearInterval(schedTimer);
+            isPlaying = false;
+            schedulerStep = 0;
+            document.getElementById('btn-play').textContent = '▶ PLAY';
+            document.getElementById('btn-play').classList.remove('active');
+            updateDisplay(0);
+        }
+
+        function togglePlay() {
+            if (!isPlaying) startPlayback();
+            else pausePlayback();
+        }
+
+        // ═══════════════════════════════════════════════════════════════════════════
+        // UI UPDATE
+        // ═══════════════════════════════════════════════════════════════════════════
+        const PHASE_COLORS = {
+            EXPANSION: '#00ff77',
+            DEVELOPMENT: '#00c8ff',
+            PEAK: '#f5a623',
+            COMPRESSION: '#cc66ff'
+        };
+
+        function updateDisplay(t) {
+            const bar = Math.floor(t / STEPS_PER_BAR);
+            const beat = Math.floor((t % STEPS_PER_BAR) / 2) + 1;
+            const events = project(state, t);
+            const ph = getPhase(t);
+            setText('pos-step', String(t).padStart(3, '0'));
+            setText('pos-bar', `${String(bar+1).padStart(2,'0')}/16`);
+            setText('pos-beat', beat);
+            setText('pos-events', events.length);
+            setText('pos-phase', ph);
+            document.getElementById('pos-phase').style.color = PHASE_COLORS[ph];
+            setText('hdr-step', String(t).padStart(3, '0'));
+            setText('hdr-bar', String(bar + 1).padStart(2, '0'));
+            setText('hdr-tokens', state.tokens.length);
+            updateTrace(t, events);
+        }
+
+        function updatePhaseViz(t) {
+            const ph = getPhase(t);
+            ['EXPANSION', 'DEVELOPMENT', 'PEAK', 'COMPRESSION'].forEach(p => {
+                const el = document.getElementById(`ph-${p}`);
+                if (el) el.classList.toggle('active', p === ph);
+            });
+        }
+
+        function updateTrace(t, events) {
+            const el = document.getElementById('trace-list');
+            if (!el) return;
+            if (!events.length) {
+                el.innerHTML = `<div style="color:#222244">— silence at step ${t} —</div>`;
+                return;
+            }
+            el.innerHTML = events.map(ev => {
+                const col = LAYER_COLORS[ev.layer] || '#fff';
+                const freq = ev.freq ? `${Math.round(ev.freq)}hz` : '';
+                const dur = `${(ev.duration*1000)|0}ms`;
+                const tok = ev._token ? ` "${ev._token}"` : '';
+                const typ = ev._type ? ` [${ev._type}]` : '';
+                return `<div style="color:${col};font-size:11px"><span style="opacity:0.4">${ev.layer.toUpperCase().padEnd(9,' ')}</span>${freq.padEnd(9,' ')}${dur.padEnd(7,' ')}${tok}${typ}</div>`;
+            }).join('');
+        }
+
+        function setText(id, val) {
+            const el = document.getElementById(id);
+            if (el) el.textContent = val;
+        }
+
+        // ═══════════════════════════════════════════════════════════════════════════
+        // AUDIO CONTROLS
+        // ═══════════════════════════════════════════════════════════════════════════
+        function setMasterVol(v) {
+            if (masterGain) masterGain.gain.value = v / 100;
+            setText('master-vol-val', v);
+        }
+
+        function setReverb(v) {
+            if (wetGain) wetGain.gain.value = (v / 100) * 0.6;
+            if (dryGain) dryGain.gain.value = 1 - (v / 100) * 0.35;
+            setText('reverb-val', v);
+        }
+
+        // ═══════════════════════════════════════════════════════════════════════════
+        // OLLAMA CONNECTION
+        // ═══════════════════════════════════════════════════════════════════════════
+        function setOllamaStatus(cls, msg) {
+            document.getElementById('ollama-dot').className = `dot ${cls}`;
+            document.getElementById('ollama-status').textContent = msg;
+        }
+        async function checkOllama() {
+            setOllamaStatus('amber', 'CONNECTING...');
+            const host = document.getElementById('ollama-host').value.trim() || 'http://localhost:11434';
+            try {
+                const r = await fetch(`${host}/api/tags`, {
+                    signal: AbortSignal.timeout(3000)
+                });
+                if (!r.ok) throw new Error();
+                const data = await r.json();
+                setOllamaStatus('green', 'CONNECTED');
+                if (data.models?.length) {
+                    ['model-a', 'model-b'].forEach(id => {
+                        const sel = document.getElementById(id);
+                        sel.innerHTML = '';
+                        data.models.forEach(m => {
+                            const o = document.createElement('option');
+                            o.value = m.name;
+                            o.textContent = m.name;
+                            sel.appendChild(o);
+                        });
+                        if (data.models.length > 1 && id === 'model-b') sel.selectedIndex = 1;
+                    });
+                    syncModelLabels();
+                }
+            } catch {
+                setOllamaStatus('red', 'OLLAMA NOT RUNNING');
+            }
+        }
+
+        function syncModelLabels() {
+            const mA = document.getElementById('model-a').value;
+            const mB = document.getElementById('model-b').value;
+            setText('lbl-model-a', mA);
+            setText('lbl-model-b', mB);
+            setText('model-label-a', mA);
+            setText('model-label-b', mB);
+            document.getElementById('model-a').addEventListener('change', () => syncModelLabels());
+            document.getElementById('model-b').addEventListener('change', () => syncModelLabels());
+        }
+
+        // ═══════════════════════════════════════════════════════════════════════════
+        // ENTANGLEMENT RUNTIME — main UI-facing run function
+        // ═══════════════════════════════════════════════════════════════════════════
+        let runningEngine = null;
+        let _abortCtrl = null;
+
+        function setEngineStatus(state_, text) {
+            const dot = document.getElementById('eng-dot');
+            const stat = document.getElementById('eng-status');
+            dot.className = `entangle-dot ${state_}`;
+            stat.textContent = text;
+            entangleVizState.running = (state_ === 'running');
+            entangleVizState.converged = (state_ === 'converged' || state_ === 'collapsed');
+        }
+
+        function updateSimField(sim, suffix) {
+            suffix = suffix || '';
+            const barId = suffix ? `sim-ab-ollama` : 'sim-ab';
+            const valId = suffix ? `sim-ab-val-ollama` : 'sim-ab-val';
+            const barEl = document.getElementById(barId);
+            const valEl = document.getElementById(valId);
+            const pct = Math.round(sim * 100);
+            const color = sim >= 0.8 ? 'var(--converge)' : sim >= 0.5 ? 'var(--amber)' : 'var(--red)';
+            if (barEl) {
+                barEl.style.width = `${pct}%`;
+                barEl.style.background = color;
+                const simLabel = barEl.closest('.sim-row')?.querySelector('.sim-label');
+                if (simLabel) simLabel.style.color = color;
+            }
+            if (valEl) {
+                valEl.textContent = sim.toFixed(3);
+                valEl.style.color = color;
+            }
+            setText('hdr-sim', sim.toFixed(3));
+            const hdrEl = document.getElementById('hdr-sim');
+            if (hdrEl) hdrEl.style.color = color;
+            entangleVizState.sim = sim;
+        }
+
+        function updateIterTrace(history) {
+            const traceEl = document.getElementById('iter-trace');
+            if (!traceEl) return;
+            const threshold = parseFloat(document.getElementById('threshold-sl').value);
+            traceEl.innerHTML = history.map((h, i) => {
+                const pct = Math.round(h.field.meanSim * 100);
+                const done = h.field.meanSim >= threshold;
+                const cls = done ? 'done' : '';
+                return `<div class="iter-pip ${cls}" title="iter ${i+1}: sim=${h.field.meanSim.toFixed(3)}">
+      <div class="fill" style="height:${pct}%"></div>
+    </div>`;
+            }).join('');
+        }
+
+        async function runEntanglement() {
+            if (!currentIntention) {
+                // Use default intention if none selected
+                selectIntention(INTENTIONS[0]);
+            }
+
+            const host = document.getElementById('ollama-host').value.trim() || 'http://localhost:11434';
+            const modelA = document.getElementById('model-a').value;
+            const modelB = document.getElementById('model-b').value;
+            const scorerKey = document.getElementById('scorer-select').value;
+            const threshold = parseFloat(document.getElementById('threshold-sl').value);
+            const maxIter = parseInt(document.getElementById('maxiter-sl').value);
+            const collapseMethod = document.getElementById('collapse-method').value;
+
+            const intent = currentIntention;
+
+            // Build nodes with bias prompts (CRITICAL: nodes never see each other's output)
+            const nodeA = new OllamaNode({
+                host,
+                model: modelA,
+                id: 'nodeA',
+                biasPrompt: intent.biasA.prompt
+            });
+            const nodeB = new OllamaNode({
+                host,
+                model: modelB,
+                id: 'nodeB',
+                biasPrompt: intent.biasB.prompt
+            });
+
+            const engine = new DualNodeEngine([nodeA, nodeB], {
+                scorerKey
+            });
+            runningEngine = engine;
+
+            // Reset UI
+            document.getElementById('body-a').className = 'stream-body';
+            document.getElementById('body-b').className = 'stream-body';
+            document.getElementById('body-a').textContent = '';
+            document.getElementById('body-b').textContent = '';
+            setText('meta-a', '');
+            setText('meta-b', '');
+            document.getElementById('run-btn').disabled = true;
+            document.getElementById('abort-btn').disabled = false;
+            document.getElementById('project-btn').disabled = true;
+
+            // Clear collapse output
+            const colOut = document.getElementById('collapse-output');
+            colOut.className = 'collapse-output';
+            colOut.textContent = 'entangling…';
+
+            setEngineStatus('running', 'ENTANGLING');
+            updateSimField(0);
+
+            let streamBuf = {
+                nodeA: '',
+                nodeB: ''
+            };
+
+            try {
+                const corePromptEl = document.getElementById('custom-core-prompt');
+                const corePrompt = corePromptEl?.value.trim() ||
+                    'Write a Java code snippet (30-70 tokens). Only code, no explanation, no markdown.';
+
+                const result = await engine.converge(
+                    corePrompt, {
+                        maxIter,
+                        threshold,
+                        collapseMethod,
+                        onToken: (nodeId, tok, full, iter) => {
+                            const isA = nodeId === 'nodeA';
+                            streamBuf[nodeId] = full;
+                            const bodyEl = document.getElementById(isA ? 'body-a' : 'body-b');
+                            bodyEl.className = 'stream-body live';
+                            // Truncate for display
+                            const display = full.length > 280 ? '…' + full.slice(-280) : full;
+                            bodyEl.innerHTML = display + '<span class="stream-cursor"></span>';
+                            bodyEl.scrollTop = bodyEl.scrollHeight;
+                        },
+                        onIteration: async ({
+                            i,
+                            qubits,
+                            field
+                        }) => {
+                            updateSimField(field.meanSim, 'ollama');
+                            setText('hdr-iters', i + 1);
+
+                            // Entropy
+                            const entropyEl = document.getElementById('entropy-val-ollama');
+                            if (entropyEl) {
+                                entropyEl.textContent = field.entropy.toFixed(3);
+                                entropyEl.style.color = field.entropy > 1.5 ? 'var(--red)' : field.entropy > 0.8 ? 'var(--amber)' : 'var(--converge)';
+                            }
+
+                            // Freeze stream panels (cursor removed)
+                            const qA = qubits.find(q => q.nodeId === 'nodeA');
+                            const qB = qubits.find(q => q.nodeId === 'nodeB');
+                            if (qA) {
+                                document.getElementById('body-a').textContent = qA.text.slice(0, 300);
+                                setText('meta-a', `${(nodeA.totalLatency/1000).toFixed(1)}s`);
+                            }
+                            if (qB) {
+                                document.getElementById('body-b').textContent = qB.text.slice(0, 300);
+                                setText('meta-b', `${(nodeB.totalLatency/1000).toFixed(1)}s`);
+                            }
+
+                            updateIterTrace(result?.history || [{
+                                qubits,
+                                field
+                            }]);
+
+                            if (field.meanSim >= threshold) setEngineStatus('converged', 'CONVERGED');
+                        }
+                    }
+                );
+
+                // Show final convergence state
+                updateSimField(result.finalField?.meanSim || 0, 'ollama');
+                updateIterTrace(result.history);
+                setText('hdr-iters', result.iterations);
+
+                const {
+                    collapsed
+                } = result;
+
+                // Flash collapse output (ollama panel)
+                const colOutO = document.getElementById('collapse-output-ollama');
+                if (colOutO) {
+                    colOutO.className = 'collapse-output populated flash';
+                    colOutO.textContent = collapsed.text;
+                }
+
+                setText('meta-iters-ollama', result.iterations);
+                setText('meta-sim-ollama', result.finalField?.meanSim.toFixed(3) || '—');
+                setText('meta-node-ollama', collapsed.nodeId);
+                setText('meta-method-ollama', collapsed.collapseMethod || collapseMethod);
+
+                setEngineStatus('collapsed', result.converged ? `COLLAPSED ✓ iter ${result.iterations}` : `FORCED COLLAPSE iter ${result.iterations}`);
+
+                // Enable project button
+                const pbO = document.getElementById('project-btn-ollama');
+                if (pbO) pbO.disabled = false;
+
+                // ── PIPELINE: expose collapsed output to JSON flow ──
+                activateOllamaPipeline(collapsed, result, scorerKey, collapseMethod, threshold);
+
+                // Auto-tokenize collapsed output
+                const tokens = tokenizeText(collapsed.text);
+                dispatch({
+                    type: 'SET_TOKENS',
+                    tokens
+                });
+
+            } catch (err) {
+                if (err.name === 'AbortError') {
+                    setEngineStatus('idle', 'ABORTED');
+                } else {
+                    setEngineStatus('error', 'ERROR');
+                    document.getElementById('body-a').innerHTML =
+                        `<span style="color:var(--red);font-size:11px">Error: ${err.message}\n\nMake sure Ollama is running:\n  ollama serve\nAnd models pulled:\n  ollama pull ${modelA}\n  ollama pull ${modelB}</span>`;
+                }
+                console.error(err);
+            } finally {
+                document.getElementById('run-btn').disabled = false;
+                document.getElementById('abort-btn').disabled = true;
+                runningEngine = null;
+            }
+        }
+
+        // ═══════════════════════════════════════════════════════════════════════════
+        // OLLAMA → JSON FLOW PIPELINE
+        // Bridges the Ollama engine output into the JSON flow input system
+        // ═══════════════════════════════════════════════════════════════════════════
+
+        let _lastOllamaCollapse = null; // stores last collapsed result for export
+
+        function activateOllamaPipeline(collapsed, result, scorerKey, collapseMethod, threshold) {
+            const history = result.history || [];
+            const lastQubits = history.length > 0 ? history[history.length - 1].qubits : [];
+            const qA = lastQubits.find(q => q.nodeId === 'nodeA');
+            const qB = lastQubits.find(q => q.nodeId === 'nodeB');
+            const finalSim = result.finalField?.meanSim || 0;
+
+            // Build the JSON that would reproduce (or extend) this run in JSON flow mode
+            const pipelineJSON = {
+                intention: currentIntention?.id || 'ollama-collapse',
+                nodeA: qA?.text || collapsed.text,
+                nodeB: qB?.text || collapsed.text,
+                scorer: scorerKey,
+                collapse: collapseMethod,
+                threshold: parseFloat(threshold.toFixed(2)),
+                bpm: state.bpm,
+                scale: state.scale,
+                _meta: {
+                    source: 'ollama',
+                    nodeA_model: document.getElementById('model-a')?.value,
+                    nodeB_model: document.getElementById('model-b')?.value,
+                    iterations: result.iterations,
+                    converged: result.converged,
+                    finalSim: parseFloat(finalSim.toFixed(4))
+                }
+            };
+
+            _lastOllamaCollapse = pipelineJSON;
+
+            // Show the pipeline arrow + preview
+            const arrow = document.getElementById('pipe-arrow-container');
+            if (arrow) arrow.style.display = 'flex';
+
+            const preview = document.getElementById('json-from-ollama-preview');
+            if (preview) {
+                preview.className = 'populated';
+                preview.style.cssText = 'background:var(--panel3);border:1px solid var(--converge);color:var(--mel);font-size:11px;line-height:1.5;padding:6px 8px;max-height:80px;overflow-y:auto;word-break:break-all;margin-top:4px;display:block';
+                preview.textContent = JSON.stringify(pipelineJSON, null, 2);
+            }
+
+            // Show pipeline buttons
+            const pipeRow = document.getElementById('pipe-btn-row');
+            if (pipeRow) pipeRow.style.display = 'flex';
+            const exportBtn = document.getElementById('export-json-btn');
+            if (exportBtn) exportBtn.disabled = false;
+            const copyBtn = document.getElementById('copy-json-btn');
+            if (copyBtn) copyBtn.disabled = false;
+        }
+
+        function exportOllamaToJSONFlow() {
+            if (!_lastOllamaCollapse) return;
+            // Switch to JSON mode
+            setInputMode('json');
+            // Write JSON to editor
+            const editor = document.getElementById('json-editor');
+            if (editor) {
+                editor.value = JSON.stringify(_lastOllamaCollapse, null, 2);
+                validateJSON();
+                // Brief flash to show the transfer
+                editor.style.borderColor = 'var(--converge)';
+                setTimeout(() => {
+                    editor.style.borderColor = 'var(--border2)';
+                }, 800);
+            }
+            // Trigger inject
+            injectJSON();
+        }
+
+        function copyCollapseJSON() {
+            if (!_lastOllamaCollapse) return;
+            const txt = JSON.stringify(_lastOllamaCollapse, null, 2);
+            navigator.clipboard.writeText(txt).then(() => {
+                const btn = document.getElementById('copy-json-btn');
+                if (btn) {
+                    const orig = btn.textContent;
+                    btn.textContent = '✓ COPIED';
+                    setTimeout(() => btn.textContent = orig, 1200);
+                }
+            }).catch(() => {
+                // fallback
+                const ta = document.createElement('textarea');
+                ta.value = txt;
+                document.body.appendChild(ta);
+                ta.select();
+                document.execCommand('copy');
+                document.body.removeChild(ta);
+            });
+        }
+
+        function abortEntanglement() {
+            if (runningEngine) runningEngine.abort();
+        }
+
+        function projectFromCollapse() {
+            togglePlay();
+        }
+
+        function clearCollapse() {
+            const colOut = document.getElementById('collapse-output');
+            if (colOut) {
+                colOut.className = 'collapse-output';
+                colOut.textContent = 'awaiting flow injection…';
+            }
+            setText('meta-iters', '—');
+            setText('meta-sim', '—');
+            setText('meta-node', '—');
+            setText('meta-method', 'json');
+            const errEl = document.getElementById('json-error');
+            if (errEl) {
+                errEl.style.display = 'none';
+            }
+            setEngineStatus('idle', 'IDLE');
+            entangleVizState.converged = false;
+            entangleVizState.sim = 0;
+            updateIterTrace([]);
+            const pb = document.getElementById('project-btn');
+            if (pb) pb.disabled = true;
+        }
+
+        // ═══════════════════════════════════════════════════════════════════════════
+        // TOKEN DISPLAY
+        // ═══════════════════════════════════════════════════════════════════════════
+        function renderTokens() {
+            // Render into whichever token-list is visible
+            const listIds = ['token-list', 'token-list-ollama'];
+            for (const lid of listIds) {
+                const list = document.getElementById(lid);
+                if (!list) continue;
+                list.innerHTML = '';
+                state.tokens.forEach((tok, i) => {
+                    const chip = document.createElement('div');
+                    chip.className = `token-chip ${tok.type}`;
+                    chip.textContent = tok.symbol;
+                    chip.title = `${tok.type} | click to remove`;
+                    chip.onclick = () => dispatch({
+                        type: 'REMOVE_TOKEN',
+                        index: i
+                    });
+                    list.appendChild(chip);
+                });
+            }
+            const countEls = ['token-count', 'token-count-ollama'];
+            for (const id of countEls) setText(id, state.tokens.length);
+            setText('hdr-tokens', state.tokens.length);
+        }
+
+        // ═══════════════════════════════════════════════════════════════════════════
+        // INTENTION UI
+        // ═══════════════════════════════════════════════════════════════════════════
+        function selectIntention(intent) {
+            currentIntention = intent;
+            document.querySelectorAll('.intent-btn').forEach(b => b.classList.toggle('active', b.dataset.id === intent.id));
+            setText('intent-desc', intent.desc);
+
+            // Show node bias tags
+            const renderTags = (tags) => tags.map(t => `<span class="bias-tag">${t}</span>`).join('');
+            document.getElementById('bias-tags-a').innerHTML = renderTags(intent.biasA.tags);
+            document.getElementById('bias-tags-b').innerHTML = renderTags(intent.biasB.tags);
+        }
+
+        function buildIntentionGrid() {
+            const grid = document.getElementById('intention-grid');
+            INTENTIONS.forEach(intent => {
+                const btn = document.createElement('button');
+                btn.className = 'intent-btn';
+                btn.dataset.id = intent.id;
+                btn.textContent = intent.label;
+                btn.onclick = () => selectIntention(intent);
+                grid.appendChild(btn);
+            });
+        }
+
+        // ═══════════════════════════════════════════════════════════════════════════
+        // INPUT MODE SWITCHER
+        // ═══════════════════════════════════════════════════════════════════════════
+        let currentInputMode = 'json';
+
+        function setInputMode(mode) {
+            currentInputMode = mode;
+            const jsonPanel = document.getElementById('panel-json');
+            const ollamaPanel = document.getElementById('panel-ollama');
+            const jsonBtn = document.getElementById('msb-json');
+            const ollamaBtn = document.getElementById('msb-ollama');
+
+            if (mode === 'json') {
+                jsonPanel.style.display = 'flex';
+                ollamaPanel.style.display = 'none';
+                jsonBtn.style.background = 'var(--amber)';
+                jsonBtn.style.color = '#000';
+                ollamaBtn.style.background = 'var(--panel2)';
+                ollamaBtn.style.color = 'var(--dim2)';
+            } else {
+                jsonPanel.style.display = 'none';
+                ollamaPanel.style.display = 'flex';
+                ollamaBtn.style.background = 'var(--amber)';
+                ollamaBtn.style.color = '#000';
+                jsonBtn.style.background = 'var(--panel2)';
+                jsonBtn.style.color = 'var(--dim2)';
+            }
+        }
+
+        // ═══════════════════════════════════════════════════════════════════════════
+        // JSON FLOW ENGINE
+        // ═══════════════════════════════════════════════════════════════════════════
+
+        // Presets — curated flows that demonstrate the system without Ollama
+        const JSON_PRESETS = [{
+                label: 'MINIMAL',
+                icon: '◦',
+                data: {
+                    intention: 'minimal',
+                    text: 'for i in range return yield break continue',
+                    bpm: 100,
+                    scale: 'pentatonic'
+                }
+            },
+            {
+                label: 'DENSE',
+                icon: '⬛',
+                data: {
+                    intention: 'dense',
+                    nodeA: 'public synchronized void execute() throws Exception { try { stream.map(f -> f.apply(x)).filter(Objects::nonNull).collect(Collectors.toList()); } catch (RuntimeException e) { throw new IllegalStateException(e); } }',
+                    nodeB: 'interface Observer<T> { void onNext(T t); void onError(Throwable e); void onComplete(); default Observer<T> compose(Function<T,T> f) { return new MappedObserver<>(this, f); } }',
+                    bpm: 140,
+                    scale: 'chromatic'
+                }
+            },
+            {
+                label: 'SPARSE',
+                icon: '·',
+                data: {
+                    intention: 'sparse',
+                    tokens: ['seed', 'hash', 'new', 'return', 'null', 'void', 'int', 'if'],
+                    bpm: 80,
+                    scale: 'minor'
+                }
+            },
+            {
+                label: 'CHAOTIC',
+                icon: '⟳',
+                data: {
+                    intention: 'chaotic',
+                    nodeA: 'while(true){if(stack.isEmpty())throw new StackOverflowError();Object x=stack.pop();stack.push(transform(x));stack.push(x);}',
+                    nodeB: 'Stream.iterate(seed,x->x+1).takeWhile(x->x<limit).map(fibonacci::get).filter(isPrime).reduce(0,Integer::sum);',
+                    bpm: 160,
+                    scale: 'phrygian'
+                }
+            },
+            {
+                label: 'CONVERGE',
+                icon: '→',
+                data: {
+                    intention: 'harmonic-parallel',
+                    nodeA: 'CompletableFuture.supplyAsync(this::compute).thenApply(Result::new).join()',
+                    nodeB: 'CompletableFuture.supplyAsync(this::compute).thenCompose(r->apply(r)).get()',
+                    bpm: 120,
+                    scale: 'dorian'
+                }
+            },
+            {
+                label: 'RELEASE',
+                icon: '↓',
+                data: {
+                    intention: 'tension-release',
+                    nodeA: 'try{connect();}catch(IOException e){throw new RuntimeException(e);}catch(TimeoutException e){retry();}finally{close();}',
+                    nodeB: 'Optional.ofNullable(connection).map(Connection::getChannel).filter(Channel::isOpen).orElse(Channel.CLOSED);',
+                    bpm: 110,
+                    scale: 'lydian'
+                }
+            }
+        ];
+
+        function buildJSONPresets() {
+            const grid = document.getElementById('json-presets');
+            if (!grid) return;
+            grid.innerHTML = '';
+            for (const p of JSON_PRESETS) {
+                const btn = document.createElement('button');
+                btn.style.cssText = 'background:var(--panel2);border:1px solid var(--border);color:var(--dim2);font-family:"JetBrains Mono",monospace;font-size:11px;font-weight:700;padding:5px 6px;cursor:pointer;text-align:left;letter-spacing:0.5px;transition:all 0.12s;display:flex;align-items:center;gap:4px;border-radius:2px';
+                btn.innerHTML = `<span style="font-size:11px;line-height:1">${p.icon}</span><span>${p.label}</span>`;
+                btn.onmouseenter = () => {
+                    btn.style.borderColor = 'var(--amber)';
+                    btn.style.color = 'var(--amber)';
+                };
+                btn.onmouseleave = () => {
+                    btn.style.borderColor = 'var(--border)';
+                    btn.style.color = 'var(--white)';
+                };
+                btn.onclick = () => loadJSONPreset(p);
+                grid.appendChild(btn);
+            }
+        }
+
+        function loadJSONPreset(preset) {
+            const editor = document.getElementById('json-editor');
+            if (editor) {
+                editor.value = JSON.stringify(preset.data, null, 2);
+                validateJSON();
+            }
+        }
+
+        function validateJSON() {
+            const editor = document.getElementById('json-editor');
+            const badge = document.getElementById('json-valid-badge');
+            const errEl = document.getElementById('json-error');
+            if (!editor) return null;
+
+            const raw = editor.value.trim();
+            if (!raw) {
+                if (badge) {
+                    badge.textContent = 'EMPTY';
+                    badge.style.background = 'var(--panel3)';
+                    badge.style.color = 'var(--white)';
+                }
+                if (errEl) errEl.style.display = 'none';
+                return null;
+            }
+
+            try {
+                const parsed = JSON.parse(raw);
+                if (badge) {
+                    badge.textContent = '✓ VALID';
+                    badge.style.background = 'rgba(0,255,119,0.12)';
+                    badge.style.color = 'var(--green)';
+                }
+                if (errEl) errEl.style.display = 'none';
+                return parsed;
+            } catch (e) {
+                if (badge) {
+                    badge.textContent = '✗ ERROR';
+                    badge.style.background = 'rgba(255,34,68,0.1)';
+                    badge.style.color = 'var(--red)';
+                }
+                if (errEl) {
+                    errEl.style.display = 'block';
+                    errEl.textContent = e.message;
+                }
+                return null;
+            }
+        }
+
+        function clearJSON() {
+            const editor = document.getElementById('json-editor');
+            if (editor) editor.value = '';
+            validateJSON();
+            const badge = document.getElementById('json-valid-badge');
+            if (badge) {
+                badge.textContent = 'EMPTY';
+                badge.style.background = 'var(--panel3)';
+                badge.style.color = 'var(--white)';
+            }
+        }
+
+        function injectJSON() {
+            const parsed = validateJSON();
+            if (!parsed) return;
+
+            // ── Schema handling ──
+            // Priority: tokens[] > text > nodeA+nodeB > text fallback
+            let tokens = [];
+            let sourceLabel = 'json';
+            let sim = null;
+
+            if (Array.isArray(parsed.tokens) && parsed.tokens.length > 0) {
+                // Direct token array (strings or token objects)
+                tokens = parsed.tokens.map((t, i) => {
+                    if (typeof t === 'string') return {
+                        symbol: t,
+                        id: hashStr(t) % 100,
+                        type: classifyToken(t)
+                    };
+                    return t;
+                });
+                sourceLabel = 'direct';
+
+            } else if (parsed.nodeA && parsed.nodeB) {
+                // Dual-node: run similarity collapse inline (no LLM)
+                const qA = {
+                    text: parsed.nodeA,
+                    nodeId: 'nodeA'
+                };
+                const qB = {
+                    text: parsed.nodeB,
+                    nodeId: 'nodeB'
+                };
+                const scorerKey = parsed.scorer || 'ngram';
+                const method = parsed.collapse || 'medoid';
+                const threshold = typeof parsed.threshold === 'number' ? parsed.threshold : 0.72;
+
+                const field = computeSimilarityField([qA, qB], scorerKey);
+                const collapsed = collapseQubits([qA, qB], field.matrix, threshold, method);
+                tokens = tokenizeText(collapsed.text);
+                sim = field.meanSim;
+                sourceLabel = `${collapsed.nodeId} (${method})`;
+
+                // Sync scorer/collapse controls to reflect JSON settings
+                const scorerEl = document.getElementById('scorer-select');
+                if (scorerEl && SCORERS[scorerKey]) scorerEl.value = scorerKey;
+                const collapseEl = document.getElementById('collapse-method');
+                if (collapseEl) collapseEl.value = method;
+                const thrSl = document.getElementById('threshold-sl');
+                if (thrSl) {
+                    thrSl.value = threshold;
+                    setText('threshold-val', threshold.toFixed(2));
+                }
+
+                // Update sim field in JSON panel
+                document.getElementById('json-sim-section').style.display = 'block';
+                updateSimField(sim);
+
+                // Update entropy
+                const eEl = document.getElementById('entropy-val');
+                if (eEl) {
+                    eEl.textContent = field.entropy.toFixed(3);
+                    eEl.style.color = field.entropy > 1.5 ? 'var(--red)' : field.entropy > 0.8 ? 'var(--amber)' : 'var(--converge)';
+                }
+
+                // Stream panels — show nodeA vs nodeB with labels from _meta if present
+                const bodyA = document.getElementById('body-a');
+                const bodyB = document.getElementById('body-b');
+                const metaA = parsed._meta?.nodeA_model ? `[${parsed._meta.nodeA_model}]` : '[nodeA]';
+                const metaB = parsed._meta?.nodeB_model ? `[${parsed._meta.nodeB_model}]` : '[nodeB]';
+                if (bodyA) {
+                    bodyA.className = 'stream-body live';
+                    bodyA.textContent = parsed.nodeA.slice(0, 300);
+                    setText('meta-a', metaA);
+                }
+                if (bodyB) {
+                    bodyB.className = 'stream-body live';
+                    bodyB.textContent = parsed.nodeB.slice(0, 300);
+                    setText('meta-b', metaB);
+                }
+
+                // Update collapse output
+                const colOut = document.getElementById('collapse-output');
+                if (colOut) {
+                    colOut.className = 'collapse-output populated flash';
+                    colOut.textContent = collapsed.text;
+                }
+
+            } else if (parsed.text) {
+                tokens = tokenizeText(parsed.text);
+                sourceLabel = 'text';
+                document.getElementById('json-sim-section').style.display = 'none';
+
+                const colOut = document.getElementById('collapse-output');
+                if (colOut) {
+                    colOut.className = 'collapse-output populated flash';
+                    colOut.textContent = parsed.text;
+                }
+
+            } else {
+                const errEl = document.getElementById('json-error');
+                if (errEl) {
+                    errEl.style.display = 'block';
+                    errEl.textContent = 'JSON must have: "tokens", "text", or "nodeA"+"nodeB"';
+                }
+                return;
+            }
+
+            // Apply optional overrides
+            if (typeof parsed.bpm === 'number') dispatch({
+                type: 'SET_BPM',
+                bpm: parsed.bpm
+            });
+            if (typeof parsed.scale === 'string') {
+                const rootEl = document.getElementById('root-select');
+                dispatch({
+                    type: 'SET_SCALE',
+                    scale: parsed.scale,
+                    root: rootEl ? parseInt(rootEl.value) : 0
+                });
+                const scaleEl = document.getElementById('scale-select');
+                if (scaleEl) scaleEl.value = parsed.scale;
+            }
+
+            // Dispatch tokens
+            dispatch({
+                type: 'SET_TOKENS',
+                tokens
+            });
+
+            // Update meta
+            const sourceInfo = parsed._meta?.source === 'ollama' ?
+                `OLLAMA→JSON (iter:${parsed._meta.iterations}, sim:${parsed._meta.finalSim})` :
+                `JSON/${sourceLabel}`;
+            setText('meta-iters', sourceInfo);
+            setText('meta-sim', sim !== null ? sim.toFixed(3) : 'n/a');
+            setText('meta-node', parsed.intention || sourceLabel);
+            setText('meta-method', parsed._meta?.source === 'ollama' ? 'pipeline' : 'json-flow');
+
+            // Enable project button
+            const pb = document.getElementById('project-btn');
+            if (pb) pb.disabled = false;
+
+            // Update engine status
+            setEngineStatus('collapsed', `JSON FLOW · ${tokens.length} tokens`);
+            entangleVizState.converged = true;
+
+            // Auto-play if not already
+            if (!isPlaying) startPlayback();
+        }
+
+        // Live validate as user types
+        document.addEventListener('DOMContentLoaded', () => {
+            const editor = document.getElementById('json-editor');
+            if (editor) editor.addEventListener('input', () => validateJSON());
+        });
+
+        function toggleSchemaHint() {
+            const hint = document.getElementById('schema-hint');
+            if (hint) hint.style.display = hint.style.display === 'none' ? 'block' : 'none';
+        }
+
+        function copyJSONEditor() {
+            const editor = document.getElementById('json-editor');
+            if (!editor || !editor.value.trim()) return;
+            navigator.clipboard.writeText(editor.value).then(() => {
+                const badge = document.getElementById('json-valid-badge');
+                if (badge) {
+                    const orig = badge.textContent;
+                    badge.textContent = '✓ COPIED';
+                    setTimeout(() => badge.textContent = orig, 1000);
+                }
+            }).catch(() => {
+                editor.select();
+                document.execCommand('copy');
+            });
+        }
+
+        // ═══════════════════════════════════════════════════════════════════════════
+        // Z-PLANE — COMPLEX FIELD INTERMEDIATE REPRESENTATION
+        // ═══════════════════════════════════════════════════════════════════════════
+        let zField = [];
+        let zTime = 0;
+        const zpOpts = {
+            trails: true,
+            grid: false,
+            field: false,
+            interfere: false
+        };
+
+        function zpToggle(key) {
+            zpOpts[key] = !zpOpts[key];
+            const el = document.getElementById(`zp-${key}`);
+            if (el) {
+                el.style.borderColor = zpOpts[key] ? 'var(--entropy)' : 'var(--border)';
+                el.style.color = zpOpts[key] ? 'var(--entropy)' : 'var(--dim2)';
+            }
+        }
+
+        function tokenToComplex(token, index) {
+            let h = 5381;
+            for (let i = 0; i < token.symbol.length; i++)
+                h = ((h << 5) + h + token.symbol.charCodeAt(i)) & 0x7fffffff;
+            let h2 = (h * 1664525 + 1013904223) & 0x7fffffff;
+            const typeRadius = {
+                keyword: [0.35, 0.60],
+                operator: [0.65, 0.85],
+                identifier: [0.15, 0.45],
+                number: [0.70, 0.95],
+                unknown: [0.10, 0.30]
+            } [token.type] || [0.2, 0.8];
+            const angle = (h % 10000) / 10000 * Math.PI * 2;
+            const radius = typeRadius[0] + (h2 % 10000) / 10000 * (typeRadius[1] - typeRadius[0]);
+            const speedMap = {
+                keyword: 0.3,
+                operator: 1.6,
+                identifier: 0.7,
+                number: 0.5,
+                unknown: 0.4
+            };
+            return {
+                re: Math.cos(angle) * radius,
+                im: Math.sin(angle) * radius,
+                mag: radius,
+                phase: angle,
+                phaseOffset: (h % 7919) / 7919 * Math.PI * 2,
+                speed: speedMap[token.type] || 0.5,
+                token: token.symbol,
+                type: token.type,
+                index,
+                trail: [],
+                energy: 0
+            };
+        }
+
+        function buildZPlane(tokens) {
+            const oldById = new Map(zField.map(p => [p.token + p.index, p]));
+            zField = tokens.map((tok, i) => {
+                const key = tok.symbol + i;
+                return oldById.has(key) ? oldById.get(key) : tokenToComplex(tok, i);
+            });
+        }
+
+        function stepZPlane(dt) {
+            zTime += dt;
+            const n = zField.length;
+            if (!n) return;
+            const globalTheta = zTime * 0.18;
+            for (let i = 0; i < n; i++) {
+                const p = zField[i];
+                const theta = globalTheta * p.speed + p.phaseOffset * 0.02;
+                const cosT = Math.cos(theta * dt * 60);
+                const sinT = Math.sin(theta * dt * 60);
+                const re = p.re * cosT - p.im * sinT;
+                const im = p.re * sinT + p.im * cosT;
+                const warp = 1 + 0.08 * Math.sin(zTime * (0.8 + p.speed * 0.4) + p.phaseOffset);
+                let dre = 0,
+                    dim = 0;
+                if (n > 1 && i % 3 === (Math.floor(zTime * 20) % 3)) {
+                    const j = (i + 1 + Math.floor(zTime * 7)) % n;
+                    const other = zField[j];
+                    const dx = other.re - p.re,
+                        dy = other.im - p.im;
+                    const dist = Math.sqrt(dx * dx + dy * dy) + 0.001;
+                    const f = p.type === other.type ? 0.002 / (dist + 0.1) : -0.001 / (dist * dist + 0.05);
+                    dre = dx * f;
+                    dim = dy * f;
+                }
+                p.re = re * warp + dre;
+                p.im = im * warp + dim;
+                p.mag = Math.sqrt(p.re * p.re + p.im * p.im);
+                p.phase = Math.atan2(p.im, p.re);
+                const spd = Math.abs(p.re - re) + Math.abs(p.im - im);
+                p.energy = p.energy * 0.85 + spd * 15;
+                if (zpOpts.trails) {
+                    p.trail.push({
+                        re: p.re,
+                        im: p.im
+                    });
+                    if (p.trail.length > 28) p.trail.shift();
+                } else p.trail = [];
+            }
+        }
+
+        function zPlaneCoherence() {
+            if (zField.length < 2) return 0;
+            let sc = 0,
+                ss = 0;
+            for (const p of zField) {
+                sc += Math.cos(p.phase);
+                ss += Math.sin(p.phase);
+            }
+            return Math.sqrt((sc / zField.length) ** 2 + (ss / zField.length) ** 2);
+        }
+
+        function drawZPlane() {
+            const canvas = document.getElementById('zplane-canvas');
+            if (!canvas) return;
+            const ctx = canvas.getContext('2d');
+            const W = canvas.width,
+                H = canvas.height;
+            if (!W || !H) return;
+            const cx = W / 2,
+                cy = H / 2,
+                scale = Math.min(W, H) * 0.38;
+
+            ctx.fillStyle = zpOpts.trails ? 'rgba(2,2,10,0.22)' : '#02020a';
+            ctx.fillRect(0, 0, W, H);
+
+            if (zpOpts.grid) {
+                for (const r of [0.5, 1.0]) {
+                    ctx.beginPath();
+                    ctx.arc(cx, cy, r * scale, 0, Math.PI * 2);
+                    ctx.strokeStyle = `rgba(30,30,60,${r===1?0.6:0.3})`;
+                    ctx.setLineDash(r < 1 ? [3, 6] : []);
+                    ctx.lineWidth = 1;
+                    ctx.stroke();
+                    ctx.setLineDash([]);
+                }
+                ctx.strokeStyle = '#141425';
+                ctx.lineWidth = 1;
+                ctx.beginPath();
+                ctx.moveTo(0, cy);
+                ctx.lineTo(W, cy);
+                ctx.stroke();
+                ctx.beginPath();
+                ctx.moveTo(cx, 0);
+                ctx.lineTo(cx, H);
+                ctx.stroke();
+                ctx.fillStyle = '#2a2a48';
+                ctx.font = '7px JetBrains Mono';
+                ctx.fillText('+Re', cx + scale + 4, cy + 10);
+                ctx.fillText('+Im', cx + 4, cy - scale - 4);
+            }
+
+            if (zpOpts.field && zField.length > 0) {
+                const step = 20;
+                for (let px = 0; px < W; px += step)
+                    for (let py = 0; py < H; py += step) {
+                        const nx = (px - cx) / scale,
+                            ny = (py - cy) / scale;
+                        let sum = 0;
+                        for (const p of zField) {
+                            const dx = nx - p.re,
+                                dy = ny - p.im;
+                            sum += p.mag / (Math.sqrt(dx * dx + dy * dy) + 0.001);
+                        }
+                        const norm = Math.min(1, sum * 0.04);
+                        if (norm > 0.05) {
+                            ctx.fillStyle = `rgba(80,40,120,${norm*0.35})`;
+                            ctx.fillRect(px, py, step - 1, step - 1);
+                        }
+                    }
+            }
+
+            if (zpOpts.interfere && zField.length >= 2) {
+                const dominant = [...zField].sort((a, b) => b.mag - a.mag).slice(0, 2);
+                for (const p of dominant) {
+                    const px = cx + p.re * scale,
+                        py = cy + p.im * scale;
+                    for (let r = 10; r < scale * 1.5; r += 22) {
+                        const alpha = Math.max(0, 0.12 - r / (scale * 12));
+                        const hue = ((p.phase * 180 / Math.PI) + 360) % 360;
+                        ctx.beginPath();
+                        ctx.arc(px, py, r, 0, Math.PI * 2);
+                        ctx.strokeStyle = `hsla(${hue},70%,55%,${alpha})`;
+                        ctx.lineWidth = 1;
+                        ctx.stroke();
+                    }
+                }
+            }
+
+            const n = zField.length;
+            for (let i = 0; i < n; i++) {
+                const p = zField[i];
+                const px = cx + p.re * scale,
+                    py = cy + p.im * scale;
+                const hue = ((p.phase * 180 / Math.PI) + 360) % 360;
+                const bright = 45 + Math.min(40, p.energy * 300);
+                const sat = 65 + (p.type === 'keyword' ? 20 : 0);
+
+                if (zpOpts.trails && p.trail.length > 1) {
+                    ctx.beginPath();
+                    for (let t = 0; t < p.trail.length; t++) {
+                        const tx = cx + p.trail[t].re * scale,
+                            ty = cy + p.trail[t].im * scale;
+                        t === 0 ? ctx.moveTo(tx, ty) : ctx.lineTo(tx, ty);
+                    }
+                    ctx.lineTo(px, py);
+                    ctx.strokeStyle = `hsla(${hue},${sat}%,${bright}%,${Math.min(0.7,0.15+p.energy*0.5)})`;
+                    ctx.lineWidth = p.type === 'operator' ? 1 : 0.7;
+                    ctx.stroke();
+                }
+
+                if (p.energy > 0.02) {
+                    const gr = ctx.createRadialGradient(px, py, 0, px, py, 4 + p.mag * 8 + p.energy * 20);
+                    gr.addColorStop(0, `hsla(${hue},90%,70%,0.18)`);
+                    gr.addColorStop(1, `hsla(${hue},70%,50%,0)`);
+                    ctx.beginPath();
+                    ctx.arc(px, py, 4 + p.mag * 8 + p.energy * 20, 0, Math.PI * 2);
+                    ctx.fillStyle = gr;
+                    ctx.fill();
+                }
+
+                const dotR = 1.5 + p.mag * 2.5 + p.energy * 4;
+                ctx.beginPath();
+                ctx.arc(px, py, dotR, 0, Math.PI * 2);
+                ctx.fillStyle = `hsl(${hue},${sat}%,${bright}%)`;
+                ctx.fill();
+
+                if (p.type === 'keyword') {
+                    ctx.beginPath();
+                    ctx.arc(px, py, dotR + 2.5, 0, Math.PI * 2);
+                    ctx.strokeStyle = `hsla(${hue},80%,70%,0.5)`;
+                    ctx.lineWidth = 0.8;
+                    ctx.stroke();
+                }
+                if ((p.mag > 0.7 || p.energy > 0.1) && n < 60) {
+                    ctx.fillStyle = `hsla(${hue},60%,75%,0.7)`;
+                    ctx.font = '7px JetBrains Mono';
+                    ctx.fillText(p.token.slice(0, 8), px + dotR + 2, py + 3);
+                }
+            }
+
+            // same-type connections
+            if (n > 1 && n < 80)
+                for (let i = 0; i < n; i++) {
+                    const a = zField[i];
+                    let near = null,
+                        nd = Infinity;
+                    for (let j = 0; j < n; j++) {
+                        if (i === j || a.type !== zField[j].type) continue;
+                        const dx = a.re - zField[j].re,
+                            dy = a.im - zField[j].im,
+                            d = dx * dx + dy * dy;
+                        if (d < nd) {
+                            nd = d;
+                            near = zField[j];
+                        }
+                    }
+                    if (near && nd < 0.4) {
+                        const ax = cx + a.re * scale,
+                            ay = cy + a.im * scale,
+                            bx = cx + near.re * scale,
+                            by = cy + near.im * scale;
+                        const hue = ((a.phase * 180 / Math.PI) + 360) % 360;
+                        ctx.beginPath();
+                        ctx.moveTo(ax, ay);
+                        ctx.lineTo(bx, by);
+                        ctx.strokeStyle = `hsla(${hue},60%,50%,0.12)`;
+                        ctx.lineWidth = 0.5;
+                        ctx.stroke();
+                    }
+                }
+
+            // HUD
+            const totalE = zField.reduce((s, p) => s + p.energy, 0);
+            setText('zp-points', `POINTS: ${n}`);
+            setText('zp-energy', `ENERGY: ${totalE.toFixed(3)}`);
+            setText('zp-coherence', `COHERENCE: ${zPlaneCoherence().toFixed(3)}`);
+        }
+
+        // ═══════════════════════════════════════════════════════════════════════════
+        // RENDERER MODE (updated for Z-plane)
+        // ═══════════════════════════════════════════════════════════════════════════
+        let currentMode = 'field';
+
+        function setMode(mode) {
+            currentMode = mode;
+            document.querySelectorAll('.mode-tab').forEach(t => t.classList.toggle('active', t.dataset.mode === mode));
+            document.querySelectorAll('.renderer-view').forEach(v => {
+                v.classList.remove('visible');
+                v.style.display = 'none';
+            });
+            const el = document.getElementById(`view-${mode}`);
+            if (el) {
+                el.classList.add('visible');
+                el.style.display = (mode === 'all') ? 'grid' : 'block';
+            }
+            resizeAllCanvases();
+            if (mode === 'zplane' && state.tokens.length > 0) buildZPlane(state.tokens);
+        }
+
+        // ═══════════════════════════════════════════════════════════════════════════
+        // CANVAS + ANIM LOOP (updated for Z-plane)
+        // ═══════════════════════════════════════════════════════════════════════════
+        const canvases = {};
+
+        function resizeAllCanvases() {
+            const ids = {
+                field: 'field-canvas',
+                sim: 'sim-canvas',
+                scope: 'scope-canvas',
+                fieldMini: 'field-mini-canvas',
+                simMini: 'sim-mini-canvas',
+                scopeMini: 'scope-mini-canvas',
+                zplane: 'zplane-canvas'
+            };
+            for (const [k, id] of Object.entries(ids)) {
+                const el = document.getElementById(id);
+                if (!el) continue;
+                canvases[k] = {
+                    el,
+                    ctx: el.getContext('2d')
+                };
+                el.width = el.offsetWidth || el.parentElement.clientWidth;
+                el.height = el.offsetHeight || el.parentElement.clientHeight;
+            }
+        }
+
+        function animLoop() {
+            if (!isPlaying) return;
+            const t = currentStep(),
+                snap = state;
+            const eventsNow = project(snap, t);
+
+            if (currentMode === 'field' || currentMode === 'all') {
+                const c = currentMode === 'all' ? canvases.fieldMini : canvases.field;
+                if (c?.ctx && c.el.width) drawField(c.ctx, c.el.width, c.el.height, snap, t);
+            }
+            if (currentMode === 'sim' || currentMode === 'all') {
+                const c = currentMode === 'all' ? canvases.simMini : canvases.sim;
+                if (c?.ctx && c.el.width) {
+                    const W = c.el.width,
+                        H = c.el.height;
+                    interpretParticles(eventsNow, W, H);
+                    c.ctx.fillStyle = 'rgba(0,0,0,0.18)';
+                    c.ctx.fillRect(0, 0, W, H);
+                    drawParticles(c.ctx, W, H);
+                    setText('sim-overlay', `PARTICLES: ${particles.length}  FORCES: ${eventsNow.length}`);
+                }
+            }
+            if (currentMode === 'scope' || currentMode === 'all') {
+                const c = currentMode === 'all' ? canvases.scopeMini : canvases.scope;
+                if (c?.ctx && c.el.width) drawScope(c.ctx, c.el.width, c.el.height);
+            }
+            if (currentMode === 'zplane') {
+                stepZPlane(0.016);
+                drawZPlane();
+            }
+
+            drawEntangleViz();
+            updateDisplay(t);
+            updatePhaseViz(t);
+            requestAnimationFrame(animLoop);
+        }
+
+        // ═══════════════════════════════════════════════════════════════════════════
+        // INIT
+        // ═══════════════════════════════════════════════════════════════════════════
+        window.addEventListener('load', () => {
+            buildIntentionGrid();
+            buildJSONPresets();
+            resizeAllCanvases();
+
+            // Boot from JSON preset (SPARSE — works with zero dependencies)
+            const boot = JSON_PRESETS.find(p => p.label === 'SPARSE');
+            if (boot) {
+                const ed = document.getElementById('json-editor');
+                if (ed) ed.value = JSON.stringify(boot.data, null, 2);
+                validateJSON();
+                injectJSON();
+            }
+
+            // Static field render
+            const snap = state;
+            if (canvases.field?.ctx) drawField(canvases.field.ctx, canvases.field.el.width, canvases.field.el.height, snap, undefined);
+            updateDisplay(0);
+            updatePhaseViz(0);
+
+            // Select first intention (for ollama panel)
+            selectIntention(INTENTIONS[0]);
+
+            // Sync model labels
+            const mA = document.getElementById('model-a');
+            const mB = document.getElementById('model-b');
+            if (mA) mA.addEventListener('change', syncModelLabels);
+            if (mB) mB.addEventListener('change', syncModelLabels);
+            syncModelLabels();
+
+            // Idle loop
+            function idleFieldLoop() {
+                if (!isPlaying) {
+                    const c = canvases.field;
+                    if (c?.ctx && c.el.width && currentMode === 'field') drawField(c.ctx, c.el.width, c.el.height, state, undefined);
+                    if (currentMode === 'zplane') {
+                        stepZPlane(0.016);
+                        drawZPlane();
+                    }
+                    drawEntangleViz();
+                }
+                requestAnimationFrame(idleFieldLoop);
+            }
+            requestAnimationFrame(idleFieldLoop);
+
+            // Trail slider label
+            document.getElementById('trail-sl').addEventListener('input', e => setText('trail-val', e.target.value));
+        });
+
+        window.addEventListener('resize', resizeAllCanvases);
+        new ResizeObserver(resizeAllCanvases).observe(document.querySelector('.renderer-area'));
+    </script>
+</body>
+
+</html>

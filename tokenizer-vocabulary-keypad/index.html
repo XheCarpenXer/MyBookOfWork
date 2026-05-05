@@ -1,0 +1,335 @@
+
+<h2 class="sr-only">Vocabulary codec browser — maps known tokens to numeric IDs, unknown tokens to 0</h2>
+
+<style>
+*{
+  box-sizing:border-box;
+  margin:0;
+  padding:0;
+}
+
+/* ROOT */
+.root{
+  padding:1rem 0;
+  font-family:Arial,sans-serif;
+  font-size:14px;
+  color:#000;
+  background:#fff;
+}
+
+/* CONTROLS */
+.controls{
+  display:flex;
+  gap:8px;
+  margin-bottom:1rem;
+  flex-wrap:wrap;
+  align-items:center;
+}
+
+.controls input{
+  flex:1;
+  min-width:180px;
+  font-family:monospace;
+  font-size:13px;
+  background:#fff;
+  color:#000;
+  border:2px solid #000;
+  padding:10px;
+}
+
+button{
+  background:#000;
+  color:#fff;
+  border:none;
+  padding:10px 14px;
+  font-weight:bold;
+  cursor:pointer;
+}
+
+button:hover{
+  background:#222;
+}
+
+/* STATS */
+.stats-row{
+  display:grid;
+  grid-template-columns:repeat(4,1fr);
+  gap:10px;
+  margin-bottom:1rem;
+}
+
+.stat{
+  background:#fff;
+  border:2px solid #000;
+  border-radius:8px;
+  padding:12px;
+}
+
+.stat-n{
+  font-size:22px;
+  font-weight:700;
+  font-family:monospace;
+  color:#000;
+}
+
+.stat-l{
+  font-size:12px;
+  color:#111;
+  margin-top:4px;
+}
+
+/* LABELS */
+.sec-label{
+  font-size:11px;
+  font-weight:700;
+  color:#000;
+  text-transform:uppercase;
+  letter-spacing:.08em;
+  margin-bottom:.5rem;
+}
+
+/* TOKEN OUTPUT */
+.token-grid{
+  display:flex;
+  flex-wrap:wrap;
+  gap:8px;
+  margin-bottom:1.25rem;
+}
+
+/* TOKEN CHIP */
+.tok{
+  display:inline-flex;
+  flex-direction:column;
+  align-items:center;
+  padding:8px 12px;
+  border-radius:8px;
+  border:2px solid #000;
+  background:#fff;
+  min-width:55px;
+}
+
+/* KNOWN TOKENS */
+.tok.known{
+  background:#0057ff;
+  border-color:#003ecb;
+}
+
+.tok.known .tv{
+  color:#fff;
+}
+
+.tok.known .tid{
+  color:#dce7ff;
+}
+
+/* UNKNOWN TOKENS */
+.tok.unknown{
+  background:#ffcc00;
+  border-color:#b88a00;
+}
+
+.tok.unknown .tv{
+  color:#000;
+}
+
+.tok.unknown .tid{
+  color:#222;
+}
+
+.tok .tv{
+  font-family:monospace;
+  font-size:13px;
+  font-weight:700;
+}
+
+.tok .tid{
+  font-size:11px;
+  margin-top:3px;
+}
+
+/* VOCAB SECTION */
+.vocab-section{
+  background:#fff;
+  border:2px solid #000;
+  border-radius:10px;
+  padding:1rem;
+}
+
+/* VOCAB GRID */
+.vocab-grid{
+  display:grid;
+  grid-template-columns:repeat(auto-fill,minmax(100px,1fr));
+  gap:8px;
+}
+
+/* VOCAB TOKEN */
+.vt{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  padding:8px;
+  border-radius:8px;
+  background:#fff;
+  border:2px solid #000;
+  cursor:pointer;
+}
+
+.vt:hover{
+  background:#000;
+}
+
+.vt:hover .vword,
+.vt:hover .vid{
+  color:#fff;
+}
+
+.vt .vword{
+  font-family:monospace;
+  font-size:12px;
+  color:#000;
+  font-weight:600;
+}
+
+.vt .vid{
+  font-size:11px;
+  color:#000;
+  font-family:monospace;
+}
+
+/* LEGEND */
+.legend{
+  display:flex;
+  gap:16px;
+  margin-bottom:.75rem;
+  flex-wrap:wrap;
+}
+
+.leg{
+  display:flex;
+  align-items:center;
+  gap:6px;
+  font-size:12px;
+  color:#000;
+  font-weight:600;
+}
+
+.leg-dot{
+  width:12px;
+  height:12px;
+  border-radius:2px;
+  border:2px solid #000;
+}
+
+.ld-k{
+  background:#0057ff;
+}
+
+.ld-u{
+  background:#ffcc00;
+}
+</style>
+
+<div class="root">
+
+<div class="controls">
+  <input type="text" id="inp" placeholder="type or paste code to tokenize..." value="async function proof(input) { return await cache.get(input) || compute(input); }" />
+  <button onclick="tokenize()">tokenize</button>
+  <button onclick="document.getElementById('inp').value='';tokenize()">clear</button>
+</div>
+
+<div class="stats-row">
+  <div class="stat"><div class="stat-n" id="s-total">0</div><div class="stat-l">total tokens</div></div>
+  <div class="stat"><div class="stat-n" id="s-known">0</div><div class="stat-l">known (vocab)</div></div>
+  <div class="stat"><div class="stat-n" id="s-unk">0</div><div class="stat-l">unknown (id=0)</div></div>
+  <div class="stat"><div class="stat-n" id="s-cov">0%</div><div class="stat-l">coverage</div></div>
+</div>
+
+<div class="sec-label">tokenized output</div>
+<div class="legend">
+  <div class="leg"><div class="leg-dot ld-k"></div>known — has ID</div>
+  <div class="leg"><div class="leg-dot ld-u"></div>unknown — ID 0</div>
+</div>
+<div class="token-grid" id="token-grid"><span style="font-size:13px;color:var(--color-text-secondary)">enter text above and click tokenize</span></div>
+
+<div class="vocab-section">
+  <div class="sec-label" style="margin-bottom:0.75rem">full vocabulary — click to insert</div>
+  <div class="vocab-grid" id="vocab-grid"></div>
+</div>
+
+</div>
+
+<script>
+const VOCAB = [
+  "function","return","const","let","var","if","else","for","while","do",
+  "switch","case","break","continue","new","this","class","extends","super",
+  "import","export","from","as","try","catch","finally","throw",
+  "{","}","(",")",  "[","]",";",".","," ,"+","-","*","/","%","=","==","===",
+  "!","!=","!==","<",">","<=",">=","&&","||","=>","`","'","\"",
+  "async","await","Promise","console","log","error","warn","debug",
+  "true","false","null","undefined","typeof","instanceof","in","of"
+];
+
+const ID_MAP = {};
+VOCAB.forEach((t,i)=>ID_MAP[t]=i+1);
+
+function splitTokens(src){
+  const ops=["===","!==","==","!=","<=",">=","&&","||","=>","..."];
+  const singles=["{","}","(",")",  "[","]",";",".",",","+","-","*","/","%","=","!","<",">","`","'","\""];
+  const result=[];
+  let i=0;
+  while(i<src.length){
+    if(/\s/.test(src[i])){i++;continue;}
+    let matched=false;
+    for(const op of ops){
+      if(src.startsWith(op,i)){result.push(op);i+=op.length;matched=true;break;}
+    }
+    if(matched)continue;
+    if(singles.includes(src[i])){result.push(src[i]);i++;continue;}
+    let j=i;
+    while(j<src.length&&!/[\s{}()\[\];.,+\-*/%=!<>&|`'"\\]/.test(src[j]))j++;
+    if(j>i){result.push(src.slice(i,j));i=j;}else{result.push(src[i]);i++;}
+  }
+  return result;
+}
+
+function tokenize(){
+  const src=document.getElementById('inp').value;
+  const tokens=splitTokens(src);
+  const grid=document.getElementById('token-grid');
+  if(!tokens.length){grid.innerHTML='<span style="font-size:13px;color:var(--color-text-secondary)">nothing to tokenize</span>';
+    ['s-total','s-known','s-unk','s-cov'].forEach(id=>document.getElementById(id).textContent='0');
+    document.getElementById('s-cov').textContent='0%';return;}
+  let known=0,unk=0;
+  grid.innerHTML='';
+  tokens.forEach(tok=>{
+    const id=ID_MAP[tok]??0;
+    const isK=id>0;
+    if(isK)known++;else unk++;
+    const el=document.createElement('div');
+    el.className='tok'+(isK?' known':' unknown');
+    el.innerHTML=`<span class="tv">${tok.replace(/</g,'&lt;').replace(/>/g,'&gt;')}</span><span class="tid">${id}</span>`;
+    el.title=isK?`token "${tok}" → ID ${id}`:`"${tok}" not in vocab → ID 0`;
+    grid.appendChild(el);
+  });
+  const total=tokens.length;
+  document.getElementById('s-total').textContent=total;
+  document.getElementById('s-known').textContent=known;
+  document.getElementById('s-unk').textContent=unk;
+  document.getElementById('s-cov').textContent=Math.round(known/total*100)+'%';
+}
+
+const vg=document.getElementById('vocab-grid');
+VOCAB.forEach((t,i)=>{
+  const el=document.createElement('div');
+  el.className='vt';
+  el.innerHTML=`<span class="vword">${t.replace(/</g,'&lt;').replace(/>/g,'&gt;')}</span><span class="vid">${i+1}</span>`;
+  el.onclick=()=>{
+    const inp=document.getElementById('inp');
+    inp.value=(inp.value+' '+t).trim();
+    tokenize();
+  };
+  vg.appendChild(el);
+});
+
+tokenize();
+</script>

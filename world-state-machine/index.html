@@ -1,0 +1,1024 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>WORLD STATE — Game Sync via Event Log</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Bebas+Neue&family=Roboto+Mono:wght@300;400;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg:     #05050a;
+  --bg2:    #0a0a12;
+  --bg3:    #0f0f1a;
+  --border: #1a1a2e;
+  --bord2:  #252540;
+  --text:   #e8e8ff;
+  --dim:    #5a5a7a;
+  --dim2:   #333355;
+  --yellow: #FFE600;
+  --green:  #00FF88;
+  --red:    #FF3B5C;
+  --orange: #FF8C00;
+  --blue:   #4488FF;
+  --purple: #BF5FFF;
+  --cyan:   #00E5CC;
+  --gold:   #FFD700;
+  --hp:     #FF3B5C;
+  --xp:     #00E5CC;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; background: var(--bg); color: var(--text); font-family: 'Space Mono', monospace; overflow: hidden; }
+
+#app { display: grid; grid-template-rows: auto 1fr auto; height: 100vh; }
+
+/* ── HEADER ── */
+#header {
+  border-bottom: 3px solid var(--yellow);
+  padding: 8px 18px;
+  display: flex; align-items: center; justify-content: space-between; gap: 14px;
+  flex-shrink: 0; background: var(--bg);
+}
+#header-title {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 30px; letter-spacing: 0.08em; color: var(--yellow); line-height: 1;
+}
+#header-sub { font-size: 7.5px; color: var(--dim); letter-spacing: 0.22em; margin-top: 3px; }
+
+#inv-pill {
+  display: flex; align-items: center; gap: 10px;
+  padding: 6px 14px; border: 1.5px solid var(--bord2); background: var(--bg2);
+  flex-shrink: 0;
+}
+#inv-icon { font-size: 18px; color: var(--green); transition: color 0.3s; }
+.inv-title { font-family: 'Bebas Neue', sans-serif; font-size: 13px; letter-spacing: 0.12em; color: var(--yellow); }
+.inv-note  { font-size: 7px; color: #2a2a44; letter-spacing: 0.14em; margin-top: 1px; }
+
+#evt-pill {
+  text-align: right; flex-shrink: 0;
+}
+#evt-big { font-family: 'Bebas Neue', sans-serif; font-size: 32px; color: var(--text); line-height: 1; }
+#evt-lbl { font-size: 7.5px; color: var(--dim2); letter-spacing: 0.18em; }
+
+/* ── THREE SCREENS ── */
+#screens {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  overflow: hidden; min-height: 0;
+}
+
+.screen {
+  display: flex; flex-direction: column;
+  border-right: 2px solid var(--border);
+  overflow: hidden; position: relative;
+  transition: opacity 0.4s;
+}
+.screen:last-child { border-right: none; }
+.screen.offline { opacity: 0.55; }
+
+/* fake game chrome */
+.game-chrome {
+  background: #080810;
+  border-bottom: 1px solid var(--bord2);
+  padding: 5px 10px;
+  display: flex; align-items: center; gap: 7px;
+  flex-shrink: 0;
+}
+.gc-dots { display: flex; gap: 4px; }
+.gc-dot  { width: 7px; height: 7px; border-radius: 50%; }
+.gc-dot.r { background: #FF5F56; }
+.gc-dot.y { background: #FFBD2E; }
+.gc-dot.g { background: #27C93F; }
+.gc-url {
+  flex: 1; font-size: 8px; color: var(--dim);
+  padding: 2px 7px; background: #0a0a14; border: 1px solid #181828;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.gc-conn {
+  font-size: 7.5px; letter-spacing: 0.12em;
+  padding: 2px 6px; border: 1px solid; flex-shrink: 0;
+}
+.gc-conn.live    { border-color: var(--green);  color: var(--green); }
+.gc-conn.offline { border-color: var(--red);    color: var(--red); }
+.gc-conn.syncing { border-color: var(--yellow); color: var(--yellow); animation: blink 0.5s step-end infinite; }
+
+/* player name bar */
+.player-bar {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 6px 10px; border-bottom: 1px solid var(--border);
+  background: var(--bg2); flex-shrink: 0;
+}
+.player-name { font-family: 'Bebas Neue', sans-serif; font-size: 18px; letter-spacing: 0.1em; }
+.player-role { font-size: 7.5px; color: var(--dim); letter-spacing: 0.15em; margin-top: 1px; }
+.player-evt-n { font-family: 'Bebas Neue', sans-serif; font-size: 20px; text-align: right; }
+.player-evt-l { font-size: 7px; color: var(--dim2); letter-spacing: 0.14em; text-align: right; }
+
+/* offline banner */
+.offline-banner {
+  display: none; align-items: center; gap: 7px;
+  padding: 4px 10px; background: #140a00; border-bottom: 1px solid var(--orange);
+  font-size: 8px; color: var(--orange); letter-spacing: 0.1em; flex-shrink: 0;
+}
+.offline-banner.show { display: flex; }
+.ob-count { font-family: 'Bebas Neue', sans-serif; font-size: 14px; color: var(--orange); margin-left: auto; }
+
+/* scan line */
+.scan { position: absolute; top: 0; left: 0; right: 0; height: 2px; pointer-events: none; }
+.scan.active { background: var(--yellow); animation: scanAnim 0.8s linear infinite; }
+.scan.done   { background: var(--green); animation: none; }
+@keyframes scanAnim {
+  0%   { transform: scaleX(0); transform-origin: left; }
+  50%  { transform: scaleX(1); transform-origin: left; }
+  51%  { transform: scaleX(1); transform-origin: right; }
+  100% { transform: scaleX(0); transform-origin: right; }
+}
+
+/* ── GAME BODY ── */
+.game-body { flex: 1; overflow-y: auto; overflow-x: hidden; padding: 8px 10px; }
+.game-body::-webkit-scrollbar { width: 3px; }
+.game-body::-webkit-scrollbar-thumb { background: var(--bord2); }
+
+/* ── WORLD MAP (mini) ── */
+.world-map {
+  position: relative;
+  width: 100%;
+  padding-bottom: 50%; /* 2:1 ratio */
+  background: #080812;
+  border: 1.5px solid var(--bord2);
+  margin-bottom: 8px;
+  overflow: hidden;
+}
+.map-grid {
+  position: absolute; inset: 0;
+  background-image:
+    linear-gradient(rgba(30,30,60,0.4) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(30,30,60,0.4) 1px, transparent 1px);
+  background-size: 20% 20%;
+}
+.map-zone {
+  position: absolute;
+  font-size: 7.5px; color: var(--dim2); letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.player-dot {
+  position: absolute;
+  width: 10px; height: 10px;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  transition: left 0.5s ease, top 0.5s ease;
+  border: 1.5px solid rgba(255,255,255,0.3);
+  z-index: 2;
+}
+.player-dot::after {
+  content: attr(data-label);
+  position: absolute; bottom: 120%; left: 50%; transform: translateX(-50%);
+  font-size: 7px; white-space: nowrap; letter-spacing: 0.06em;
+  font-family: 'Bebas Neue', sans-serif;
+  color: inherit;
+}
+
+.item-dot {
+  position: absolute;
+  width: 7px; height: 7px;
+  transform: translate(-50%,-50%);
+  z-index: 1;
+  transition: opacity 0.3s;
+}
+.item-dot.collected { opacity: 0; pointer-events: none; }
+.item-dot.gem    { background: var(--cyan);   border-radius: 50%; }
+.item-dot.chest  { background: var(--gold);   border-radius: 1px; }
+.item-dot.potion { background: var(--red);    border-radius: 50%; }
+
+/* ── PLAYER CARDS ── */
+.players-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; margin-bottom: 8px; }
+
+.p-card {
+  border: 1.5px solid var(--bord2);
+  padding: 7px 8px; background: var(--bg3);
+  transition: border-color 0.3s;
+}
+.p-card.dead { border-color: #2a0a0a; background: #0d0808; }
+.p-card.flash { animation: pFlash 0.6s ease; }
+@keyframes pFlash { 0% { background: rgba(0,255,136,0.15); } 100% { background: var(--bg3); } }
+@keyframes pHit   { 0% { background: rgba(255,59,92,0.25); } 100% { background: var(--bg3); } }
+.p-card.hit { animation: pHit 0.5s ease; }
+
+.p-card-name { font-family: 'Bebas Neue', sans-serif; font-size: 14px; letter-spacing: 0.08em; }
+.p-card-class { font-size: 7px; color: var(--dim); letter-spacing: 0.1em; margin-bottom: 5px; }
+
+.bar-wrap { margin-bottom: 3px; }
+.bar-label { display: flex; justify-content: space-between; font-size: 7px; color: var(--dim2); margin-bottom: 2px; }
+.bar-track { height: 4px; background: var(--border); overflow: hidden; }
+.bar-fill { height: 100%; transition: width 0.4s ease; }
+.bar-fill.hp { background: var(--hp); }
+.bar-fill.xp { background: var(--xp); }
+
+.p-card-meta { font-size: 7px; color: var(--dim2); margin-top: 5px; line-height: 1.7; }
+.p-card-score { font-family: 'Bebas Neue', sans-serif; font-size: 18px; color: var(--gold); line-height: 1; }
+
+/* ── EVENT FEED ── */
+.feed-title { font-size: 7.5px; color: var(--dim2); letter-spacing: 0.16em; margin-bottom: 3px; }
+
+.f-evt {
+  display: flex; gap: 5px; padding: 3px 0;
+  border-bottom: 1px solid #0d0d18; align-items: baseline;
+}
+.f-evt.new { animation: fNew 0.5s ease; }
+@keyframes fNew { 0% { background: rgba(255,230,0,0.08); } 100% { background: transparent; } }
+.f-icon { font-size: 10px; flex-shrink: 0; }
+.f-type { font-family: 'Bebas Neue', sans-serif; font-size: 11px; letter-spacing: 0.06em; }
+.f-detail { font-size: 7.5px; color: var(--dim); margin-left: auto; text-align: right; flex-shrink: 0; }
+
+/* stale events */
+.stale-section { margin-top: 6px; }
+.stale-title { font-size: 7.5px; color: var(--orange); letter-spacing: 0.14em; margin-bottom: 3px; }
+.stale-evt { display: flex; gap: 5px; padding: 2px 0; opacity: 0.25; border-bottom: 1px solid #0d0d12; }
+
+/* derived tag */
+.derived-tag {
+  text-align: center; font-size: 7px; color: var(--dim2);
+  letter-spacing: 0.1em; padding: 4px 0 5px;
+  border-top: 1px solid var(--border); flex-shrink: 0;
+}
+
+/* ── CONTROLS ── */
+#controls {
+  border-top: 3px solid var(--border); background: var(--bg2);
+  display: flex; align-items: stretch; flex-shrink: 0; overflow: hidden;
+}
+.cs { padding: 8px 14px; border-right: 2px solid var(--border); display: flex; flex-direction: column; justify-content: center; gap: 6px; flex-shrink: 0; }
+.cs:last-child { border-right: none; flex: 1; }
+.cs-title { font-family: 'Bebas Neue', sans-serif; font-size: 10px; letter-spacing: 0.2em; color: var(--dim); white-space: nowrap; }
+.cs-btns { display: flex; gap: 5px; flex-wrap: wrap; }
+
+.btn {
+  font-family: 'Bebas Neue', sans-serif; font-size: 12px; letter-spacing: 0.1em;
+  padding: 6px 10px; border: 2px solid; cursor: pointer; background: transparent;
+  transition: all 0.12s; white-space: nowrap;
+}
+.btn:hover:not(:disabled) { filter: brightness(1.3); transform: translateY(-1px); }
+.btn:active:not(:disabled) { transform: none; filter: brightness(0.9); }
+.btn:disabled { opacity: 0.2; cursor: not-allowed; }
+.btn.y { border-color: var(--yellow); color: var(--yellow); }
+.btn.g { border-color: var(--green);  color: var(--green); }
+.btn.r { border-color: var(--red);    color: var(--red); }
+.btn.c { border-color: var(--cyan);   color: var(--cyan); }
+.btn.p { border-color: var(--purple); color: var(--purple); }
+.btn.o { border-color: var(--orange); color: var(--orange); }
+.btn.gold { border-color: var(--gold); color: var(--gold); }
+
+/* terminal */
+#term {
+  font-family: 'Roboto Mono', monospace; font-size: 8.5px; line-height: 1.75;
+  overflow-y: auto; padding: 3px 2px; flex: 1;
+}
+#term::-webkit-scrollbar { width: 3px; }
+#term::-webkit-scrollbar-thumb { background: var(--bord2); }
+#term .ok   { color: var(--green); }
+#term .err  { color: var(--red); }
+#term .warn { color: var(--orange); }
+#term .info { color: var(--cyan); }
+#term .ev   { color: var(--purple); }
+#term .dim  { color: #252535; }
+
+/* toast */
+#toast {
+  position: fixed; bottom: 18px; left: 50%;
+  transform: translateX(-50%) translateY(60px);
+  background: var(--yellow); color: #000;
+  font-family: 'Bebas Neue', sans-serif; font-size: 15px;
+  letter-spacing: 0.1em; padding: 8px 20px;
+  pointer-events: none; opacity: 0;
+  transition: transform 0.2s ease, opacity 0.2s ease;
+  z-index: 999; white-space: nowrap;
+}
+#toast.show { transform: translateX(-50%) translateY(0); opacity: 1; }
+
+.blink { animation: blink 1s step-end infinite; }
+@keyframes blink { 0%,100%{opacity:1} 50%{opacity:0} }
+@keyframes invFlash { 0% { color: var(--green); text-shadow: 0 0 12px #00FF88; } 50% { color: #fff; } 100% { color: var(--green); } }
+.inv-flash { animation: invFlash 0.6s ease; }
+</style>
+</head>
+<body>
+<div id="app">
+
+  <!-- HEADER -->
+  <div id="header">
+    <div>
+      <div id="header-title">WORLD STATE — GLOBAL SYNC</div>
+      <div id="header-sub">GAME STATE = reduce(eventLog) · ALL SCREENS RE-RENDER · NO STATE TRANSMITTED · ONLY EVENTS</div>
+    </div>
+    <div id="inv-pill">
+      <span id="inv-icon">✓</span>
+      <div>
+        <div class="inv-title">All Screens Identical</div>
+        <div class="inv-note">UI(A) == UI(B) == UI(C) · STATE IS A FUNCTION OF THE LOG</div>
+      </div>
+    </div>
+    <div id="evt-pill">
+      <div id="evt-big">0</div>
+      <div id="evt-lbl">EVENTS IN LOG</div>
+    </div>
+  </div>
+
+  <!-- THREE GAME SCREENS -->
+  <div id="screens">
+
+    <!-- SCREEN A -->
+    <div class="screen" id="scr-a">
+      <div class="scan" id="scan-a"></div>
+      <div class="game-chrome">
+        <div class="gc-dots"><div class="gc-dot r"></div><div class="gc-dot y"></div><div class="gc-dot g"></div></div>
+        <div class="gc-url">worldstate.gg/play?session=alpha&region=us</div>
+        <div class="gc-conn live" id="conn-a">LIVE</div>
+      </div>
+      <div class="player-bar">
+        <div><div class="player-name" style="color:var(--cyan)">◈ SCREEN A</div><div class="player-role">US-EAST · PLAYER 1 VIEW</div></div>
+        <div><div class="player-evt-n" style="color:var(--cyan)" id="cn-a">0</div><div class="player-evt-l">EVENTS</div></div>
+      </div>
+      <div class="offline-banner" id="ob-a"><span class="blink">◉</span> DISCONNECTED — EVENTS QUEUED <span class="ob-count" id="obc-a">0</span></div>
+      <div class="game-body" id="gb-a"></div>
+      <div class="derived-tag">WORLD STATE = reduce(log) · PURE FUNCTION · NOT STORED</div>
+    </div>
+
+    <!-- SCREEN B -->
+    <div class="screen" id="scr-b">
+      <div class="scan" id="scan-b"></div>
+      <div class="game-chrome">
+        <div class="gc-dots"><div class="gc-dot r"></div><div class="gc-dot y"></div><div class="gc-dot g"></div></div>
+        <div class="gc-url">worldstate.gg/play?session=alpha&region=eu</div>
+        <div class="gc-conn live" id="conn-b">LIVE</div>
+      </div>
+      <div class="player-bar">
+        <div><div class="player-name" style="color:var(--purple)">◈ SCREEN B</div><div class="player-role">EU-WEST · PLAYER 2 VIEW</div></div>
+        <div><div class="player-evt-n" style="color:var(--purple)" id="cn-b">0</div><div class="player-evt-l">EVENTS</div></div>
+      </div>
+      <div class="offline-banner" id="ob-b"><span class="blink">◉</span> DISCONNECTED — EVENTS QUEUED <span class="ob-count" id="obc-b">0</span></div>
+      <div class="game-body" id="gb-b"></div>
+      <div class="derived-tag">WORLD STATE = reduce(log) · PURE FUNCTION · NOT STORED</div>
+    </div>
+
+    <!-- SCREEN C -->
+    <div class="screen" id="scr-c">
+      <div class="scan" id="scan-c"></div>
+      <div class="game-chrome">
+        <div class="gc-dots"><div class="gc-dot r"></div><div class="gc-dot y"></div><div class="gc-dot g"></div></div>
+        <div class="gc-url">worldstate.gg/play?session=alpha&region=ap</div>
+        <div class="gc-conn live" id="conn-c">LIVE</div>
+      </div>
+      <div class="player-bar">
+        <div><div class="player-name" style="color:var(--orange)">◈ SCREEN C</div><div class="player-role">AP-SOUTH · SPECTATOR VIEW</div></div>
+        <div><div class="player-evt-n" style="color:var(--orange)" id="cn-c">0</div><div class="player-evt-l">EVENTS</div></div>
+      </div>
+      <div class="offline-banner" id="ob-c"><span class="blink">◉</span> DISCONNECTED — EVENTS QUEUED <span class="ob-count" id="obc-c">0</span></div>
+      <div class="game-body" id="gb-c"></div>
+      <div class="derived-tag">WORLD STATE = reduce(log) · PURE FUNCTION · NOT STORED</div>
+    </div>
+
+  </div>
+
+  <!-- CONTROLS -->
+  <div id="controls">
+
+    <div class="cs">
+      <div class="cs-title">⚔ GAME EVENTS</div>
+      <div class="cs-btns">
+        <button class="btn y" onclick="doSeed()">▶ START GAME</button>
+        <button class="btn c" onclick="doMove()">↑ PLAYER MOVES</button>
+        <button class="btn gold" onclick="doCollect()">◆ COLLECT ITEM</button>
+        <button class="btn r" onclick="doCombat()">⚔ COMBAT</button>
+        <button class="btn p" onclick="doLevelUp()">▲ LEVEL UP</button>
+        <button class="btn o" onclick="doQuest()">✦ QUEST</button>
+        <button class="btn r" style="border-color:#222;color:#333" onclick="doClear()">✕</button>
+      </div>
+    </div>
+
+    <div class="cs">
+      <div class="cs-title">◎ DISCONNECT</div>
+      <div class="cs-btns">
+        <button class="btn c" id="tog-a" onclick="toggleScreen('a')">CUT A</button>
+        <button class="btn p" id="tog-b" onclick="toggleScreen('b')">CUT B</button>
+        <button class="btn o" id="tog-c" onclick="toggleScreen('c')">CUT C</button>
+        <button class="btn g" id="btn-sync" onclick="doSync()" disabled>↑↓ SYNC ALL</button>
+      </div>
+    </div>
+
+    <div class="cs">
+      <div class="cs-title">◎ EVENT LOG</div>
+      <div id="term"><div class="dim">// start game to begin…</div></div>
+    </div>
+
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+// ═══════════════════════════════════════════════════════════
+//  WORLD STATE — GAME SYNC VIA EVENT LOG
+//
+//  The entire game world is a pure function of the event log:
+//    worldState = eventLog.reduce(gameReducer, INITIAL_WORLD)
+//
+//  Every screen holds its own copy of the log.
+//  When an event fires, each screen replays the log
+//  and re-renders. The UI is never transmitted — only events.
+//
+//  Disconnect a screen → it falls behind.
+//  Sync → it replays missing events → world snaps back.
+// ═══════════════════════════════════════════════════════════
+
+// ── Event Types ──────────────────────────────────────────────
+const EV = {
+  GAME_STARTED:    'GAME_STARTED',
+  PLAYER_MOVED:    'PLAYER_MOVED',
+  ITEM_COLLECTED:  'ITEM_COLLECTED',
+  COMBAT_HIT:      'COMBAT_HIT',
+  PLAYER_DIED:     'PLAYER_DIED',
+  PLAYER_RESPAWN:  'PLAYER_RESPAWN',
+  LEVEL_UP:        'LEVEL_UP',
+  QUEST_COMPLETE:  'QUEST_COMPLETE',
+  ITEM_SPAWNED:    'ITEM_SPAWNED',
+};
+
+const EV_ICON = {
+  [EV.GAME_STARTED]:   '◈',
+  [EV.PLAYER_MOVED]:   '↑',
+  [EV.ITEM_COLLECTED]: '◆',
+  [EV.COMBAT_HIT]:     '⚔',
+  [EV.PLAYER_DIED]:    '☠',
+  [EV.PLAYER_RESPAWN]: '◉',
+  [EV.LEVEL_UP]:       '▲',
+  [EV.QUEST_COMPLETE]: '✦',
+  [EV.ITEM_SPAWNED]:   '✦',
+};
+
+const EV_COLOR = {
+  [EV.GAME_STARTED]:   'var(--green)',
+  [EV.PLAYER_MOVED]:   'var(--blue)',
+  [EV.ITEM_COLLECTED]: 'var(--gold)',
+  [EV.COMBAT_HIT]:     'var(--red)',
+  [EV.PLAYER_DIED]:    '#660022',
+  [EV.PLAYER_RESPAWN]: 'var(--cyan)',
+  [EV.LEVEL_UP]:       'var(--purple)',
+  [EV.QUEST_COMPLETE]: 'var(--yellow)',
+  [EV.ITEM_SPAWNED]:   'var(--cyan)',
+};
+
+// ── World definition ─────────────────────────────────────────
+const PLAYERS = ['VEGA', 'KIRA', 'DUSK'];
+const PLAYER_COLORS = { VEGA: '#4488FF', KIRA: '#BF5FFF', DUSK: '#00E5CC' };
+const PLAYER_CLASS  = { VEGA: 'WARRIOR', KIRA: 'MAGE', DUSK: 'ROGUE' };
+
+const ZONES = [
+  { id:'NORTH_FOREST', label:'NORTH FOREST', x:'15%', y:'12%' },
+  { id:'EAST_RUINS',   label:'EAST RUINS',   x:'70%', y:'18%' },
+  { id:'SWAMP',        label:'SWAMP',        x:'10%', y:'58%' },
+  { id:'CITADEL',      label:'CITADEL',      x:'60%', y:'55%' },
+  { id:'MARKET',       label:'MARKET',       x:'40%', y:'36%' },
+];
+
+// Items in the world — position as % of map
+const WORLD_ITEMS = [
+  { id:'i1', type:'gem',    x:25, y:30 },
+  { id:'i2', type:'chest',  x:70, y:25 },
+  { id:'i3', type:'potion', x:45, y:60 },
+  { id:'i4', type:'gem',    x:80, y:70 },
+  { id:'i5', type:'chest',  x:20, y:75 },
+  { id:'i6', type:'gem',    x:55, y:40 },
+];
+
+// ── Initial world state ──────────────────────────────────────
+function initialWorld() {
+  return {
+    started: false,
+    tick: 0,
+    players: {
+      VEGA: { name:'VEGA', class:'WARRIOR', hp:100, maxHp:100, xp:0, level:1, score:0, alive:true, pos:{x:30,y:40}, zone:'MARKET', kills:0, quests:0, inventory:[] },
+      KIRA: { name:'KIRA', class:'MAGE',    hp:100, maxHp:100, xp:0, level:1, score:0, alive:true, pos:{x:50,y:50}, zone:'MARKET', kills:0, quests:0, inventory:[] },
+      DUSK: { name:'DUSK', class:'ROGUE',   hp:100, maxHp:100, xp:0, level:1, score:0, alive:true, pos:{x:65,y:35}, zone:'MARKET', kills:0, quests:0, inventory:[] },
+    },
+    items: Object.fromEntries(WORLD_ITEMS.map(i => [i.id, { ...i, collected: false }])),
+    quests: [],
+    log: [],
+  };
+}
+
+// ── Pure Game Reducer ─────────────────────────────────────────
+// This is the heart of the demo.
+// worldState = eventLog.reduce(gameReducer, initialWorld())
+function gameReducer(world, evt) {
+  const p = evt.payload;
+  const w = deepClone(world);
+  w.tick++;
+
+  switch (evt.type) {
+    case EV.GAME_STARTED:
+      w.started = true;
+      break;
+
+    case EV.PLAYER_MOVED: {
+      const pl = w.players[p.player];
+      if (!pl || !pl.alive) break;
+      pl.pos = { x: p.x, y: p.y };
+      pl.zone = p.zone;
+      pl.xp   = Math.min(pl.xp + 5, xpForLevel(pl.level + 1) - 1);
+      break;
+    }
+
+    case EV.ITEM_COLLECTED: {
+      const pl = w.players[p.player];
+      if (!pl || !pl.alive) break;
+      const item = w.items[p.itemId];
+      if (item) item.collected = true;
+      const reward = { gem:50, chest:200, potion:30 }[p.itemType] || 20;
+      pl.score += reward;
+      pl.xp    += { gem:20, chest:80, potion:10 }[p.itemType] || 10;
+      pl.inventory.push(p.itemType);
+      if (p.itemType === 'potion') pl.hp = Math.min(pl.hp + 40, pl.maxHp);
+      break;
+    }
+
+    case EV.COMBAT_HIT: {
+      const attacker = w.players[p.attacker];
+      const target   = w.players[p.target];
+      if (!attacker || !target || !target.alive) break;
+      target.hp = Math.max(0, target.hp - p.dmg);
+      attacker.xp += 30;
+      attacker.score += p.dmg * 2;
+      if (target.hp <= 0) {
+        target.alive = false;
+        attacker.kills++;
+        attacker.score += 300;
+        attacker.xp   += 150;
+        // auto-respawn after tracking in a future PLAYER_DIED
+      }
+      break;
+    }
+
+    case EV.PLAYER_DIED: {
+      const pl = w.players[p.player];
+      if (pl) { pl.alive = false; pl.hp = 0; }
+      break;
+    }
+
+    case EV.PLAYER_RESPAWN: {
+      const pl = w.players[p.player];
+      if (pl) { pl.alive = true; pl.hp = Math.floor(pl.maxHp * 0.6); pl.pos = { x:50, y:50 }; pl.zone = 'MARKET'; }
+      break;
+    }
+
+    case EV.LEVEL_UP: {
+      const pl = w.players[p.player];
+      if (!pl) break;
+      pl.level++;
+      pl.maxHp += 20;
+      pl.hp    = pl.maxHp;
+      pl.xp    = 0;
+      pl.score += 500;
+      break;
+    }
+
+    case EV.QUEST_COMPLETE: {
+      const pl = w.players[p.player];
+      if (!pl) break;
+      pl.quests++;
+      pl.score += 1000;
+      pl.xp    += 200;
+      w.quests.push({ player: p.player, quest: p.quest, tick: w.tick });
+      break;
+    }
+
+    case EV.ITEM_SPAWNED: {
+      // Respawn a collected item at a new position
+      const item = w.items[p.itemId];
+      if (item) { item.collected = false; item.x = p.x; item.y = p.y; }
+      break;
+    }
+  }
+
+  // Level-up check
+  for (const pid in w.players) {
+    const pl = w.players[pid];
+    if (pl.alive && pl.xp >= xpForLevel(pl.level + 1)) {
+      pl.level++;
+      pl.maxHp += 20;
+      pl.hp = pl.maxHp;
+      pl.xp = 0;
+      pl.score += 500;
+    }
+  }
+
+  return w;
+}
+
+function xpForLevel(lvl) { return lvl * lvl * 100; }
+
+function deepClone(obj) { return JSON.parse(JSON.stringify(obj)); }
+
+// Derive world from a log slice
+function deriveWorld(log) {
+  return log.reduce(gameReducer, initialWorld());
+}
+
+// ── State ─────────────────────────────────────────────────────
+let masterLog = [];
+let seq = 0;
+
+const screens = {
+  a: { log: [], offline: false, queue: [], color:'var(--cyan)',   label:'SCREEN A' },
+  b: { log: [], offline: false, queue: [], color:'var(--purple)', label:'SCREEN B' },
+  c: { log: [], offline: false, queue: [], color:'var(--orange)', label:'SCREEN C' },
+};
+
+// ── Event factory ─────────────────────────────────────────────
+function mkEvent(type, payload) {
+  return { id:`E${String(++seq).padStart(4,'0')}`, type, payload, ts: new Date().toISOString() };
+}
+
+// ── Dispatch ──────────────────────────────────────────────────
+function dispatch(evt) {
+  masterLog.push(evt);
+  ['a','b','c'].forEach(sid => {
+    const s = screens[sid];
+    if (s.offline) {
+      s.queue.push(evt);
+      tlog('warn', `[${s.label}] ${evt.id} queued — offline`);
+    } else {
+      s.log.push(evt);
+    }
+  });
+  tlog('ev', `[LOG] +${evt.type.replace(/_/g,' ')} ${evt.id}`);
+  renderAll(evt.id);
+  checkInvariant();
+  updateSyncBtn();
+}
+
+// ── RENDER ────────────────────────────────────────────────────
+function renderAll(flashId = null) {
+  document.getElementById('evt-big').textContent = masterLog.length;
+  ['a','b','c'].forEach(sid => renderScreen(sid, flashId));
+  checkInvariant();
+}
+
+function renderScreen(sid, flashId = null) {
+  const s = screens[sid];
+  const world = deriveWorld(s.log);
+  const missing = masterLog.filter(e => !s.log.find(x => x.id === e.id));
+
+  // Conn
+  const connEl = document.getElementById(`conn-${sid}`);
+  connEl.textContent = s.offline ? 'OFFLINE' : 'LIVE';
+  connEl.className = `gc-conn ${s.offline ? 'offline' : 'live'}`;
+  document.getElementById(`scr-${sid}`).classList.toggle('offline', s.offline);
+
+  // Offline banner
+  const ob = document.getElementById(`ob-${sid}`);
+  document.getElementById(`obc-${sid}`).textContent = s.queue.length;
+  ob.classList.toggle('show', s.queue.length > 0 || s.offline);
+
+  // Event count
+  document.getElementById(`cn-${sid}`).textContent = s.log.length;
+
+  if (!world.started) {
+    document.getElementById(`gb-${sid}`).innerHTML = `
+      <div style="text-align:center;padding:24px 10px;color:var(--dim2)">
+        <div style="font-family:'Bebas Neue',sans-serif;font-size:32px;letter-spacing:0.1em;color:#1a1a2e">WORLD OFFLINE</div>
+        <div style="font-size:8px;letter-spacing:0.14em;margin-top:6px">EMIT GAME_STARTED TO INITIALIZE</div>
+      </div>`;
+    return;
+  }
+
+  // Build world map HTML
+  const playerDots = PLAYERS.map(pid => {
+    const pl = world.players[pid];
+    const col = PLAYER_COLORS[pid];
+    return pl.alive
+      ? `<div class="player-dot" style="left:${pl.pos.x}%;top:${pl.pos.y}%;background:${col};box-shadow:0 0 6px ${col}" data-label="${pid}"></div>`
+      : `<div class="player-dot" style="left:${pl.pos.x}%;top:${pl.pos.y}%;background:#330011;border-color:#660022" data-label="☠${pid}"></div>`;
+  }).join('');
+
+  const itemDots = Object.values(world.items).map(item =>
+    `<div class="item-dot ${item.type}${item.collected?' collected':''}" style="left:${item.x}%;top:${item.y}%"></div>`
+  ).join('');
+
+  const zoneTags = ZONES.map(z =>
+    `<div class="map-zone" style="left:${z.x};top:${z.y}">${z.label}</div>`
+  ).join('');
+
+  const mapHtml = `<div class="world-map">
+    <div class="map-grid"></div>
+    ${zoneTags}${itemDots}${playerDots}
+  </div>`;
+
+  // Player cards
+  const cardsHtml = `<div class="players-grid">` +
+    PLAYERS.map(pid => {
+      const pl = world.players[pid];
+      const col = PLAYER_COLORS[pid];
+      const xpNeeded = xpForLevel(pl.level + 1);
+      const hpPct = (pl.hp / pl.maxHp * 100).toFixed(1);
+      const xpPct = (pl.xp / xpNeeded * 100).toFixed(1);
+      const isFlash = flashId && s.log.find(e => e.id === flashId && e.payload && (e.payload.player === pid || e.payload.attacker === pid || e.payload.target === pid));
+      const wasHit  = flashId && s.log.find(e => e.id === flashId && e.payload && e.payload.target === pid);
+
+      return `<div class="p-card${!pl.alive?' dead':''}${isFlash&&!wasHit?' flash':''}${wasHit?' hit':''}">
+        <div class="p-card-name" style="color:${col}">${pl.name}</div>
+        <div class="p-card-class">${pl.class} · LVL ${pl.level}</div>
+        <div class="bar-wrap">
+          <div class="bar-label"><span>HP</span><span>${pl.hp}/${pl.maxHp}</span></div>
+          <div class="bar-track"><div class="bar-fill hp" style="width:${hpPct}%"></div></div>
+        </div>
+        <div class="bar-wrap">
+          <div class="bar-label"><span>XP</span><span>${pl.xp}/${xpNeeded}</span></div>
+          <div class="bar-track"><div class="bar-fill xp" style="width:${xpPct}%"></div></div>
+        </div>
+        <div class="p-card-score">${pl.score.toLocaleString()}</div>
+        <div class="p-card-meta">${pl.alive?pl.zone:'DEAD · RESPAWN'} · ${pl.kills}K ${pl.quests}Q · ${pl.inventory.length} items</div>
+      </div>`;
+    }).join('') +
+  `</div>`;
+
+  // Feed
+  const feed = s.log.slice(-6).reverse();
+  const feedHtml = `<div class="feed-title">RECENT EVENTS THIS SCREEN HAS SEEN</div>` +
+    (feed.length === 0
+      ? `<div style="font-size:8px;color:#1a1a2a;padding:4px 0">// no events</div>`
+      : feed.map(e => {
+          const col = EV_COLOR[e.type] || '#fff';
+          const icon = EV_ICON[e.type] || '?';
+          const p = e.payload || {};
+          const detail = p.player || p.attacker || '';
+          return `<div class="f-evt${e.id===flashId?' new':''}">
+            <span class="f-icon" style="color:${col}">${icon}</span>
+            <span class="f-type" style="color:${col}">${e.type.replace(/_/g,' ')}</span>
+            <span class="f-detail">${detail} · ${e.id}</span>
+          </div>`;
+        }).join('')
+    );
+
+  // Stale
+  const staleHtml = missing.length > 0
+    ? `<div class="stale-section">
+        <div class="stale-title">▸ ${missing.length} EVENTS NOT YET SEEN (QUEUED ON SERVER)</div>
+        ${missing.slice(0,4).map(e =>
+          `<div class="stale-evt">
+            <span class="f-icon" style="color:#1a1a2a">${EV_ICON[e.type]||'?'}</span>
+            <span class="f-type" style="color:#1e1e30">${e.type.replace(/_/g,' ')}</span>
+            <span class="f-detail" style="color:#16161e">${e.id}</span>
+          </div>`
+        ).join('')}
+        ${missing.length > 4 ? `<div style="font-size:7px;color:#1e1e2e;padding:2px 0">+${missing.length-4} more…</div>` : ''}
+      </div>`
+    : '';
+
+  document.getElementById(`gb-${sid}`).innerHTML = mapHtml + cardsHtml + feedHtml + staleHtml;
+}
+
+// ── Invariant ─────────────────────────────────────────────────
+function checkInvariant() {
+  const synced = ['a','b','c'].filter(sid => !screens[sid].offline && screens[sid].queue.length === 0);
+  let allMatch = true;
+  if (synced.length > 1 && masterLog.length > 0) {
+    const ref = JSON.stringify(deriveWorld(screens[synced[0]].log).players);
+    allMatch = synced.every(sid => JSON.stringify(deriveWorld(screens[sid].log).players) === ref);
+  }
+  const anyOffline = ['a','b','c'].some(sid => screens[sid].offline || screens[sid].queue.length > 0);
+  const icon = document.getElementById('inv-icon');
+  if (!anyOffline && allMatch && masterLog.length > 0) {
+    icon.textContent = '✓'; icon.style.color = 'var(--green)';
+  } else if (anyOffline) {
+    icon.textContent = '⚡'; icon.style.color = 'var(--orange)';
+  } else {
+    icon.textContent = allMatch ? '✓' : '✗';
+    icon.style.color = allMatch ? 'var(--green)' : 'var(--red)';
+  }
+}
+
+function updateSyncBtn() {
+  const needs = ['a','b','c'].some(sid => screens[sid].queue.length > 0);
+  document.getElementById('btn-sync').disabled = !needs;
+}
+
+// ── Terminal ──────────────────────────────────────────────────
+let tlines = [];
+function tlog(cls, msg) {
+  const ts = new Date().toTimeString().slice(0,8);
+  tlines.push({ cls, msg: `[${ts}] ${msg}` });
+  if (tlines.length > 80) tlines = tlines.slice(-80);
+  const el = document.getElementById('term');
+  el.innerHTML = tlines.slice(-16).map(l => `<div class="${l.cls}">${l.msg}</div>`).join('');
+  el.scrollTop = el.scrollHeight;
+}
+
+// ── GAME ACTIONS ──────────────────────────────────────────────
+
+function doSeed() {
+  if (masterLog.length > 0) return toast('CLEAR FIRST');
+  const script = [
+    mkEvent(EV.GAME_STARTED, {}),
+    mkEvent(EV.PLAYER_MOVED, { player:'VEGA', x:25, y:35, zone:'NORTH_FOREST' }),
+    mkEvent(EV.PLAYER_MOVED, { player:'KIRA', x:70, y:20, zone:'EAST_RUINS' }),
+    mkEvent(EV.PLAYER_MOVED, { player:'DUSK', x:60, y:60, zone:'CITADEL' }),
+    mkEvent(EV.ITEM_COLLECTED, { player:'VEGA', itemId:'i1', itemType:'gem' }),
+    mkEvent(EV.ITEM_COLLECTED, { player:'KIRA', itemId:'i2', itemType:'chest' }),
+    mkEvent(EV.COMBAT_HIT, { attacker:'DUSK', target:'VEGA', dmg:25 }),
+    mkEvent(EV.ITEM_COLLECTED, { player:'VEGA', itemId:'i3', itemType:'potion' }),
+    mkEvent(EV.QUEST_COMPLETE, { player:'KIRA', quest:'RUINS EXPLORATION' }),
+  ];
+  tlog('ev', '[SEED] Broadcasting game session to all screens…');
+  let i = 0;
+  const run = () => {
+    if (i < script.length) { dispatch(script[i++]); setTimeout(run, 320); }
+    else {
+      tlog('ok', '[SEED] All 3 screens rendered from same event log');
+      tlog('ok', '[SEED] No world state transmitted — only events');
+      tlog('ok', '[SEED] screen.worldState = reduce(log, gameReducer)');
+      toast('GAME STARTED — ALL 3 SCREENS IDENTICAL · ZERO STATE SENT');
+    }
+  };
+  run();
+}
+
+const moveOptions = [
+  { player:'VEGA', x:20, y:25, zone:'NORTH_FOREST' },
+  { player:'VEGA', x:40, y:40, zone:'MARKET' },
+  { player:'KIRA', x:55, y:30, zone:'EAST_RUINS' },
+  { player:'KIRA', x:45, y:55, zone:'MARKET' },
+  { player:'DUSK', x:15, y:65, zone:'SWAMP' },
+  { player:'DUSK', x:70, y:60, zone:'CITADEL' },
+];
+let moveIdx = 0;
+
+function doMove() {
+  if (!masterLog.find(e => e.type === EV.GAME_STARTED)) return toast('START GAME FIRST');
+  const m = moveOptions[moveIdx++ % moveOptions.length];
+  dispatch(mkEvent(EV.PLAYER_MOVED, m));
+  tlog('info', `[MOVE] ${m.player} → ${m.zone} (${m.x},${m.y})`);
+}
+
+function doCollect() {
+  if (!masterLog.find(e => e.type === EV.GAME_STARTED)) return toast('START GAME FIRST');
+  const world = deriveWorld(masterLog);
+  const avail = Object.values(world.items).filter(i => !i.collected);
+  if (avail.length === 0) {
+    // Respawn all items
+    WORLD_ITEMS.forEach(i => {
+      dispatch(mkEvent(EV.ITEM_SPAWNED, { itemId: i.id, x: 10 + Math.random()*80, y: 10 + Math.random()*70 }));
+    });
+    return;
+  }
+  const item   = avail[Math.floor(Math.random() * avail.length)];
+  const alive  = PLAYERS.filter(p => world.players[p].alive);
+  const player = alive[Math.floor(Math.random() * alive.length)];
+  if (!player) return;
+  dispatch(mkEvent(EV.ITEM_COLLECTED, { player, itemId: item.id, itemType: item.type }));
+  tlog('info', `[COLLECT] ${player} picked up ${item.type} at (${Math.round(item.x)},${Math.round(item.y)})`);
+}
+
+function doCombat() {
+  if (!masterLog.find(e => e.type === EV.GAME_STARTED)) return toast('START GAME FIRST');
+  const world = deriveWorld(masterLog);
+  const alive = PLAYERS.filter(p => world.players[p].alive);
+  if (alive.length < 2) {
+    // Respawn dead players
+    PLAYERS.filter(p => !world.players[p].alive).forEach(p =>
+      dispatch(mkEvent(EV.PLAYER_RESPAWN, { player: p }))
+    );
+    return;
+  }
+  const shuffled = [...alive].sort(() => Math.random() - 0.5);
+  const attacker = shuffled[0], target = shuffled[1];
+  const dmg = 15 + Math.floor(Math.random() * 35);
+  dispatch(mkEvent(EV.COMBAT_HIT, { attacker, target, dmg }));
+  tlog('warn', `[COMBAT] ${attacker} hits ${target} for ${dmg} dmg`);
+  const world2 = deriveWorld(masterLog);
+  if (!world2.players[target].alive) {
+    tlog('err', `[COMBAT] ${target} ELIMINATED`);
+    setTimeout(() => {
+      dispatch(mkEvent(EV.PLAYER_RESPAWN, { player: target }));
+      tlog('ok', `[RESPAWN] ${target} back at MARKET`);
+    }, 900);
+  }
+}
+
+function doLevelUp() {
+  if (!masterLog.find(e => e.type === EV.GAME_STARTED)) return toast('START GAME FIRST');
+  const world  = deriveWorld(masterLog);
+  const alive  = PLAYERS.filter(p => world.players[p].alive);
+  const player = alive[Math.floor(Math.random() * alive.length)];
+  if (!player) return;
+  dispatch(mkEvent(EV.LEVEL_UP, { player }));
+  tlog('ev', `[LEVEL UP] ${player} → LVL ${world.players[player].level + 1}`);
+}
+
+function doQuest() {
+  if (!masterLog.find(e => e.type === EV.GAME_STARTED)) return toast('START GAME FIRST');
+  const world   = deriveWorld(masterLog);
+  const alive   = PLAYERS.filter(p => world.players[p].alive);
+  const player  = alive[Math.floor(Math.random() * alive.length)];
+  if (!player) return;
+  const quests  = ['DRAGON SLAIN', 'RELIC FOUND', 'DUNGEON CLEARED', 'BOSS DEFEATED', 'ARTIFACT SECURED'];
+  const quest   = quests[Math.floor(Math.random() * quests.length)];
+  dispatch(mkEvent(EV.QUEST_COMPLETE, { player, quest }));
+  tlog('ev', `[QUEST] ${player} completed: ${quest} +1000pts`);
+}
+
+function toggleScreen(sid) {
+  const s = screens[sid];
+  const btn = document.getElementById(`tog-${sid}`);
+  if (s.offline) {
+    s.offline = false;
+    btn.textContent = `CUT ${sid.toUpperCase()}`;
+    document.getElementById(`scan-${sid}`).className = 'scan';
+    tlog('ok', `[${s.label}] Reconnected — ${s.queue.length} event(s) pending sync`);
+    updateSyncBtn();
+    renderAll();
+  } else {
+    s.offline = true;
+    btn.textContent = `RESTORE ${sid.toUpperCase()}`;
+    tlog('err', `[${s.label}] Disconnected — will queue future events locally`);
+    updateSyncBtn();
+    renderAll();
+  }
+  checkInvariant();
+}
+
+function doSync() {
+  const behind = ['a','b','c'].filter(sid => screens[sid].queue.length > 0);
+  if (behind.length === 0) { toast('ALL SCREENS IN SYNC'); return; }
+
+  tlog('ev', `[SYNC] Pushing ${behind.length} screen(s) forward…`);
+  behind.forEach(sid => {
+    document.getElementById(`scan-${sid}`).className = 'scan active';
+  });
+
+  setTimeout(() => {
+    behind.forEach(sid => {
+      const s = screens[sid];
+      const gained = s.queue.length;
+      const merged = [...s.log, ...s.queue].sort((a,b) => a.id.localeCompare(b.id));
+      const seen = new Set();
+      s.log = merged.filter(e => { if (seen.has(e.id)) return false; seen.add(e.id); return true; });
+      s.queue = [];
+      tlog('ok', `[${s.label}] +${gained} events → reduce(log) → UI re-derived`);
+    });
+
+    behind.forEach(sid => {
+      document.getElementById(`scan-${sid}`).className = 'scan done';
+    });
+    setTimeout(() => behind.forEach(sid => {
+      document.getElementById(`scan-${sid}`).className = 'scan';
+    }), 1200);
+
+    tlog('ok', '[SYNC] ✓ All screens converged');
+    tlog('ok', '[SYNC] worldState = reduce(log) fired on each screen');
+    tlog('ok', '[SYNC] Zero game state transmitted — only missing events');
+
+    const icon = document.getElementById('inv-icon');
+    icon.className = 'inv-flash';
+    setTimeout(() => icon.className = '', 700);
+
+    renderAll();
+    updateSyncBtn();
+    toast('SYNCED — ALL SCREENS IDENTICAL · worldState = reduce(log)');
+  }, 650);
+}
+
+function doClear() {
+  masterLog = []; seq = 0; tlines = [];
+  ['a','b','c'].forEach(sid => {
+    screens[sid].log = []; screens[sid].queue = []; screens[sid].offline = false;
+    document.getElementById(`tog-${sid}`).textContent = `CUT ${sid.toUpperCase()}`;
+    document.getElementById(`scan-${sid}`).className = 'scan';
+  });
+  updateSyncBtn(); renderAll();
+  tlog('dim', '// cleared');
+  toast('CLEARED');
+}
+
+// ── Helpers ───────────────────────────────────────────────────
+let toastT;
+function toast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg; el.classList.add('show');
+  clearTimeout(toastT);
+  toastT = setTimeout(() => el.classList.remove('show'), 2800);
+}
+
+// ── Boot ──────────────────────────────────────────────────────
+renderAll();
+tlog('dim', '// WORLD STATE — GAME SYNC VIA EVENT LOG');
+tlog('dim', '// worldState = eventLog.reduce(gameReducer, initialWorld)');
+tlog('dim', '// ────────────────────────────────────────────────────');
+tlog('dim', '// 1. START GAME   → all 3 screens render the same world');
+tlog('dim', '// 2. CUT a screen → it falls behind, world diverges');
+tlog('dim', '// 3. Emit events  → cut screen misses them, UI goes stale');
+tlog('dim', '// 4. SYNC ALL     → missing events replayed → UI snaps back');
+tlog('dim', '// No game state ever transmitted. Only events.');
+</script>
+</body>
+</html>

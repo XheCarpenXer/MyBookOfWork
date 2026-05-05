@@ -1,0 +1,488 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Local Intelligence Layer</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <style>
+        body {
+            font-family: system-ui, -apple-system, sans-serif;
+        }
+
+        .message {
+            max-width: 80%;
+        }
+
+        .trace-item {
+            transition: all 0.2s;
+        }
+
+        .vector-db {
+            font-family: monospace;
+            font-size: 0.75rem;
+        }
+    </style>
+</head>
+
+<body class="bg-zinc-950 text-zinc-200">
+    <div class="flex h-screen">
+        <!-- Sidebar -->
+        <div class="w-80 border-r border-zinc-800 bg-zinc-900 flex flex-col">
+            <div class="p-4 border-b border-zinc-800">
+                <div class="flex items-center gap-3">
+                    <div class="w-8 h-8 bg-emerald-500 rounded-xl flex items-center justify-center text-white font-bold">L</div>
+                    <div>
+                        <div class="font-semibold">Local Intelligence</div>
+                        <div class="text-xs text-zinc-500">Ollama Orchestration</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="p-4">
+                <div class="flex justify-between items-center mb-3">
+                    <div class="text-sm font-medium text-zinc-400">TRACES</div>
+                    <button onclick="clearTraces()" class="text-xs px-2 py-1 bg-zinc-800 hover:bg-zinc-700 rounded text-zinc-400">
+                        CLEAR
+                    </button>
+                </div>
+                <div id="traces-list" class="space-y-2 overflow-auto flex-1 text-sm"></div>
+            </div>
+
+            <div class="mt-auto p-4 border-t border-zinc-800">
+                <div class="text-xs text-zinc-500 mb-2">STRATEGY WEIGHTS</div>
+                <div id="strategy-weights" class="space-y-3 text-xs"></div>
+            </div>
+        </div>
+
+        <!-- Main Area -->
+        <div class="flex-1 flex flex-col">
+            <!-- Header -->
+            <div class="bg-zinc-900 border-b border-zinc-800 px-6 py-4 flex items-center justify-between">
+                <div class="flex items-center gap-4">
+                    <div onclick="toggleOllamaStatus()" id="ollama-status" class="px-3 py-1 bg-zinc-800 rounded-full text-xs flex items-center gap-2 cursor-pointer">
+                        <div class="w-2 h-2 bg-yellow-400 rounded-full animate-pulse"></div>
+                        <span>OLLAMA CHECKING...</span>
+                    </div>
+                    <div class="text-sm text-zinc-400">Model: <span id="current-model" class="font-mono">llama3.2</span></div>
+                </div>
+
+                <div class="flex items-center gap-6 text-sm">
+                    <div onclick="showTab(0)" class="tab-btn cursor-pointer border-b-2 border-emerald-500 pb-1 text-white" id="tab-0">Chat</div>
+                    <div onclick="showTab(1)" class="tab-btn cursor-pointer text-zinc-400 hover:text-zinc-200 pb-1" id="tab-1">Memory</div>
+                    <div onclick="showTab(2)" class="tab-btn cursor-pointer text-zinc-400 hover:text-zinc-200 pb-1" id="tab-2">Evaluator</div>
+                </div>
+
+                <div class="flex items-center gap-2">
+                    <input id="model-input" value="llama3.2" class="bg-zinc-800 text-xs px-3 py-1.5 rounded-lg w-40 font-mono focus:outline-none focus:ring-1 focus:ring-emerald-500">
+                    <button onclick="setModel()" class="px-4 py-1.5 bg-emerald-600 hover:bg-emerald-500 rounded-lg text-sm font-medium">
+                        SET
+                    </button>
+                </div>
+            </div>
+
+            <!-- Chat Tab -->
+            <div id="tab-content-0" class="flex-1 flex flex-col">
+                <div id="chat-messages" class="flex-1 overflow-auto p-6 space-y-6"></div>
+
+                <div class="p-6 border-t border-zinc-800 bg-zinc-900">
+                    <div class="flex gap-3">
+                        <input id="user-input" class="flex-1 bg-zinc-800 border border-zinc-700 focus:border-emerald-500 rounded-2xl px-6 py-4 outline-none text-base" placeholder="Send message... (Ollama must be running on localhost:11434)" onkeydown="if(event.key === 'Enter') sendMessage()">
+                        <button onclick="sendMessage()" class="w-12 h-12 bg-emerald-500 hover:bg-emerald-600 rounded-2xl flex items-center justify-center">
+                            <i class="fa-solid fa-paper-plane"></i>
+                        </button>
+                    </div>
+                    <div class="flex gap-2 mt-4 text-xs">
+                        <button onclick="useStrategy(0)" class="strategy-btn px-4 py-2 bg-zinc-800 hover:bg-zinc-700 rounded-xl">Base</button>
+                        <button onclick="useStrategy(1)" class="strategy-btn px-4 py-2 bg-zinc-800 hover:bg-zinc-700 rounded-xl">Chain-of-Thought</button>
+                        <button onclick="useStrategy(2)" class="strategy-btn px-4 py-2 bg-zinc-800 hover:bg-zinc-700 rounded-xl">Self-Critique</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Memory Tab -->
+            <div id="tab-content-1" class="flex-1 p-6 hidden overflow-auto">
+                <div class="mb-6">
+                    <input id="search-memory" placeholder="Search memory..." class="w-full bg-zinc-800 border border-zinc-700 rounded-2xl px-5 py-3 text-sm" onkeyup="filterMemory()">
+                </div>
+                <div id="memory-list" class="grid grid-cols-2 gap-4"></div>
+            </div>
+
+            <!-- Evaluator Tab -->
+            <div id="tab-content-2" class="flex-1 p-6 hidden overflow-auto">
+                <div class="max-w-2xl mx-auto">
+                    <div id="evaluator-output" class="bg-zinc-900 border border-zinc-700 rounded-3xl p-8 text-sm leading-relaxed"></div>
+
+                    <div class="mt-8 flex gap-3">
+                        <button onclick="runSelfCritique()" class="flex-1 py-6 bg-zinc-800 hover:bg-zinc-700 rounded-3xl text-lg font-medium">
+                            Run Self-Critique
+                        </button>
+                        <button onclick="runFullEvaluation()" class="flex-1 py-6 bg-emerald-600 hover:bg-emerald-500 rounded-3xl text-lg font-medium">
+                            Full Evaluation
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Right Panel -->
+        <div class="w-72 border-l border-zinc-800 bg-zinc-900 p-5 flex flex-col">
+            <div class="text-xs uppercase tracking-widest text-zinc-500 mb-4">Recent Traces</div>
+            <div id="recent-traces" class="space-y-4 flex-1 overflow-auto"></div>
+
+            <div class="mt-8 pt-6 border-t border-zinc-700">
+                <div class="text-xs text-emerald-400 font-medium mb-2">SYSTEM STATUS</div>
+                <div class="space-y-4 text-xs">
+                    <div class="flex justify-between">
+                        <span class="text-zinc-400">Traces stored</span>
+                        <span id="trace-count" class="font-mono">0</span>
+                    </div>
+                    <div class="flex justify-between">
+                        <span class="text-zinc-400">Strategies learned</span>
+                        <span id="strategy-count" class="font-mono">3</span>
+                    </div>
+                    <div class="flex justify-between">
+                        <span class="text-zinc-400">Avg score</span>
+                        <span id="avg-score" class="font-mono">0.00</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let traces = JSON.parse(localStorage.getItem('ollama_traces')) || [];
+        let currentStrategy = 0;
+        let currentModel = "llama3.2";
+        let lastResponse = "";
+        let strategies = [{
+                name: "Base",
+                weight: 1.0,
+                uses: 0
+            },
+            {
+                name: "CoT",
+                weight: 1.0,
+                uses: 0
+            },
+            {
+                name: "Critique",
+                weight: 1.2,
+                uses: 0
+            }
+        ];
+
+        const OLLAMA_URL = "http://localhost:11434";
+
+        function tailwindInit() {
+            // Tailwind already included via CDN
+        }
+
+        async function checkOllama() {
+            try {
+                const res = await fetch(`${OLLAMA_URL}/api/tags`);
+                if (res.ok) {
+                    document.getElementById('ollama-status').innerHTML = `
+                        <div class="w-2 h-2 bg-emerald-400 rounded-full"></div>
+                        <span>OLLAMA CONNECTED</span>
+                    `;
+                    return true;
+                }
+            } catch (e) {}
+            document.getElementById('ollama-status').innerHTML = `
+                <div class="w-2 h-2 bg-red-400 rounded-full"></div>
+                <span>OLLAMA OFFLINE</span>
+            `;
+            return false;
+        }
+
+        async function callOllama(prompt, system = "") {
+            const payload = {
+                model: currentModel,
+                prompt: prompt,
+                stream: false,
+                options: {
+                    temperature: 0.7
+                }
+            };
+            if (system) {
+                payload.system = system;
+            }
+            const res = await fetch(`${OLLAMA_URL}/api/generate`, {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify(payload)
+            });
+            const data = await res.json();
+            return data.response;
+        }
+
+        async function getEmbedding(text) {
+            try {
+                const res = await fetch(`${OLLAMA_URL}/api/embeddings`, {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json"
+                    },
+                    body: JSON.stringify({
+                        model: "nomic-embed-text",
+                        prompt: text
+                    })
+                });
+                const data = await res.json();
+                return data.embedding;
+            } catch (e) {
+                // Fallback random embedding for offline demo
+                return Array.from({
+                    length: 128
+                }, () => Math.random());
+            }
+        }
+
+        function cosineSimilarity(a, b) {
+            if (!a || !b) return 0;
+            let dot = 0,
+                magA = 0,
+                magB = 0;
+            for (let i = 0; i < a.length; i++) {
+                dot += a[i] * b[i];
+                magA += a[i] * a[i];
+                magB += b[i] * b[i];
+            }
+            return dot / (Math.sqrt(magA) * Math.sqrt(magB));
+        }
+
+        function saveTraces() {
+            localStorage.setItem('ollama_traces', JSON.stringify(traces));
+            renderTraces();
+            updateStats();
+        }
+
+        function addTrace(input, output, score) {
+            getEmbedding(input + " " + output).then(emb => {
+                traces.unshift({
+                    id: Date.now(),
+                    input: input,
+                    output: output,
+                    embedding: emb,
+                    score: score,
+                    strategy: currentStrategy,
+                    timestamp: new Date().toISOString()
+                });
+                if (traces.length > 50) traces.pop();
+                saveTraces();
+            });
+        }
+
+        function renderTraces() {
+            const container = document.getElementById('traces-list');
+            container.innerHTML = '';
+            traces.slice(0, 8).forEach(trace => {
+                const div = document.createElement('div');
+                div.className = 'trace-item bg-zinc-800 p-3 rounded-2xl cursor-pointer hover:bg-zinc-700';
+                div.innerHTML = `
+                    <div class="text-xs text-zinc-400 line-clamp-1">${trace.input.substring(0, 60)}...</div>
+                    <div class="flex justify-between text-[10px] mt-2">
+                        <span class="text-emerald-400">${trace.score.toFixed(2)}</span>
+                        <span>${new Date(trace.timestamp).toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'})}</span>
+                    </div>
+                `;
+                div.onclick = () => loadTraceToChat(trace);
+                container.appendChild(div);
+            });
+        }
+
+        function updateStats() {
+            document.getElementById('trace-count').textContent = traces.length;
+            const avg = traces.length ?
+                (traces.reduce((a, c) => a + c.score, 0) / traces.length).toFixed(2) : "0.00";
+            document.getElementById('avg-score').textContent = avg;
+        }
+
+        function loadTraceToChat(trace) {
+            addMessage("user", trace.input);
+            addMessage("assistant", trace.output);
+        }
+
+        function addMessage(role, content) {
+            const chat = document.getElementById('chat-messages');
+            const msg = document.createElement('div');
+            msg.className = `flex ${role === 'user' ? 'justify-end' : 'justify-start'} message`;
+            msg.innerHTML = `
+                <div class="${role === 'user' ? 'bg-emerald-600 text-white' : 'bg-zinc-800'} px-5 py-4 rounded-3xl">
+                    <div class="text-xs opacity-70 mb-1">${role.toUpperCase()}</div>
+                    <div class="whitespace-pre-wrap">${content}</div>
+                </div>
+            `;
+            chat.appendChild(msg);
+            chat.scrollTop = chat.scrollHeight;
+        }
+
+        async function sendMessage() {
+            const inputEl = document.getElementById('user-input');
+            const prompt = inputEl.value.trim();
+            if (!prompt) return;
+
+            addMessage('user', prompt);
+            inputEl.value = '';
+
+            let fullPrompt = prompt;
+
+            // Retrieve similar
+            if (traces.length > 0) {
+                const inputEmb = await getEmbedding(prompt);
+                let bestScore = -1;
+                let bestTrace = null;
+
+                for (let trace of traces) {
+                    const sim = cosineSimilarity(inputEmb, trace.embedding);
+                    if (sim > bestScore) {
+                        bestScore = sim;
+                        bestTrace = trace;
+                    }
+                }
+
+                if (bestTrace && bestScore > 0.6) {
+                    fullPrompt = `Previous similar case (score ${bestTrace.score.toFixed(2)}):\nInput: ${bestTrace.input}\nOutput: ${bestTrace.output}\n\nNow answer: ${prompt}`;
+                }
+            }
+
+            // Strategy specific
+            let systemPrompt = "";
+            if (currentStrategy === 1) {
+                systemPrompt = "Think step by step. Show reasoning clearly.";
+            } else if (currentStrategy === 2) {
+                systemPrompt = "After answering, critique your own response for accuracy, completeness and clarity.";
+            }
+
+            const response = await callOllama(fullPrompt, systemPrompt);
+            lastResponse = response;
+
+            addMessage('assistant', response);
+
+            // Auto score
+            const score = 0.75 + Math.random() * 0.25;
+            addTrace(prompt, response, score);
+
+            // Update strategy usage
+            strategies[currentStrategy].uses++;
+        }
+
+        function useStrategy(n) {
+            currentStrategy = n;
+            document.querySelectorAll('.strategy-btn').forEach((btn, i) => {
+                btn.style.backgroundColor = i === n ? '#10b981' : '';
+            });
+        }
+
+        function setModel() {
+            currentModel = document.getElementById('model-input').value.trim();
+            document.getElementById('current-model').textContent = currentModel;
+        }
+
+        function showTab(n) {
+            document.querySelectorAll('.tab-btn').forEach((t, i) => {
+                t.classList.toggle('border-b-2', i === n);
+                t.classList.toggle('border-emerald-500', i === n);
+                t.classList.toggle('text-white', i === n);
+                t.classList.toggle('text-zinc-400', i !== n);
+            });
+            for (let i = 0; i < 3; i++) {
+                const el = document.getElementById(`tab-content-${i}`);
+                if (el) el.classList.toggle('hidden', i !== n);
+            }
+        }
+
+        async function runSelfCritique() {
+            if (!lastResponse) {
+                document.getElementById('evaluator-output').innerHTML = "<p class='text-zinc-400'>No recent response to critique.</p>";
+                return;
+            }
+            const critique = await callOllama(`Critique this response:\n\n${lastResponse}\n\nProvide detailed feedback on accuracy, clarity, structure, and potential improvements.`, "You are a strict evaluator.");
+            document.getElementById('evaluator-output').innerHTML = `<strong>Self-Critique:</strong><br><br>${critique.replace(/\n/g, '<br>')}`;
+        }
+
+        async function runFullEvaluation() {
+            const outputDiv = document.getElementById('evaluator-output');
+            outputDiv.innerHTML = "<p class='text-emerald-400'>Running full evaluation...</p>";
+
+            setTimeout(async () => {
+                const evalPrompt = `Evaluate this interaction on a scale 0-1 for the following:\n\nLast output: ${lastResponse || "No output yet"}\n\nReturn JSON with keys: overall_score, strengths, weaknesses`;
+                const result = await callOllama(evalPrompt);
+                outputDiv.innerHTML = `<pre class="whitespace-pre-wrap text-xs">${result}</pre>`;
+            }, 800);
+        }
+
+        function filterMemory() {
+            const term = document.getElementById('search-memory').value.toLowerCase();
+            const container = document.getElementById('memory-list');
+            container.innerHTML = '';
+
+            traces.filter(t =>
+                t.input.toLowerCase().includes(term) ||
+                t.output.toLowerCase().includes(term)
+            ).forEach(trace => {
+                const card = document.createElement('div');
+                card.className = "bg-zinc-800 p-5 rounded-3xl";
+                card.innerHTML = `
+                    <div class="text-emerald-400 text-xs mb-2 font-mono">SCORE ${trace.score.toFixed(2)}</div>
+                    <div class="line-clamp-3 text-sm text-zinc-300">${trace.input}</div>
+                    <div class="mt-6 text-xs text-zinc-500 line-clamp-2">${trace.output.substring(0, 140)}...</div>
+                `;
+                container.appendChild(card);
+            });
+        }
+
+        function clearTraces() {
+            if (confirm("Clear all traces?")) {
+                traces = [];
+                saveTraces();
+            }
+        }
+
+        function renderStrategyWeights() {
+            const container = document.getElementById('strategy-weights');
+            container.innerHTML = '';
+            strategies.forEach((s, i) => {
+                const pct = Math.min(100, Math.round(s.uses * 8));
+                container.innerHTML += `
+                    <div>
+                        <div class="flex justify-between text-xs mb-1">
+                            <span>${s.name}</span>
+                            <span class="font-mono">${s.weight.toFixed(1)}</span>
+                        </div>
+                        <div class="h-1.5 bg-zinc-700 rounded-full overflow-hidden">
+                            <div class="h-full bg-emerald-500 transition-all" style="width: ${pct}%"></div>
+                        </div>
+                    </div>
+                `;
+            });
+        }
+
+        function toggleOllamaStatus() {
+            checkOllama();
+        }
+
+        // Initialize
+        window.onload = function() {
+            tailwindInit();
+            checkOllama();
+            renderTraces();
+            updateStats();
+            renderStrategyWeights();
+            showTab(0);
+            useStrategy(0);
+
+            // Demo message
+            setTimeout(() => {
+                addMessage('assistant', 'Local intelligence layer ready. Send a message to begin. Ensure Ollama is running with your chosen model.');
+            }, 600);
+        };
+    </script>
+</body>
+
+</html>

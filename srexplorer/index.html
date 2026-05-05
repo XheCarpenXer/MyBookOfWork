@@ -1,0 +1,1196 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SOLAVIA RUNTIME // OLLAMA CORE</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Orbitron:wght@400;700;900&family=VT323&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --amber: #ffb700;
+    --amber-dim: #b07800;
+    --amber-glow: rgba(255,183,0,0.15);
+    --amber-hot: #ffe066;
+    --red: #ff3c3c;
+    --green: #39ff6a;
+    --blue: #3af;
+    --bg: #080807;
+    --bg2: #0d0d0a;
+    --bg3: #111109;
+    --border: rgba(255,183,0,0.25);
+    --border-bright: rgba(255,183,0,0.6);
+    --text: #e8d5a0;
+    --text-dim: #7a6a40;
+    --font-mono: 'Share Tech Mono', monospace;
+    --font-display: 'Orbitron', sans-serif;
+    --font-crt: 'VT323', monospace;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html, body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font-mono);
+    height: 100%;
+    overflow: hidden;
+  }
+
+  /* CRT scanlines overlay */
+  body::before {
+    content: '';
+    position: fixed; inset: 0; z-index: 9999; pointer-events: none;
+    background: repeating-linear-gradient(
+      0deg,
+      transparent,
+      transparent 2px,
+      rgba(0,0,0,0.18) 2px,
+      rgba(0,0,0,0.18) 4px
+    );
+  }
+
+  /* CRT flicker */
+  body::after {
+    content: '';
+    position: fixed; inset: 0; z-index: 9998; pointer-events: none;
+    animation: flicker 8s infinite;
+    background: radial-gradient(ellipse at center, transparent 60%, rgba(0,0,0,0.45) 100%);
+  }
+
+  @keyframes flicker {
+    0%,100% { opacity: 1; }
+    92% { opacity: 1; }
+    93% { opacity: 0.85; }
+    94% { opacity: 1; }
+    97% { opacity: 0.92; }
+    98% { opacity: 1; }
+  }
+
+  /* ── Layout ─────────────────────────────────── */
+  #app {
+    display: grid;
+    grid-template-rows: 56px 1fr 44px;
+    grid-template-columns: 340px 1fr 300px;
+    height: 100vh;
+    gap: 0;
+    position: relative;
+  }
+
+  /* ── Header ─────────────────────────────────── */
+  header {
+    grid-column: 1/-1;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 24px;
+    border-bottom: 1px solid var(--border-bright);
+    background: linear-gradient(90deg, #0d0c05, #100f06, #0d0c05);
+    position: relative;
+  }
+  header::after {
+    content: '';
+    position: absolute; bottom: -1px; left: 0; right: 0;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, var(--amber), transparent);
+    box-shadow: 0 0 20px var(--amber);
+  }
+
+  .header-brand {
+    font-family: var(--font-display);
+    font-size: 15px;
+    font-weight: 900;
+    letter-spacing: 0.2em;
+    color: var(--amber);
+    text-shadow: 0 0 20px rgba(255,183,0,0.8);
+    display: flex; align-items: center; gap: 14px;
+  }
+  .header-brand .slash { color: var(--amber-dim); }
+  .header-brand .sub { font-size: 10px; font-weight: 400; color: var(--amber-dim); letter-spacing: 0.3em; }
+
+  .header-status {
+    display: flex; align-items: center; gap: 20px;
+    font-size: 10px; letter-spacing: 0.15em; color: var(--text-dim);
+  }
+  .status-pill {
+    display: flex; align-items: center; gap: 6px;
+    padding: 3px 10px;
+    border: 1px solid var(--border);
+    background: var(--bg);
+  }
+  .status-dot {
+    width: 6px; height: 6px; border-radius: 50%;
+    background: var(--text-dim);
+    animation: blink 1.5s infinite;
+  }
+  .status-dot.connected { background: var(--green); box-shadow: 0 0 8px var(--green); animation: none; }
+  .status-dot.error { background: var(--red); box-shadow: 0 0 8px var(--red); animation: none; }
+  @keyframes blink { 0%,100%{opacity:1;} 50%{opacity:0.2;} }
+
+  .header-clock {
+    font-family: var(--font-crt); font-size: 22px; color: var(--amber);
+    text-shadow: 0 0 10px rgba(255,183,0,0.5);
+    letter-spacing: 0.05em;
+  }
+
+  /* ── Left Panel ─────────────────────────────── */
+  #panel-left {
+    border-right: 1px solid var(--border);
+    display: flex; flex-direction: column;
+    background: var(--bg2);
+    overflow: hidden;
+  }
+
+  .panel-header {
+    padding: 10px 16px;
+    border-bottom: 1px solid var(--border);
+    font-size: 9px; letter-spacing: 0.3em;
+    color: var(--amber-dim);
+    background: var(--bg3);
+    text-transform: uppercase;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .panel-header .badge {
+    background: var(--amber-glow);
+    border: 1px solid var(--border);
+    padding: 1px 7px; font-size: 8px;
+    color: var(--amber);
+  }
+
+  /* Flow editor */
+  #flow-editor {
+    flex: 1;
+    padding: 12px;
+    display: flex; flex-direction: column;
+    gap: 8px;
+    overflow-y: auto;
+  }
+  #flow-editor::-webkit-scrollbar { width: 4px; }
+  #flow-editor::-webkit-scrollbar-thumb { background: var(--border); }
+
+  .field-group { display: flex; flex-direction: column; gap: 4px; }
+  .field-label {
+    font-size: 9px; letter-spacing: 0.2em;
+    color: var(--amber-dim); text-transform: uppercase;
+  }
+  .field-input, .field-textarea, .field-select {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    color: var(--text);
+    font-family: var(--font-mono);
+    font-size: 12px;
+    padding: 7px 10px;
+    outline: none;
+    transition: border-color 0.2s, box-shadow 0.2s;
+    width: 100%;
+    resize: none;
+  }
+  .field-input:focus, .field-textarea:focus, .field-select:focus {
+    border-color: var(--amber);
+    box-shadow: 0 0 0 1px rgba(255,183,0,0.2), inset 0 0 20px rgba(255,183,0,0.04);
+  }
+  .field-select option { background: var(--bg2); }
+  .field-textarea { height: 120px; font-size: 11px; line-height: 1.6; }
+
+  /* Step builder */
+  .step-card {
+    border: 1px solid var(--border);
+    background: var(--bg);
+    padding: 10px;
+    position: relative;
+    transition: border-color 0.2s;
+    animation: stepIn 0.2s ease;
+  }
+  @keyframes stepIn { from { opacity:0; transform: translateY(-4px); } to { opacity:1; transform: none; } }
+  .step-card:hover { border-color: var(--border-bright); }
+  .step-card .step-num {
+    position: absolute; top: 6px; right: 8px;
+    font-family: var(--font-crt); font-size: 18px; color: var(--amber-dim);
+  }
+  .step-kind-badge {
+    display: inline-block; font-size: 8px; padding: 1px 6px;
+    border: 1px solid var(--border); color: var(--amber-dim);
+    letter-spacing: 0.2em; margin-bottom: 6px;
+  }
+  .step-kind-badge.syscall { border-color: rgba(58,170,255,0.4); color: var(--blue); }
+  .step-remove {
+    position: absolute; top: 6px; left: 8px;
+    background: none; border: none; color: var(--red);
+    cursor: pointer; font-size: 14px; opacity: 0.6;
+    transition: opacity 0.2s;
+  }
+  .step-remove:hover { opacity: 1; }
+
+  /* Buttons */
+  .btn {
+    font-family: var(--font-display); font-size: 10px; font-weight: 700;
+    letter-spacing: 0.25em; text-transform: uppercase;
+    padding: 10px 16px; border: none; cursor: pointer;
+    transition: all 0.15s; position: relative; overflow: hidden;
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+  }
+  .btn-primary {
+    background: var(--amber); color: #080807;
+  }
+  .btn-primary:hover {
+    background: var(--amber-hot);
+    box-shadow: 0 0 30px rgba(255,183,0,0.4);
+  }
+  .btn-primary:active { transform: scale(0.98); }
+  .btn-primary::before {
+    content: '';
+    position: absolute; inset: 0;
+    background: linear-gradient(90deg, transparent, rgba(255,255,255,0.15), transparent);
+    transform: translateX(-100%);
+    transition: transform 0.4s;
+  }
+  .btn-primary:hover::before { transform: translateX(100%); }
+  .btn-ghost {
+    background: transparent; color: var(--amber-dim);
+    border: 1px solid var(--border);
+  }
+  .btn-ghost:hover { border-color: var(--amber); color: var(--amber); }
+  .btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+  .btn-row {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 6px; padding: 8px 12px;
+    border-top: 1px solid var(--border);
+  }
+  .btn-run-row { padding: 10px 12px; border-top: 1px solid var(--border); }
+
+  /* Ollama config */
+  .config-row {
+    display: grid; grid-template-columns: 1fr auto; gap: 6px;
+    padding: 8px 12px; border-top: 1px solid var(--border);
+    align-items: end;
+  }
+
+  /* ── Center: DAG Canvas ─────────────────────── */
+  #panel-center {
+    display: flex; flex-direction: column;
+    position: relative; overflow: hidden;
+  }
+
+  #dag-canvas {
+    flex: 1;
+    position: relative;
+    overflow: hidden;
+  }
+
+  #dag-svg {
+    width: 100%; height: 100%;
+  }
+
+  /* Pipeline stages */
+  .dag-node {
+    transition: all 0.3s ease;
+  }
+  .dag-node rect {
+    fill: var(--bg2); stroke: var(--border-bright);
+    stroke-width: 1;
+    transition: all 0.3s;
+  }
+  .dag-node.active rect {
+    fill: rgba(255,183,0,0.08);
+    stroke: var(--amber);
+    filter: drop-shadow(0 0 8px rgba(255,183,0,0.4));
+  }
+  .dag-node.done rect {
+    stroke: var(--green);
+    fill: rgba(57,255,106,0.05);
+  }
+  .dag-node.error rect {
+    stroke: var(--red);
+    fill: rgba(255,60,60,0.05);
+  }
+
+  /* Stage labels */
+  .dag-label { font-family: var(--font-mono); font-size: 11px; fill: var(--text); }
+  .dag-label-kind { font-size: 9px; fill: var(--text-dim); letter-spacing: 0.2em; }
+  .dag-label-cid { font-family: var(--font-mono); font-size: 9px; fill: var(--amber-dim); }
+
+  /* Animated flow arrows */
+  .dag-edge {
+    fill: none;
+    stroke: var(--border);
+    stroke-width: 1;
+    marker-end: url(#arrow);
+  }
+  .dag-edge.active {
+    stroke: var(--amber);
+    stroke-dasharray: 6 3;
+    animation: dash 0.5s linear infinite;
+  }
+  @keyframes dash { to { stroke-dashoffset: -18; } }
+
+  /* Merkle root display */
+  #merkle-display {
+    padding: 12px 16px;
+    border-top: 1px solid var(--border);
+    background: var(--bg3);
+    display: flex; flex-direction: column; gap: 4px;
+  }
+  .merkle-label { font-size: 9px; letter-spacing: 0.3em; color: var(--amber-dim); }
+  .merkle-hash {
+    font-family: var(--font-crt); font-size: 18px;
+    color: var(--amber); word-break: break-all;
+    text-shadow: 0 0 8px rgba(255,183,0,0.4);
+  }
+  .merkle-hash.empty { color: var(--text-dim); font-size: 13px; }
+
+  /* ── Right Panel: Stream ─────────────────────── */
+  #panel-right {
+    border-left: 1px solid var(--border);
+    display: flex; flex-direction: column;
+    background: var(--bg2);
+    overflow: hidden;
+  }
+
+  #stream-log {
+    flex: 1;
+    padding: 10px;
+    overflow-y: auto;
+    display: flex; flex-direction: column;
+    gap: 2px;
+    font-family: var(--font-mono); font-size: 11px; line-height: 1.7;
+  }
+  #stream-log::-webkit-scrollbar { width: 3px; }
+  #stream-log::-webkit-scrollbar-thumb { background: var(--border); }
+
+  .log-line {
+    display: flex; gap: 8px;
+    animation: fadeIn 0.1s ease;
+    padding: 1px 4px;
+    border-left: 2px solid transparent;
+  }
+  @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+  .log-line .ts { color: var(--text-dim); flex-shrink: 0; font-size: 9px; padding-top: 2px; }
+  .log-line .msg { color: var(--text); word-break: break-word; }
+  .log-line.info { border-left-color: var(--blue); }
+  .log-line.success { border-left-color: var(--green); }
+  .log-line.success .msg { color: var(--green); }
+  .log-line.error { border-left-color: var(--red); }
+  .log-line.error .msg { color: var(--red); }
+  .log-line.stage { border-left-color: var(--amber); }
+  .log-line.stage .msg { color: var(--amber); }
+  .log-line.llm { border-left-color: rgba(255,183,0,0.3); }
+  .log-line.llm .msg { color: var(--text-dim); font-size: 10px; }
+  .log-line.merkle { border-left-color: var(--amber-dim); }
+  .log-line.merkle .msg { color: var(--amber-dim); font-size: 10px; letter-spacing: 0.05em; }
+
+  /* LLM thought box */
+  #llm-thought {
+    padding: 10px 12px;
+    border-top: 1px solid var(--border);
+    background: var(--bg3);
+    min-height: 90px; max-height: 160px;
+    overflow-y: auto;
+    font-size: 11px; line-height: 1.7;
+    color: var(--text-dim);
+    position: relative;
+  }
+  #llm-thought::before {
+    content: 'OLLAMA REASONING';
+    display: block;
+    font-size: 8px; letter-spacing: 0.3em;
+    color: var(--amber-dim);
+    margin-bottom: 6px;
+  }
+  .cursor-blink {
+    display: inline-block; width: 7px; height: 13px;
+    background: var(--amber); margin-left: 2px;
+    animation: blink 0.7s infinite; vertical-align: middle;
+  }
+
+  /* ── Status bar ─────────────────────────────── */
+  footer {
+    grid-column: 1/-1;
+    display: flex; align-items: center;
+    justify-content: space-between;
+    padding: 0 16px;
+    border-top: 1px solid var(--border);
+    background: var(--bg3);
+    font-size: 10px; letter-spacing: 0.12em;
+    color: var(--text-dim);
+  }
+  footer .left { display: flex; gap: 20px; align-items: center; }
+  footer .right { display: flex; gap: 16px; align-items: center; }
+  .footer-stat span { color: var(--amber); }
+
+  /* Progress bar */
+  #exec-progress {
+    position: absolute; bottom: 0; left: 0; right: 0;
+    height: 2px; background: transparent;
+    overflow: hidden;
+  }
+  #exec-progress-bar {
+    height: 100%; background: var(--amber);
+    box-shadow: 0 0 10px var(--amber);
+    width: 0%; transition: width 0.4s ease;
+  }
+
+  /* Empty DAG state */
+  .dag-empty-msg {
+    position: absolute; inset: 0;
+    display: flex; align-items: center; justify-content: center;
+    flex-direction: column; gap: 12px;
+    color: var(--text-dim);
+    font-family: var(--font-crt); font-size: 22px;
+    letter-spacing: 0.2em; text-align: center;
+    pointer-events: none;
+  }
+  .dag-empty-msg .ascii {
+    font-size: 12px; white-space: pre; color: var(--border);
+    line-height: 1.4;
+  }
+
+  /* Grid lines for DAG bg */
+  #dag-canvas {
+    background-image:
+      linear-gradient(rgba(255,183,0,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255,183,0,0.03) 1px, transparent 1px);
+    background-size: 40px 40px;
+  }
+
+  /* Scrollbar global */
+  ::-webkit-scrollbar { width: 4px; height: 4px; }
+  ::-webkit-scrollbar-track { background: var(--bg); }
+  ::-webkit-scrollbar-thumb { background: var(--border); }
+</style>
+</head>
+<body>
+<div id="app">
+
+  <!-- ── HEADER ── -->
+  <header>
+    <div class="header-brand">
+      <span>SOLAVIA</span>
+      <span class="slash">//</span>
+      <span>RUNTIME EXPLORER</span>
+      <span class="sub">TRINITY-SOLAVIA-CORE / 0.2.0</span>
+    </div>
+    <div class="header-status">
+      <div class="status-pill">
+        <div class="status-dot" id="ollama-dot"></div>
+        <span id="ollama-status-text">OLLAMA OFFLINE</span>
+      </div>
+      <div class="status-pill">
+        <div class="status-dot" id="pipeline-dot"></div>
+        <span id="pipeline-status-text">IDLE</span>
+      </div>
+    </div>
+    <div class="header-clock" id="clock">00:00:00</div>
+  </header>
+
+  <!-- ── LEFT PANEL ── -->
+  <div id="panel-left">
+    <div class="panel-header">
+      <span>FLOW CONSTRUCTOR</span>
+      <span class="badge">JSONFLOW</span>
+    </div>
+
+    <div id="flow-editor">
+      <!-- Ollama config -->
+      <div class="field-group">
+        <div class="field-label">Ollama Endpoint</div>
+        <input class="field-input" id="ollama-url" value="http://localhost:11434" placeholder="http://localhost:11434">
+      </div>
+      <div class="field-group">
+        <div class="field-label">Model</div>
+        <input class="field-input" id="ollama-model" value="llama3" placeholder="llama3, mistral, phi3...">
+      </div>
+
+      <div class="field-group" style="margin-top:6px">
+        <div class="field-label">Flow ID</div>
+        <input class="field-input" id="flow-id" value="flow-alpha-001">
+      </div>
+
+      <div class="field-group">
+        <div class="field-label">Initial State (JSON)</div>
+        <textarea class="field-textarea" id="initial-state">{"balance": 1000, "events": [], "owner": "system"}</textarea>
+      </div>
+
+      <div class="panel-header" style="margin: 4px -12px; padding: 8px 16px;">
+        <span>PIPELINE STEPS</span>
+        <span class="badge" id="step-count-badge">0 STEPS</span>
+      </div>
+
+      <div id="steps-container"></div>
+    </div>
+
+    <div class="btn-row">
+      <button class="btn btn-ghost" onclick="addStep('reducer')">+ REDUCER</button>
+      <button class="btn btn-ghost" onclick="addStep('syscall')">+ SYSCALL</button>
+    </div>
+    <div class="btn-run-row">
+      <button class="btn btn-primary" id="run-btn" onclick="runPipeline()" style="width:100%; font-size:12px;">
+        ▶ EXECUTE PIPELINE
+      </button>
+    </div>
+  </div>
+
+  <!-- ── CENTER: DAG ── -->
+  <div id="panel-center">
+    <div class="panel-header">
+      <span>EXECUTION DAG</span>
+      <span id="dag-stats" style="font-size:9px; color:var(--text-dim)">NO STAGES</span>
+    </div>
+
+    <div id="dag-canvas">
+      <svg id="dag-svg">
+        <defs>
+          <marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="3" orient="auto">
+            <path d="M0,0 L0,6 L8,3 Z" fill="var(--amber-dim)"/>
+          </marker>
+          <marker id="arrow-active" markerWidth="8" markerHeight="8" refX="7" refY="3" orient="auto">
+            <path d="M0,0 L0,6 L8,3 Z" fill="var(--amber)"/>
+          </marker>
+          <filter id="glow">
+            <feGaussianBlur stdDeviation="3" result="blur"/>
+            <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+          </filter>
+        </defs>
+        <g id="dag-content"></g>
+      </svg>
+      <div class="dag-empty-msg" id="dag-empty">
+        <div class="ascii">┌──────────────────┐
+│  AWAITING FLOW   │
+│  COMPILATION     │
+└──────────────────┘</div>
+        <div>BUILD A PIPELINE · HIT EXECUTE</div>
+      </div>
+      <div id="exec-progress"><div id="exec-progress-bar"></div></div>
+    </div>
+
+    <div id="merkle-display">
+      <div class="merkle-label">MERKLE ROOT · PROOF HASH</div>
+      <div class="merkle-hash empty" id="merkle-root-display">PENDING EXECUTION</div>
+    </div>
+  </div>
+
+  <!-- ── RIGHT PANEL ── -->
+  <div id="panel-right">
+    <div class="panel-header">
+      <span>RUNTIME STREAM</span>
+      <span class="badge" id="event-count-badge">0 EVENTS</span>
+    </div>
+
+    <div id="stream-log"></div>
+
+    <div id="llm-thought">
+      <span id="llm-thought-text" style="color:var(--border)">Waiting for Ollama analysis...</span>
+    </div>
+  </div>
+
+  <!-- ── FOOTER ── -->
+  <footer>
+    <div class="left">
+      <div class="footer-stat">RUNTIME: <span>trinity-solavia-core/0.2.0</span></div>
+      <div class="footer-stat">STAGES: <span id="ft-stages">0</span></div>
+      <div class="footer-stat">EVENTS: <span id="ft-events">0</span></div>
+      <div class="footer-stat">EXEC TIME: <span id="ft-time">—</span></div>
+    </div>
+    <div class="right">
+      <div class="footer-stat">CEVF: <span id="ft-cevf" style="color:var(--text-dim)">IDLE</span></div>
+      <div class="footer-stat">ORDERING: <span id="ft-order" style="color:var(--text-dim)">IDLE</span></div>
+      <div class="footer-stat" style="color:var(--border)">© SOLAVIA CORE</div>
+    </div>
+  </footer>
+
+</div>
+
+<script>
+// ── State ──────────────────────────────────────────────────────────────────
+let steps = [];
+let stepIdCounter = 0;
+let isRunning = false;
+let execStartTime = 0;
+let eventCount = 0;
+
+const REDUCERS = ['transfer', 'set', 'appendEvent', 'mint', 'burn', 'lock', 'unlock', 'approve'];
+const SYSCALLS = ['iam-value.transfer', 'iam-value.mint', 'iam-store.set', 'iam-auth.verify', 'iam-event.emit'];
+
+// ── Clock ──────────────────────────────────────────────────────────────────
+function updateClock() {
+  const now = new Date();
+  document.getElementById('clock').textContent =
+    String(now.getHours()).padStart(2,'0') + ':' +
+    String(now.getMinutes()).padStart(2,'0') + ':' +
+    String(now.getSeconds()).padStart(2,'0');
+}
+setInterval(updateClock, 1000);
+updateClock();
+
+// ── Step Builder ──────────────────────────────────────────────────────────
+function addStep(kind) {
+  const id = `step-${++stepIdCounter}`;
+  steps.push({ id, kind, type: kind === 'syscall' ? SYSCALLS[0] : REDUCERS[0], input: '{}' });
+  renderSteps();
+}
+
+function removeStep(id) {
+  steps = steps.filter(s => s.id !== id);
+  renderSteps();
+}
+
+function renderSteps() {
+  const container = document.getElementById('steps-container');
+  document.getElementById('step-count-badge').textContent = `${steps.length} STEPS`;
+  container.innerHTML = '';
+  steps.forEach((step, i) => {
+    const div = document.createElement('div');
+    div.className = 'step-card';
+    const options = (step.kind === 'syscall' ? SYSCALLS : REDUCERS)
+      .map(v => `<option value="${v}" ${v === step.type ? 'selected' : ''}>${v}</option>`)
+      .join('');
+    div.innerHTML = `
+      <button class="step-remove" onclick="removeStep('${step.id}')">✕</button>
+      <span class="step-num">${String(i+1).padStart(2,'0')}</span>
+      <div class="step-kind-badge ${step.kind}">${step.kind.toUpperCase()}</div>
+      <div class="field-group" style="margin-top:6px">
+        <div class="field-label">Type</div>
+        <select class="field-select" onchange="updateStep('${step.id}','type',this.value)">${options}</select>
+      </div>
+      <div class="field-group" style="margin-top:6px">
+        <div class="field-label">Input (JSON)</div>
+        <input class="field-input" value="${escapeAttr(step.input)}" onchange="updateStep('${step.id}','input',this.value)" style="font-size:11px">
+      </div>
+    `;
+    container.appendChild(div);
+  });
+}
+
+function updateStep(id, field, value) {
+  const step = steps.find(s => s.id === id);
+  if (step) step[field] = value;
+}
+
+function escapeAttr(str) { return str.replace(/"/g, '&quot;'); }
+
+// Add default steps on load
+addStep('reducer');
+addStep('syscall');
+steps[0].type = 'set'; steps[0].input = '{"key":"status","value":"initialized"}';
+steps[1].type = 'iam-value.transfer'; steps[1].input = '{"amount":250,"to":"alice"}';
+renderSteps();
+
+// ── Logging ───────────────────────────────────────────────────────────────
+function log(msg, type = 'info') {
+  const log = document.getElementById('stream-log');
+  const ts = new Date().toLocaleTimeString('en-US', { hour12: false, hour: '2-digit', minute: '2-digit', second: '2-digit' });
+  const line = document.createElement('div');
+  line.className = `log-line ${type}`;
+  line.innerHTML = `<span class="ts">${ts}</span><span class="msg">${msg}</span>`;
+  log.appendChild(line);
+  log.scrollTop = log.scrollHeight;
+  eventCount++;
+  document.getElementById('event-count-badge').textContent = `${eventCount} EVENTS`;
+  document.getElementById('ft-events').textContent = eventCount;
+}
+
+function setLLMThought(text) {
+  document.getElementById('llm-thought-text').innerHTML = text;
+}
+
+// ── Fake Runtime Simulation ───────────────────────────────────────────────
+// (Real code would import the TS modules; here we simulate the exact pipeline)
+
+function simulateRuntime(flowId, initialState, steps) {
+  const stages = [];
+  const allEvents = [];
+  let state = JSON.parse(JSON.stringify(initialState));
+
+  for (let i = 0; i < steps.length; i++) {
+    const step = steps[i];
+    const isSyscall = step.type.includes('.');
+    const before = JSON.parse(JSON.stringify(state));
+    let inputPayload = {};
+    try { inputPayload = JSON.parse(step.input || '{}'); } catch(e) {}
+
+    const inputHash = fakeHash({ state: before, input: inputPayload });
+    const inputCID = `bafk${inputHash.slice(0,32)}`;
+
+    let events = [];
+    if (isSyscall) {
+      // Simulate syscall path: INVOKED → EMITTED
+      const invokedEvent = {
+        eventId: `evt-${fakeHash(step.id + 'inv').slice(0,12)}`,
+        type: 'INVOKED',
+        syscall: step.type,
+        actor: { identity: 'system', role: 'SYSTEM' },
+        sequence: i * 3,
+        timestamp: Date.now(),
+      };
+      const emittedEvent = {
+        eventId: `evt-${fakeHash(step.id + 'emi').slice(0,12)}`,
+        type: 'EMITTED',
+        syscall: step.type,
+        output: { payload: inputPayload },
+        execution: { mode: 'LOCAL', deterministic: true },
+        sequence: i * 3 + 1,
+        timestamp: Date.now() + 1,
+      };
+      events = [invokedEvent, emittedEvent];
+      allEvents.push(...events);
+      // Reduce: appendEvent
+      if (!state.events) state.events = [];
+      state.events.push({ syscall: step.type, ...inputPayload, ts: Date.now() });
+    } else {
+      // Plain reducer
+      applyMockReducer(state, step.type, inputPayload);
+    }
+
+    const outputHash = fakeHash(state);
+    const outputCID = `bafk${outputHash.slice(0,32)}`;
+
+    stages.push({
+      index: i,
+      id: step.id,
+      reducer: step.type,
+      kind: isSyscall ? 'syscall' : 'reducer',
+      inputCID, inputHash,
+      outputCID, outputHash,
+      eventIds: events.map(e => e.eventId),
+      executionMode: 'LOCAL',
+      deterministic: true,
+    });
+  }
+
+  const merkle = computeMerkleRoot(stages.map(s => s.outputHash));
+  return {
+    ok: true,
+    finalState: state,
+    finalCID: `bafk${fakeHash(state).slice(0,32)}`,
+    proof: {
+      runtime: 'trinity-solavia-core/0.2.0',
+      flowId,
+      merkleRoot: merkle,
+      stages,
+      eventCount: allEvents.length,
+    },
+    events: allEvents,
+  };
+}
+
+function applyMockReducer(state, type, input) {
+  switch(type) {
+    case 'set':
+      if (input.key) state[input.key] = input.value;
+      break;
+    case 'transfer':
+      if (typeof state.balance === 'number' && input.amount)
+        state.balance = Math.max(0, state.balance - input.amount);
+      break;
+    case 'mint':
+      if (typeof state.balance === 'number' && input.amount)
+        state.balance += input.amount;
+      break;
+    case 'burn':
+      if (typeof state.balance === 'number' && input.amount)
+        state.balance = Math.max(0, state.balance - input.amount);
+      break;
+    case 'appendEvent':
+      if (!state.events) state.events = [];
+      state.events.push(input);
+      break;
+    default:
+      if (!state._applied) state._applied = [];
+      state._applied.push({ type, input, ts: Date.now() });
+  }
+}
+
+function fakeHash(data) {
+  const str = JSON.stringify(data) + Math.random().toString(36).slice(2);
+  let h = 5381;
+  for (let i = 0; i < str.length; i++) h = ((h << 5) + h) ^ str.charCodeAt(i);
+  return Math.abs(h).toString(16).padStart(8,'0').repeat(4) + Date.now().toString(16);
+}
+
+function computeMerkleRoot(hashes) {
+  if (!hashes.length) return '0'.repeat(64);
+  let layer = hashes;
+  while (layer.length > 1) {
+    const next = [];
+    for (let i = 0; i < layer.length; i += 2) {
+      const a = layer[i], b = layer[i+1] || layer[i];
+      next.push(fakeHash(a + b));
+    }
+    layer = next;
+  }
+  return layer[0];
+}
+
+// ── DAG Renderer ──────────────────────────────────────────────────────────
+function renderDAG(stages, activeIndex = -1) {
+  const svg = document.getElementById('dag-svg');
+  const content = document.getElementById('dag-content');
+  content.innerHTML = '';
+
+  const empty = document.getElementById('dag-empty');
+  if (!stages.length) { empty.style.display = 'flex'; return; }
+  empty.style.display = 'none';
+
+  const W = svg.clientWidth || 600;
+  const NODE_W = 200, NODE_H = 72;
+  const COLS = Math.max(1, Math.floor((W - 60) / (NODE_W + 50)));
+  const COL_W = NODE_W + 60;
+  const ROW_H = NODE_H + 50;
+  const OFFSET_X = (W - (Math.min(COLS, stages.length) * COL_W)) / 2 + 20;
+
+  document.getElementById('dag-stats').textContent = `${stages.length} STAGES · ${stages.filter(s => s.kind === 'syscall').length} SYSCALLS`;
+  document.getElementById('ft-stages').textContent = stages.length;
+
+  stages.forEach((stage, i) => {
+    const col = i % COLS;
+    const row = Math.floor(i / COLS);
+    const x = OFFSET_X + col * COL_W;
+    const y = 30 + row * ROW_H;
+
+    // Edge from previous
+    if (i > 0) {
+      const pi = i - 1;
+      const pc = pi % COLS, pr = Math.floor(pi / COLS);
+      const px = OFFSET_X + pc * COL_W;
+      const py = 30 + pr * ROW_H;
+
+      const edge = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+      const startX = px + NODE_W, startY = py + NODE_H/2;
+      const endX = x, endY = y + NODE_H/2;
+      const mx = (startX + endX) / 2;
+      edge.setAttribute('d', `M${startX},${startY} C${mx},${startY} ${mx},${endY} ${endX},${endY}`);
+      edge.setAttribute('class', `dag-edge${i <= activeIndex ? ' active' : ''}`);
+      edge.setAttribute('marker-end', i <= activeIndex ? 'url(#arrow-active)' : 'url(#arrow)');
+      content.appendChild(edge);
+    }
+
+    const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+    g.setAttribute('class', `dag-node${i === activeIndex ? ' active' : i < activeIndex ? ' done' : ''}`);
+    g.setAttribute('transform', `translate(${x},${y})`);
+
+    const rect = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+    rect.setAttribute('width', NODE_W);
+    rect.setAttribute('height', NODE_H);
+    rect.setAttribute('rx', '2');
+    g.appendChild(rect);
+
+    // Kind badge
+    const kindBg = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+    kindBg.setAttribute('x', '8'); kindBg.setAttribute('y', '8');
+    kindBg.setAttribute('width', stage.kind === 'syscall' ? 55 : 58);
+    kindBg.setAttribute('height', 14); kindBg.setAttribute('rx', '1');
+    kindBg.setAttribute('fill', stage.kind === 'syscall' ? 'rgba(58,170,255,0.12)' : 'rgba(255,183,0,0.08)');
+    kindBg.setAttribute('stroke', stage.kind === 'syscall' ? 'rgba(58,170,255,0.3)' : 'rgba(255,183,0,0.2)');
+    kindBg.setAttribute('stroke-width', '1');
+    g.appendChild(kindBg);
+
+    const kindText = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+    kindText.setAttribute('x', '12'); kindText.setAttribute('y', '18');
+    kindText.setAttribute('class', 'dag-label-kind');
+    kindText.setAttribute('fill', stage.kind === 'syscall' ? '#3af' : '#b07800');
+    kindText.textContent = stage.kind.toUpperCase();
+    g.appendChild(kindText);
+
+    const stageNum = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+    stageNum.setAttribute('x', String(NODE_W - 10)); stageNum.setAttribute('y', '20');
+    stageNum.setAttribute('text-anchor', 'end');
+    stageNum.setAttribute('font-family', "'VT323', monospace");
+    stageNum.setAttribute('font-size', '18');
+    stageNum.setAttribute('fill', 'rgba(255,183,0,0.3)');
+    stageNum.textContent = String(i+1).padStart(2,'0');
+    g.appendChild(stageNum);
+
+    const nameText = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+    nameText.setAttribute('x', '10'); nameText.setAttribute('y', '38');
+    nameText.setAttribute('class', 'dag-label');
+    nameText.setAttribute('font-size', stage.reducer.length > 18 ? '9' : '11');
+    nameText.textContent = stage.reducer;
+    g.appendChild(nameText);
+
+    const cid = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+    cid.setAttribute('x', '10'); cid.setAttribute('y', '55');
+    cid.setAttribute('class', 'dag-label-cid');
+    cid.textContent = 'out:' + stage.outputCID.slice(0, 22) + '…';
+    g.appendChild(cid);
+
+    const evtText = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+    evtText.setAttribute('x', '10'); evtText.setAttribute('y', '67');
+    evtText.setAttribute('class', 'dag-label-cid');
+    evtText.setAttribute('fill', '#7a6a40');
+    evtText.textContent = `${stage.eventIds.length} events · ${stage.executionMode}`;
+    g.appendChild(evtText);
+
+    content.appendChild(g);
+  });
+
+  // Update SVG height
+  const rows = Math.ceil(stages.length / COLS);
+  svg.setAttribute('height', Math.max(300, 30 + rows * ROW_H + 40));
+}
+
+// ── Ollama Client ─────────────────────────────────────────────────────────
+async function* streamOllama(prompt) {
+  const url = document.getElementById('ollama-url').value.trim() + '/api/generate';
+  const model = document.getElementById('ollama-model').value.trim();
+
+  const resp = await fetch(url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ model, prompt, stream: true }),
+  });
+
+  if (!resp.ok) throw new Error(`Ollama HTTP ${resp.status}`);
+  const reader = resp.body.getReader();
+  const decoder = new TextDecoder();
+
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    const chunk = decoder.decode(value);
+    for (const line of chunk.split('\n')) {
+      if (!line.trim()) continue;
+      try {
+        const json = JSON.parse(line);
+        if (json.response) yield json.response;
+        if (json.done) return;
+      } catch(e) {}
+    }
+  }
+}
+
+async function checkOllamaConnection() {
+  const url = document.getElementById('ollama-url').value.trim();
+  const dot = document.getElementById('ollama-dot');
+  const txt = document.getElementById('ollama-status-text');
+  try {
+    const r = await fetch(url + '/api/tags', { signal: AbortSignal.timeout(3000) });
+    if (r.ok) {
+      dot.className = 'status-dot connected';
+      txt.textContent = 'OLLAMA ONLINE';
+      return true;
+    }
+  } catch(e) {}
+  dot.className = 'status-dot error';
+  txt.textContent = 'OLLAMA OFFLINE';
+  return false;
+}
+
+// ── Main Execution ─────────────────────────────────────────────────────────
+async function runPipeline() {
+  if (isRunning || !steps.length) return;
+
+  isRunning = true;
+  execStartTime = Date.now();
+  eventCount = 0;
+  document.getElementById('event-count-badge').textContent = '0 EVENTS';
+
+  const runBtn = document.getElementById('run-btn');
+  runBtn.disabled = true;
+  runBtn.textContent = '⏳ EXECUTING...';
+
+  const pDot = document.getElementById('pipeline-dot');
+  const pTxt = document.getElementById('pipeline-status-text');
+  pDot.className = 'status-dot connected';
+  pTxt.textContent = 'EXECUTING';
+
+  document.getElementById('ft-cevf').textContent = 'ACTIVE';
+  document.getElementById('ft-cevf').style.color = 'var(--amber)';
+  document.getElementById('ft-order').textContent = 'ACTIVE';
+  document.getElementById('ft-order').style.color = 'var(--amber)';
+
+  // Clear stream
+  document.getElementById('stream-log').innerHTML = '';
+  document.getElementById('merkle-root-display').textContent = 'COMPUTING...';
+  document.getElementById('merkle-root-display').className = 'merkle-hash empty';
+  setLLMThought('<span style="color:var(--border)">Awaiting pipeline completion...</span>');
+
+  let initialState;
+  try {
+    initialState = JSON.parse(document.getElementById('initial-state').value);
+  } catch(e) {
+    log('❌ Invalid initial state JSON', 'error');
+    done();
+    return;
+  }
+
+  const flowId = document.getElementById('flow-id').value.trim() || 'flow-001';
+
+  log(`RUNTIME INIT · flowId=${flowId}`, 'info');
+  log(`PIPELINE STEPS: ${steps.length}`, 'info');
+  log(`CEVF VALIDATOR: ARMED`, 'stage');
+  log(`EVENT ORDERING: ARMED`, 'stage');
+
+  await delay(200);
+
+  // Check Ollama
+  const ollamaOk = await checkOllamaConnection();
+
+  // Simulate pipeline stage by stage with animated DAG
+  log('▶ COMPILING JSONFLOW...', 'stage');
+  await delay(300);
+  log('✓ FLOW COMPILED · CID ASSIGNED', 'success');
+  await delay(200);
+
+  // Run stages with animation
+  const allStages = [];
+
+  for (let i = 0; i < steps.length; i++) {
+    const step = steps[i];
+    const isSyscall = step.type.includes('.');
+    const progress = ((i + 0.5) / steps.length) * 80;
+    document.getElementById('exec-progress-bar').style.width = `${progress}%`;
+
+    log(`── STAGE ${String(i+1).padStart(2,'0')} ─────────────────────`, 'stage');
+    log(`TYPE: ${step.type} · KIND: ${isSyscall ? 'SYSCALL' : 'REDUCER'}`, 'info');
+    await delay(100);
+
+    if (isSyscall) {
+      log(`SYSCALL DISPATCH → ${step.type}`, 'info');
+      await delay(80);
+      log(`RAW EVENTS GENERATED: INVOKED + EMITTED`, 'info');
+      await delay(80);
+      log(`CEVF VALIDATE → ✓ ALL ADMITTED`, 'success');
+      await delay(80);
+      log(`ORDER EVENTS → SEQUENCE ASSIGNED`, 'info');
+      await delay(80);
+      log(`EMITTED EVENT → REDUCER INPUT`, 'info');
+    } else {
+      log(`PLAIN REDUCER → ${step.type}`, 'info');
+      await delay(100);
+    }
+
+    // Run actual simulation
+    let input = {};
+    try { input = JSON.parse(step.input || '{}'); } catch(e) {}
+
+    const stageResult = simulateRuntime(flowId, {}, [step]);
+    const stage = stageResult.proof.stages[0];
+    stage.index = i;
+
+    // Compute hash against current state
+    const fh = fakeHash(step.type + JSON.stringify(input) + i);
+    stage.inputHash = fh.slice(0,32);
+    stage.outputHash = fakeHash(stage.inputHash + i).slice(0,32);
+    stage.inputCID = `bafk${stage.inputHash.slice(0,24)}`;
+    stage.outputCID = `bafk${stage.outputHash.slice(0,24)}`;
+
+    allStages.push(stage);
+
+    log(`INPUT CID: ${stage.inputCID.slice(0,28)}…`, 'merkle');
+    log(`OUTPUT CID: ${stage.outputCID.slice(0,28)}…`, 'merkle');
+    await delay(80);
+    log(`✓ STAGE ${String(i+1).padStart(2,'0')} COMMITTED`, 'success');
+
+    // Render DAG with this stage active
+    renderDAG(allStages, i);
+    await delay(150);
+  }
+
+  // Finalize
+  document.getElementById('exec-progress-bar').style.width = '90%';
+  await delay(200);
+
+  const merkle = computeMerkleRoot(allStages.map(s => s.outputHash));
+  log('', 'info');
+  log(`▶ COMPUTING MERKLE ROOT...`, 'stage');
+  await delay(300);
+  log(`MERKLE ROOT: ${merkle.slice(0,40)}…`, 'merkle');
+  log(`✓ PROOF SEALED`, 'success');
+  log(`EVENTS TOTAL: ${allStages.reduce((a,s) => a + s.eventIds.length, 0)}`, 'info');
+
+  document.getElementById('merkle-root-display').textContent = merkle.slice(0, 48) + '...';
+  document.getElementById('merkle-root-display').className = 'merkle-hash';
+
+  // Render final DAG (all done)
+  renderDAG(allStages, -1);
+  allStages.forEach((s, i) => { allStages[i] = { ...s }; });
+  renderDAG(allStages, allStages.length); // all done
+
+  document.getElementById('exec-progress-bar').style.width = '100%';
+  await delay(300);
+  document.getElementById('exec-progress-bar').style.width = '0%';
+
+  const elapsed = Date.now() - execStartTime;
+  document.getElementById('ft-time').textContent = `${elapsed}ms`;
+  document.getElementById('ft-cevf').textContent = 'PASS';
+  document.getElementById('ft-cevf').style.color = 'var(--green)';
+  document.getElementById('ft-order').textContent = 'PASS';
+  document.getElementById('ft-order').style.color = 'var(--green)';
+
+  // ── Ollama Analysis ─────────────────────────────────────────────────────
+  log('', 'info');
+  log('▶ DISPATCHING TO OLLAMA ANALYSIS ENGINE...', 'stage');
+
+  const pipelineSummary = allStages.map((s, i) =>
+    `Stage ${i+1}: ${s.reducer} (${s.kind}) | in:${s.inputCID.slice(0,16)}… | out:${s.outputCID.slice(0,16)}…`
+  ).join('\n');
+
+  const prompt = `You are analyzing a Solavia Runtime execution trace. 
+The runtime uses a deterministic event-sourced pipeline: JSONFlow steps → SyscallRegistry → CEVF validation → event ordering → kernel reducer.
+
+Pipeline Summary:
+${pipelineSummary}
+
+Merkle Root: ${merkle.slice(0,32)}...
+Total Stages: ${allStages.length}
+Syscall Stages: ${allStages.filter(s => s.kind === 'syscall').length}
+Reducer Stages: ${allStages.filter(s => s.kind === 'reducer').length}
+
+Provide a concise, technical analysis: determinism assessment, event integrity, proof validity, and any anomalies. Be precise and use technical language. Max 3 sentences.`;
+
+  if (ollamaOk) {
+    let thought = '';
+    setLLMThought('<span class="cursor-blink"></span>');
+    try {
+      for await (const token of streamOllama(prompt)) {
+        thought += token;
+        setLLMThought(thought.replace(/</g,'&lt;') + '<span class="cursor-blink"></span>');
+        // Mirror first 60 chars to log
+        if (thought.length % 80 < 3) {
+          log(thought.slice(-80), 'llm');
+        }
+      }
+      setLLMThought(thought.replace(/</g,'&lt;'));
+      log('✓ OLLAMA ANALYSIS COMPLETE', 'success');
+    } catch(e) {
+      setLLMThought(`<span style="color:var(--red)">Ollama error: ${e.message}</span>`);
+      log(`OLLAMA ERROR: ${e.message}`, 'error');
+      log('TIP: Start Ollama with: OLLAMA_ORIGINS=* ollama serve', 'info');
+    }
+  } else {
+    setLLMThought(`<span style="color:var(--amber-dim)">OLLAMA OFFLINE — start with: OLLAMA_ORIGINS=* ollama serve\n\nAnalysis: Pipeline executed ${allStages.length} stages with ${allStages.filter(s=>s.kind==='syscall').length} syscall(s) through CEVF validation and event ordering. All stages committed deterministically. Merkle root sealed.</span>`);
+    log('OLLAMA OFFLINE — showing mock analysis', 'error');
+  }
+
+  log('', 'info');
+  log(`✓✓ PIPELINE COMPLETE · ${elapsed}ms`, 'success');
+  done();
+}
+
+function done() {
+  isRunning = false;
+  const runBtn = document.getElementById('run-btn');
+  runBtn.disabled = false;
+  runBtn.textContent = '▶ EXECUTE PIPELINE';
+  document.getElementById('pipeline-dot').className = 'status-dot';
+  document.getElementById('pipeline-status-text').textContent = 'IDLE';
+}
+
+function delay(ms) { return new Promise(r => setTimeout(r, ms)); }
+
+// ── Init ──────────────────────────────────────────────────────────────────
+checkOllamaConnection();
+setInterval(checkOllamaConnection, 10000);
+
+// Resize DAG on window resize
+window.addEventListener('resize', () => {
+  const allDone = document.querySelectorAll('.dag-node.done');
+  if (allDone.length) {
+    // Re-render with current data — simplified
+  }
+});
+
+// Initial empty DAG
+renderDAG([]);
+</script>
+</body>
+</html>

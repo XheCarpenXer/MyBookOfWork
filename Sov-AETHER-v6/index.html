@@ -1,0 +1,1900 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sovereign Compute — Aether v6 · Ollama Local</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=Fira+Code:wght@300;400;500&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#07080f;--s1:#0d0e1c;--s2:#12131f;--s3:#181929;--s4:#1e2035;
+  --border:rgba(255,255,255,.055);--borderb:rgba(255,255,255,.1);
+  --text:#b8bdd8;--bright:#eef0fb;--dim:#3d4260;--faint:#1a1c2e;
+  --v:#7c3aed;--vi:#6366f1;--vl:#a78bfa;
+  --amber:#f59e0b;--amberl:#fcd34d;
+  --green:#34d399;--greenl:#6ee7b7;
+  --red:#f43f5e;--redl:#fb7185;
+  --cyan:#22d3ee;--cyanl:#67e8f9;
+  --ollama:#10b981;--ollamal:#6ee7b7;
+  --mono:'Fira Code',monospace;--ui:'Syne',sans-serif;
+  --r:6px;--r2:10px;
+  --shadow:0 4px 24px rgba(0,0,0,.4);
+  --glow:0 0 20px rgba(124,58,237,.15);
+}
+html,body{height:100%;background:var(--bg);color:var(--text);font-family:var(--mono);font-size:12px;overflow:hidden}
+::-webkit-scrollbar{width:4px;height:4px}
+::-webkit-scrollbar-thumb{background:rgba(124,58,237,.3);border-radius:2px}
+::-webkit-scrollbar-track{background:transparent}
+
+body::before{content:'';position:fixed;inset:0;z-index:0;pointer-events:none;
+  background:
+    radial-gradient(ellipse 60% 40% at 10% 0%,rgba(124,58,237,.06),transparent 60%),
+    radial-gradient(ellipse 40% 60% at 90% 100%,rgba(16,185,129,.04),transparent 60%),
+    radial-gradient(ellipse 30% 30% at 50% 50%,rgba(34,211,238,.02),transparent);
+}
+body::after{content:'';position:fixed;inset:0;z-index:0;pointer-events:none;
+  background:
+    linear-gradient(rgba(124,58,237,.018)1px,transparent 1px) 0 0/40px 40px,
+    linear-gradient(90deg,rgba(124,58,237,.018)1px,transparent 1px) 0 0/40px 40px;
+}
+
+/* ── TOP BAR ── */
+#topbar{position:relative;z-index:100;height:48px;display:flex;align-items:center;
+  background:rgba(7,8,15,.92);backdrop-filter:blur(16px);
+  border-bottom:1px solid var(--border);flex-shrink:0}
+.logo{display:flex;align-items:center;gap:10px;padding:0 18px;border-right:1px solid var(--border);height:100%}
+.logo-mark{width:28px;height:28px;background:linear-gradient(135deg,var(--v),var(--vi));
+  border-radius:6px;display:flex;align-items:center;justify-content:center;
+  font-family:var(--ui);font-size:13px;font-weight:800;color:#fff;
+  box-shadow:0 0 16px rgba(124,58,237,.4)}
+.logo-text{font-family:var(--ui);font-size:13px;font-weight:700;color:var(--bright);letter-spacing:-.3px}
+.logo-ver{font-size:9px;color:var(--vl);background:rgba(124,58,237,.15);
+  border:1px solid rgba(124,58,237,.3);padding:2px 6px;border-radius:4px;font-family:var(--mono)}
+.top-nav{display:flex;height:100%;margin-left:8px}
+.tnav{height:100%;padding:0 14px;display:flex;align-items:center;gap:6px;
+  font-family:var(--ui);font-size:10px;font-weight:600;letter-spacing:.5px;
+  color:var(--dim);cursor:pointer;transition:color .15s;position:relative;white-space:nowrap}
+.tnav:hover{color:var(--text)}
+.tnav.on{color:var(--bright)}
+.tnav.on::after{content:'';position:absolute;bottom:0;left:14px;right:14px;height:2px;
+  background:linear-gradient(90deg,var(--v),var(--vi));border-radius:2px 2px 0 0}
+.tnav-dot{width:5px;height:5px;border-radius:50%;background:currentColor;opacity:.6}
+.top-actions{margin-left:auto;display:flex;align-items:center;gap:6px;padding:0 12px}
+.top-pill{display:flex;align-items:center;gap:5px;padding:4px 10px;border-radius:20px;
+  background:var(--s2);border:1px solid var(--border);font-size:9px;color:var(--text);
+  cursor:pointer;transition:all .15s;white-space:nowrap}
+.top-pill:hover{border-color:var(--borderb);color:var(--bright)}
+.top-pill em{font-style:normal;color:var(--vl)}
+.kbd{font-size:8px;padding:2px 5px;background:var(--s3);border:1px solid var(--border);
+  border-radius:3px;color:var(--dim);font-family:var(--mono)}
+#top-did{font-size:8px;color:var(--dim);max-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#ollama-status-pill{display:flex;align-items:center;gap:5px;padding:4px 10px;border-radius:20px;
+  background:var(--s2);border:1px solid var(--border);font-size:9px;cursor:pointer;transition:all .15s}
+#ollama-status-pill.connected{border-color:rgba(16,185,129,.4);color:var(--ollama)}
+#ollama-status-pill.disconnected{border-color:rgba(244,63,94,.3);color:var(--red)}
+#ollama-status-pill.checking{border-color:rgba(245,158,11,.3);color:var(--amber)}
+.ollama-dot{width:5px;height:5px;border-radius:50%;background:currentColor}
+
+/* ── LAYOUT ── */
+#app{display:flex;flex-direction:column;height:100vh;position:relative;z-index:1}
+#workspace{display:flex;flex:1;overflow:hidden}
+
+/* ── SIDEBAR ── */
+#sidebar{width:210px;flex-shrink:0;border-right:1px solid var(--border);
+  background:rgba(13,14,28,.7);display:flex;flex-direction:column;overflow:hidden}
+.sb-section{padding:12px 0;border-bottom:1px solid var(--border)}
+.sb-label{font-family:var(--ui);font-size:8px;font-weight:700;letter-spacing:2px;
+  color:var(--dim);padding:0 12px 8px;text-transform:uppercase}
+.engine-row{display:flex;align-items:center;padding:5px 12px;gap:8px;
+  cursor:pointer;transition:background .1s;border-radius:0}
+.engine-row:hover{background:var(--s3)}
+.eng-icon{font-size:13px;width:20px;text-align:center}
+.eng-info{flex:1;min-width:0}
+.eng-name{font-family:var(--ui);font-size:9px;font-weight:600;color:var(--text)}
+.eng-sub{font-size:7px;color:var(--dim)}
+.eng-led{width:6px;height:6px;border-radius:50%;background:var(--faint);flex-shrink:0;transition:all .4s}
+.eng-led.boot{background:var(--amber);animation:pulse .8s infinite}
+.eng-led.live{background:var(--green);box-shadow:0 0 6px var(--green)}
+.eng-led.err{background:var(--red)}
+.sb-stat-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:8px 10px}
+.sb-stat{background:var(--s3);border:1px solid var(--border);padding:10px 8px;
+  border-radius:var(--r);text-align:center;transition:border-color .2s}
+.sb-stat:hover{border-color:rgba(124,58,237,.3)}
+.sb-stat-v{font-family:var(--ui);font-size:18px;font-weight:800;color:var(--bright);line-height:1}
+.sb-stat-l{font-size:7px;letter-spacing:1.5px;color:var(--dim);margin-top:2px;text-transform:uppercase}
+.sb-peers{flex:1;overflow-y:auto;padding:8px 10px}
+.peer-card{background:var(--s3);border:1px solid var(--border);border-radius:var(--r);
+  padding:8px 10px;margin-bottom:6px;cursor:default;transition:border-color .2s}
+.peer-card:hover{border-color:rgba(124,58,237,.3)}
+.peer-did{font-size:7px;color:var(--cyan);margin-bottom:5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.peer-rep-row{display:flex;align-items:center;gap:6px}
+.peer-rep-bar{flex:1;height:3px;background:var(--faint);border-radius:2px;overflow:hidden}
+.peer-rep-fill{height:100%;border-radius:2px;transition:width .5s,background .5s}
+.peer-rep-pct{font-size:7px;color:var(--dim)}
+
+/* ── MAIN AREA ── */
+#main-area{flex:1;display:flex;flex-direction:column;overflow:hidden;min-width:0}
+.panel{display:none;flex:1;overflow:hidden;flex-direction:column}
+.panel.on{display:flex}
+
+/* ── NOTEBOOK ── */
+#p-notebook{background:transparent}
+#nb-toolbar{display:flex;align-items:center;gap:6px;padding:8px 16px;
+  border-bottom:1px solid var(--border);background:rgba(13,14,28,.5);flex-shrink:0}
+.nb-btn{font-family:var(--ui);font-size:9px;font-weight:600;padding:5px 12px;
+  border-radius:20px;cursor:pointer;border:1px solid;transition:all .15s;white-space:nowrap;letter-spacing:.3px}
+.nb-btn-v{background:rgba(124,58,237,.15);border-color:rgba(124,58,237,.4);color:var(--vl)}
+.nb-btn-v:hover{background:rgba(124,58,237,.25)}
+.nb-btn-a{background:rgba(245,158,11,.1);border-color:rgba(245,158,11,.3);color:var(--amber)}
+.nb-btn-a:hover{background:rgba(245,158,11,.2)}
+.nb-btn-g{background:rgba(52,211,153,.1);border-color:rgba(52,211,153,.3);color:var(--green)}
+.nb-btn-g:hover{background:rgba(52,211,153,.2)}
+.nb-btn-r{background:rgba(244,63,94,.1);border-color:rgba(244,63,94,.3);color:var(--red)}
+.nb-btn-r:hover{background:rgba(244,63,94,.2)}
+.nb-btn-n{background:var(--s2);border-color:var(--border);color:var(--text)}
+.nb-btn-n:hover{border-color:var(--borderb);color:var(--bright)}
+.nb-info{margin-left:auto;font-size:8px;color:var(--dim);display:flex;align-items:center;gap:8px}
+#cell-list{flex:1;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:12px}
+
+/* ── CELL ── */
+.cell{background:rgba(13,14,28,.8);border:1px solid var(--border);border-radius:var(--r2);
+  overflow:hidden;transition:border-color .2s,box-shadow .2s;animation:cellIn .2s ease}
+.cell.focused{border-color:rgba(124,58,237,.4);box-shadow:0 0 0 1px rgba(124,58,237,.15),var(--shadow)}
+@keyframes cellIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.cell-header{display:flex;align-items:center;gap:8px;padding:8px 12px;
+  border-bottom:1px solid var(--border);background:rgba(0,0,0,.2)}
+.cell-num{font-family:var(--ui);font-size:9px;font-weight:700;color:var(--dim);
+  background:var(--s3);border:1px solid var(--border);padding:2px 7px;border-radius:4px;min-width:28px;text-align:center}
+.cell-eng-sel{display:flex;gap:3px}
+.cell-eng-btn{font-family:var(--ui);font-size:8px;font-weight:600;padding:3px 8px;border-radius:4px;
+  cursor:pointer;border:1px solid var(--border);background:transparent;color:var(--dim);transition:all .12s}
+.cell-eng-btn.on{border-color:var(--v);background:rgba(124,58,237,.15);color:var(--vl)}
+.cell-eng-btn:hover:not(.on){color:var(--text);border-color:var(--borderb)}
+.cell-actions{margin-left:auto;display:flex;align-items:center;gap:5px}
+.cell-btn{font-size:8px;padding:3px 8px;border-radius:4px;cursor:pointer;border:1px solid;
+  transition:all .12s;font-family:var(--mono)}
+.cell-run-btn{background:rgba(124,58,237,.2);border-color:rgba(124,58,237,.5);color:var(--vl)}
+.cell-run-btn:hover{background:rgba(124,58,237,.35)}
+.cell-run-btn.running{background:rgba(245,158,11,.1);border-color:rgba(245,158,11,.4);color:var(--amber)}
+.cell-del-btn{background:transparent;border-color:var(--border);color:var(--dim)}
+.cell-del-btn:hover{border-color:rgba(244,63,94,.4);color:var(--red)}
+.cell-mesh-btn{background:rgba(34,211,238,.08);border-color:rgba(34,211,238,.3);color:var(--cyan)}
+.cell-mesh-btn:hover{background:rgba(34,211,238,.18)}
+.cell-pin-btn{background:transparent;border-color:var(--border);color:var(--dim)}
+.cell-pin-btn.pinned{border-color:rgba(245,158,11,.4);color:var(--amber)}
+.cell-status{font-size:7px;padding:2px 6px;border-radius:3px;font-family:var(--mono)}
+.cell-status.idle{color:var(--dim);background:transparent}
+.cell-status.running{color:var(--amber);background:rgba(245,158,11,.1)}
+.cell-status.done{color:var(--green);background:rgba(52,211,153,.08)}
+.cell-status.error{color:var(--red);background:rgba(244,63,94,.08)}
+.cell-elapsed{font-size:7px;color:var(--dim)}
+.cell-editor-wrap{position:relative;min-height:80px}
+.cell-output{border-top:1px solid var(--border);background:rgba(0,0,0,.25)}
+.cell-output-hd{display:flex;align-items:center;gap:8px;padding:6px 12px;
+  border-bottom:1px solid var(--border);font-size:7px;color:var(--dim)}
+.cell-output-body{padding:12px}
+.out-result{font-family:var(--mono);font-size:11px;color:var(--green);line-height:1.6;
+  word-break:break-all;white-space:pre-wrap}
+.out-error{font-family:var(--mono);font-size:11px;color:var(--red);line-height:1.6}
+.out-num{font-family:var(--ui);font-size:36px;font-weight:800;color:var(--bright);line-height:1}
+.out-num-label{font-size:9px;color:var(--dim);margin-top:3px}
+.out-chart-wrap{position:relative;height:180px}
+.out-table{width:100%;border-collapse:collapse;font-size:10px}
+.out-table th{background:var(--s3);padding:5px 10px;text-align:left;font-family:var(--ui);
+  font-size:8px;font-weight:700;color:var(--dim);letter-spacing:1px;text-transform:uppercase;
+  border-bottom:1px solid var(--border)}
+.out-table td{padding:5px 10px;border-bottom:1px solid rgba(255,255,255,.03);color:var(--text)}
+.out-table tr:hover td{background:rgba(255,255,255,.02)}
+.out-json{font-family:var(--mono);font-size:10px;line-height:1.7;color:var(--text)}
+.json-key{color:var(--vl)}.json-str{color:var(--green)}.json-num{color:var(--amber)}.json-bool{color:var(--cyan)}
+.cell-cid{font-size:7px;color:var(--dim);cursor:pointer;padding:4px 12px;
+  border-top:1px solid var(--border);display:flex;align-items:center;gap:6px}
+.cell-cid:hover .cid-val{color:var(--cyan)}
+.cid-val{color:var(--dim);font-family:var(--mono);transition:color .15s}
+.cell-ipfs{color:var(--cyan)}
+.cell-sig{color:var(--vl)}
+
+/* ── ADD CELL BUTTON ── */
+#add-cell-row{display:flex;justify-content:center;padding:8px 0 20px}
+.add-cell-btn{display:flex;align-items:center;gap:6px;padding:8px 20px;border-radius:20px;
+  border:1px dashed rgba(124,58,237,.3);color:var(--dim);cursor:pointer;
+  font-family:var(--ui);font-size:9px;font-weight:600;transition:all .15s;background:transparent}
+.add-cell-btn:hover{border-color:var(--v);color:var(--vl);background:rgba(124,58,237,.08)}
+
+/* ── AI PANEL ── */
+#ai-panel{width:310px;flex-shrink:0;border-left:1px solid var(--border);
+  background:rgba(13,14,28,.8);display:flex;flex-direction:column;
+  transition:width .25s,opacity .25s;overflow:hidden}
+#ai-panel.collapsed{width:0;opacity:0;border-left:none}
+#ai-header{padding:10px 14px;border-bottom:1px solid var(--border);
+  display:flex;align-items:center;gap:8px;flex-shrink:0}
+.ai-logo{width:22px;height:22px;background:linear-gradient(135deg,var(--ollama),var(--v));
+  border-radius:5px;display:flex;align-items:center;justify-content:center;font-size:11px}
+.ai-title{font-family:var(--ui);font-size:10px;font-weight:700;color:var(--bright)}
+.ai-sub{font-size:7px;color:var(--dim);margin-top:1px}
+#ai-collapse{margin-left:auto;cursor:pointer;color:var(--dim);font-size:14px;
+  padding:2px 6px;border-radius:4px;transition:color .15s}
+#ai-collapse:hover{color:var(--text)}
+
+/* Model selector */
+#ai-model-bar{padding:8px 12px;border-bottom:1px solid var(--border);
+  display:flex;align-items:center;gap:6px;flex-shrink:0;flex-wrap:wrap}
+#ai-model-select{flex:1;background:var(--s3);border:1px solid var(--border);color:var(--bright);
+  font-family:var(--mono);font-size:9px;padding:4px 8px;border-radius:var(--r);outline:none;min-width:100px}
+#ai-model-select:focus{border-color:rgba(16,185,129,.5)}
+#ai-model-refresh{font-family:var(--ui);font-size:8px;font-weight:600;padding:4px 8px;
+  border-radius:var(--r);cursor:pointer;border:1px solid rgba(16,185,129,.3);
+  color:var(--ollama);background:rgba(16,185,129,.08);transition:all .15s;white-space:nowrap}
+#ai-model-refresh:hover{background:rgba(16,185,129,.18)}
+#ollama-host-row{width:100%;display:flex;align-items:center;gap:5px;margin-top:4px}
+#ollama-host{flex:1;background:var(--s3);border:1px solid var(--border);color:var(--bright);
+  font-family:var(--mono);font-size:9px;padding:4px 8px;border-radius:var(--r);outline:none}
+#ollama-host:focus{border-color:rgba(16,185,129,.5)}
+#ollama-connect{font-family:var(--ui);font-size:8px;font-weight:600;padding:4px 8px;
+  border-radius:var(--r);cursor:pointer;border:1px solid rgba(16,185,129,.3);
+  color:var(--ollama);background:rgba(16,185,129,.08);transition:all .15s;white-space:nowrap}
+#ollama-connect:hover{background:rgba(16,185,129,.18)}
+
+#ai-context{padding:8px 12px;border-bottom:1px solid var(--border);
+  font-size:8px;color:var(--dim);flex-shrink:0;display:flex;align-items:center;gap:6px}
+#ai-ctx-badge{background:rgba(124,58,237,.15);border:1px solid rgba(124,58,237,.3);
+  color:var(--vl);padding:2px 6px;border-radius:3px;font-size:7px;cursor:pointer}
+#ai-ctx-badge:hover{background:rgba(124,58,237,.25)}
+#ai-messages{flex:1;overflow-y:auto;padding:12px;display:flex;flex-direction:column;gap:10px}
+.ai-msg{padding:10px 12px;border-radius:var(--r);font-size:10px;line-height:1.65;animation:cellIn .15s}
+.ai-msg.user{background:rgba(124,58,237,.15);border:1px solid rgba(124,58,237,.25);
+  color:var(--bright);margin-left:16px}
+.ai-msg.assistant{background:var(--s3);border:1px solid var(--border);
+  color:var(--text);margin-right:16px}
+.ai-msg.assistant pre{background:rgba(0,0,0,.3);padding:8px;border-radius:4px;
+  font-size:9px;overflow-x:auto;margin:6px 0;color:var(--green);line-height:1.5}
+.ai-msg.assistant code{background:rgba(0,0,0,.3);padding:1px 4px;border-radius:3px;
+  font-size:9px;color:var(--vl)}
+.ai-msg.thinking{color:var(--dim);font-style:italic;background:transparent;border:none;
+  padding:4px 0;font-size:9px}
+.ai-stream-cursor{display:inline-block;width:6px;height:10px;background:var(--ollama);
+  opacity:.8;animation:blink .6s step-end infinite;margin-left:2px;vertical-align:middle}
+@keyframes blink{0%,100%{opacity:.8}50%{opacity:0}}
+.ai-thinking-dots::after{content:'...';animation:dots 1.2s infinite}
+@keyframes dots{0%{content:''}33%{content:'.'}66%{content:'..'}100%{content:'...'}}
+#ai-input-area{border-top:1px solid var(--border);padding:10px;flex-shrink:0}
+.ai-presets{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:8px}
+.ai-preset{font-size:8px;padding:3px 8px;border-radius:10px;cursor:pointer;
+  background:var(--s3);border:1px solid var(--border);color:var(--dim);transition:all .12s;
+  font-family:var(--ui);font-weight:600}
+.ai-preset:hover{border-color:var(--ollama);color:var(--ollama);background:rgba(16,185,129,.1)}
+#ai-input-row{display:flex;gap:6px}
+#ai-input{flex:1;background:var(--s3);border:1px solid var(--border);color:var(--bright);
+  font-family:var(--mono);font-size:10px;padding:7px 10px;border-radius:var(--r);
+  outline:none;resize:none;min-height:36px;max-height:80px}
+#ai-input:focus{border-color:rgba(16,185,129,.5)}
+#ai-input::placeholder{color:var(--dim)}
+#ai-send{width:32px;height:32px;border-radius:var(--r);background:linear-gradient(135deg,var(--ollama),var(--v));
+  border:none;cursor:pointer;display:flex;align-items:center;justify-content:center;
+  flex-shrink:0;transition:opacity .15s;font-size:14px;margin-top:2px}
+#ai-send:hover{opacity:.85}
+#ai-send:disabled{opacity:.3;cursor:not-allowed}
+#ai-stop{width:32px;height:32px;border-radius:var(--r);background:rgba(244,63,94,.2);
+  border:1px solid rgba(244,63,94,.4);cursor:pointer;display:none;align-items:center;
+  justify-content:center;flex-shrink:0;font-size:12px;margin-top:2px;color:var(--red)}
+#ai-stop.visible{display:flex}
+#ai-stop:hover{background:rgba(244,63,94,.35)}
+
+/* Ollama setup banner */
+#ollama-banner{background:rgba(16,185,129,.06);border:1px solid rgba(16,185,129,.2);
+  border-radius:var(--r);padding:10px 12px;margin:10px;font-size:9px;color:var(--text);line-height:1.6}
+#ollama-banner strong{color:var(--ollama)}
+#ollama-banner code{background:rgba(0,0,0,.3);padding:1px 5px;border-radius:3px;
+  font-family:var(--mono);font-size:8px;color:var(--amberl)}
+#ollama-banner.hidden{display:none}
+
+/* ── MESH PANEL ── */
+#p-mesh{background:var(--bg);padding:20px;overflow-y:auto}
+.mesh-grid-layout{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;margin-bottom:20px}
+.mesh-stat-card{background:var(--s2);border:1px solid var(--border);border-radius:var(--r2);
+  padding:16px;text-align:center;transition:border-color .2s}
+.mesh-stat-card:hover{border-color:rgba(124,58,237,.3)}
+.msc-val{font-family:var(--ui);font-size:28px;font-weight:800;color:var(--bright);line-height:1}
+.msc-lbl{font-size:8px;letter-spacing:2px;color:var(--dim);margin-top:4px;text-transform:uppercase}
+.mesh-section-title{font-family:var(--ui);font-size:10px;font-weight:700;color:var(--bright);
+  margin-bottom:10px;letter-spacing:.5px}
+.mesh-log-list{display:flex;flex-direction:column;gap:5px}
+.mesh-log-item{background:var(--s2);border:1px solid var(--border);border-radius:var(--r);
+  padding:8px 12px;font-size:9px;animation:cellIn .15s;display:flex;align-items:center;gap:8px}
+.mesh-log-cid{color:var(--cyan);font-family:var(--mono);font-size:8px;flex:1;
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mesh-log-status{padding:2px 7px;border-radius:3px;font-size:7px;font-family:var(--ui);font-weight:700;white-space:nowrap}
+.mesh-log-ts{font-size:7px;color:var(--dim)}
+.mesh-did-card{background:var(--s2);border:1px solid var(--border);border-radius:var(--r2);
+  padding:14px;margin-bottom:14px}
+.mesh-did-label{font-size:7px;letter-spacing:2px;color:var(--dim);margin-bottom:6px;text-transform:uppercase;font-family:var(--ui);font-weight:700}
+.mesh-did-val{font-size:9px;color:var(--cyan);word-break:break-all;line-height:1.5;font-family:var(--mono)}
+
+/* ── LEDGER PANEL ── */
+#p-ledger{background:var(--bg);display:flex;flex-direction:column}
+.led-toolbar{display:flex;align-items:center;gap:8px;padding:10px 16px;
+  border-bottom:1px solid var(--border);flex-shrink:0;flex-wrap:wrap}
+.led-title{font-family:var(--ui);font-size:11px;font-weight:800;color:var(--bright)}
+.led-count{font-size:8px;color:var(--dim)}
+.led-root{font-size:8px;color:var(--vl);font-family:var(--mono)}
+#led-search{background:var(--s3);border:1px solid var(--border);color:var(--bright);
+  font-family:var(--mono);font-size:9px;padding:5px 10px;border-radius:20px;outline:none;width:160px}
+#led-search:focus{border-color:rgba(124,58,237,.5)}
+#led-search::placeholder{color:var(--dim)}
+#led-list{flex:1;overflow-y:auto;padding:12px 16px;display:flex;flex-direction:column;gap:6px}
+.led-entry{display:flex;align-items:flex-start;gap:10px;background:var(--s2);
+  border:1px solid var(--border);border-radius:var(--r);padding:10px 12px;animation:cellIn .2s}
+.led-badge{font-size:7px;padding:3px 8px;border-radius:4px;border:1px solid;
+  white-space:nowrap;flex-shrink:0;font-family:var(--ui);font-weight:700;letter-spacing:.5px}
+.led-body{flex:1;min-width:0}
+.led-soul{font-size:10px;color:var(--bright);margin-bottom:2px;
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.led-detail{font-size:8px;color:var(--text);line-height:1.6;word-break:break-all}
+.led-chain{font-size:7px;color:var(--vl);margin-top:3px;font-family:var(--mono)}
+.led-ts{font-size:7px;color:var(--dim);flex-shrink:0;white-space:nowrap}
+
+/* ── MARKET PANEL ── */
+#p-market{background:var(--bg);padding:20px;overflow-y:auto}
+.market-title{font-family:var(--ui);font-size:18px;font-weight:800;color:var(--bright);margin-bottom:6px}
+.market-sub{font-size:10px;color:var(--dim);margin-bottom:20px;line-height:1.6}
+.plugin-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px;margin-bottom:20px}
+.plugin-card{background:var(--s2);border:1px solid var(--border);border-radius:var(--r2);
+  padding:14px;cursor:pointer;transition:all .15s}
+.plugin-card:hover{border-color:rgba(124,58,237,.4);background:var(--s3)}
+.plugin-icon{font-size:24px;margin-bottom:8px}
+.plugin-name{font-family:var(--ui);font-size:11px;font-weight:700;color:var(--bright);margin-bottom:4px}
+.plugin-desc{font-size:9px;color:var(--dim);line-height:1.5;margin-bottom:8px}
+.plugin-meta{display:flex;align-items:center;gap:6px;font-size:8px;color:var(--dim)}
+.plugin-tag{background:var(--s3);border:1px solid var(--border);padding:2px 6px;border-radius:3px}
+.plugin-install-btn{font-family:var(--ui);font-size:8px;font-weight:600;padding:4px 10px;
+  border-radius:4px;cursor:pointer;border:1px solid rgba(124,58,237,.4);
+  color:var(--vl);background:rgba(124,58,237,.1);transition:all .15s}
+.plugin-install-btn:hover{background:rgba(124,58,237,.25)}
+.custom-plugin-row{display:flex;gap:8px;align-items:center;margin-top:8px}
+#plugin-url{flex:1;background:var(--s3);border:1px solid var(--border);color:var(--bright);
+  font-family:var(--mono);font-size:10px;padding:7px 10px;border-radius:var(--r);outline:none}
+#plugin-url:focus{border-color:rgba(124,58,237,.5)}
+#plugin-url::placeholder{color:var(--dim)}
+
+/* ── COMMAND PALETTE ── */
+#cmd-overlay{position:fixed;inset:0;z-index:1000;background:rgba(0,0,0,.7);
+  display:none;align-items:flex-start;justify-content:center;padding-top:80px;backdrop-filter:blur(4px)}
+#cmd-overlay.on{display:flex}
+#cmd-box{width:560px;background:var(--s2);border:1px solid var(--borderb);border-radius:var(--r2);
+  overflow:hidden;box-shadow:0 24px 80px rgba(0,0,0,.6),var(--glow);animation:cmdIn .15s ease}
+@keyframes cmdIn{from{opacity:0;transform:translateY(-12px) scale(.97)}to{opacity:1;transform:none}}
+#cmd-input-wrap{display:flex;align-items:center;gap:8px;padding:12px 16px;border-bottom:1px solid var(--border)}
+.cmd-icon{font-size:16px;color:var(--dim)}
+#cmd-input{flex:1;background:transparent;border:none;outline:none;font-family:var(--mono);
+  font-size:14px;color:var(--bright)}
+#cmd-input::placeholder{color:var(--dim)}
+.cmd-hint{font-size:9px;color:var(--dim);white-space:nowrap}
+#cmd-results{max-height:320px;overflow-y:auto;padding:6px}
+.cmd-item{display:flex;align-items:center;gap:10px;padding:8px 12px;
+  border-radius:var(--r);cursor:pointer;transition:background .1s}
+.cmd-item:hover,.cmd-item.selected{background:rgba(124,58,237,.15)}
+.cmd-item-icon{font-size:14px;width:22px;text-align:center;flex-shrink:0}
+.cmd-item-label{flex:1;font-size:11px;color:var(--bright)}
+.cmd-item-sub{font-size:9px;color:var(--dim)}
+.cmd-item-kbd{font-size:8px;color:var(--dim);background:var(--s3);border:1px solid var(--border);
+  padding:2px 6px;border-radius:3px;font-family:var(--mono);white-space:nowrap}
+#cmd-footer{padding:8px 16px;border-top:1px solid var(--border);display:flex;gap:12px;
+  font-size:8px;color:var(--dim)}
+.cmd-footer-key{display:flex;align-items:center;gap:4px}
+
+/* ── STATUS BAR ── */
+#statusbar{height:22px;display:flex;align-items:center;padding:0 12px;gap:12px;
+  border-top:1px solid var(--border);background:rgba(7,8,15,.9);flex-shrink:0;z-index:10}
+.sb-item{display:flex;align-items:center;gap:4px;font-size:8px;color:var(--dim)}
+.sb-item em{color:var(--text);font-style:normal}
+.sb-dot{width:4px;height:4px;border-radius:50%}
+.sb-meter{width:40px;height:2px;background:var(--faint);border-radius:1px;overflow:hidden}
+.sb-meter-fill{height:100%;border-radius:1px;transition:width .3s}
+#sb-right{margin-left:auto;display:flex;gap:12px;align-items:center}
+
+/* ── TOASTS ── */
+#toasts{position:fixed;bottom:32px;right:14px;z-index:2000;
+  display:flex;flex-direction:column;gap:6px;pointer-events:none}
+.toast{background:var(--s2);border:1px solid var(--borderb);padding:9px 14px;
+  border-radius:var(--r);font-size:10px;animation:toastIn .2s ease;
+  max-width:320px;pointer-events:auto;backdrop-filter:blur(8px);
+  font-family:var(--ui);font-weight:600;display:flex;align-items:center;gap:8px}
+.toast.ok{border-color:rgba(52,211,153,.3);color:var(--green)}
+.toast.err{border-color:rgba(244,63,94,.3);color:var(--red)}
+.toast.info{border-color:rgba(124,58,237,.3);color:var(--vl)}
+.toast.warn{border-color:rgba(245,158,11,.3);color:var(--amber)}
+@keyframes toastIn{from{opacity:0;transform:translateX(16px)}to{opacity:1;transform:none}}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.3}}
+
+/* ── MODALS ── */
+.modal-bg{position:fixed;inset:0;z-index:500;background:rgba(0,0,0,.75);
+  display:none;align-items:center;justify-content:center;backdrop-filter:blur(4px)}
+.modal-bg.on{display:flex}
+.modal{width:100%;max-width:460px;margin:14px;background:var(--s2);
+  border:1px solid var(--borderb);border-radius:var(--r2);padding:24px;
+  max-height:88vh;overflow-y:auto;box-shadow:var(--shadow)}
+.modal h3{font-family:var(--ui);font-size:11px;font-weight:800;letter-spacing:1px;
+  color:var(--bright);margin-bottom:18px;text-transform:uppercase}
+.mf{margin-bottom:12px}
+.ml{font-size:7px;letter-spacing:2px;color:var(--dim);margin-bottom:5px;font-family:var(--ui);font-weight:700;text-transform:uppercase}
+.mi{width:100%;background:var(--s3);border:1px solid var(--border);color:var(--bright);
+  font-family:var(--mono);font-size:11px;padding:8px 10px;border-radius:var(--r);outline:none}
+.mi:focus{border-color:rgba(124,58,237,.5)}
+.mi::placeholder{color:var(--dim)}
+textarea.mi{resize:vertical;min-height:80px;line-height:1.6}
+.mbr{display:flex;gap:8px;margin-top:16px;flex-wrap:wrap}
+</style>
+</head>
+<body>
+<div id="app">
+<div id="topbar">
+  <div class="logo">
+    <div class="logo-mark">S</div>
+    <div>
+      <div class="logo-text">SOVEREIGN</div>
+    </div>
+    <span class="logo-ver">v6.0-aether</span>
+  </div>
+  <nav class="top-nav">
+    <div class="tnav on" data-panel="notebook"><div class="tnav-dot"></div>NOTEBOOK</div>
+    <div class="tnav" data-panel="mesh"><div class="tnav-dot"></div>MESH</div>
+    <div class="tnav" data-panel="ledger"><div class="tnav-dot"></div>LEDGER</div>
+    <div class="tnav" data-panel="market"><div class="tnav-dot"></div>MARKET</div>
+  </nav>
+  <div class="top-actions">
+    <div class="top-pill" onclick="cmdPalette.open()" title="Ctrl+K">
+      <span>⌘</span><span>Command</span><span class="kbd">K</span>
+    </div>
+    <div class="top-pill" onclick="aiPanel.toggle()">
+      <span>🦙</span><span>Ollama AI</span>
+    </div>
+    <div id="ollama-status-pill" class="disconnected" onclick="aiPanel.checkConnection()" title="Click to check Ollama connection">
+      <div class="ollama-dot"></div>
+      <span id="ollama-status-text">Ollama offline</span>
+    </div>
+    <div class="top-pill" id="ts-workers"><em>0/0</em> WORKERS</div>
+    <div class="top-pill" id="ts-mesh">MESH <em>—</em></div>
+    <div class="top-pill" id="ts-chain">CHAIN <em>#0</em></div>
+    <div id="top-did" title="Your decentralized identity">DID: generating…</div>
+  </div>
+</div>
+
+<div id="workspace">
+<!-- ── SIDEBAR ── -->
+<div id="sidebar">
+  <div class="sb-section">
+    <div class="sb-label">Engines</div>
+    <div class="engine-row" onclick="K.engines.boot('js')" id="eng-row-js">
+      <div class="eng-icon">⚡</div>
+      <div class="eng-info"><div class="eng-name">JS Workers</div><div class="eng-sub">sandboxed pool</div></div>
+      <div class="eng-led" id="led-js"></div>
+    </div>
+    <div class="engine-row" onclick="K.engines.boot('py')" id="eng-row-py">
+      <div class="eng-icon">🐍</div>
+      <div class="eng-info"><div class="eng-name">Pyodide</div><div class="eng-sub">CPython WASM</div></div>
+      <div class="eng-led" id="led-py"></div>
+    </div>
+    <div class="engine-row" onclick="K.engines.boot('sql')" id="eng-row-sql">
+      <div class="eng-icon">🗄</div>
+      <div class="eng-info"><div class="eng-name">SQLite</div><div class="eng-sub">in-browser DB</div></div>
+      <div class="eng-led" id="led-sql"></div>
+    </div>
+    <div class="engine-row" onclick="K.engines.boot('mesh')" id="eng-row-mesh">
+      <div class="eng-icon">⬡</div>
+      <div class="eng-info"><div class="eng-name">Mesh P2P</div><div class="eng-sub">gun relay net</div></div>
+      <div class="eng-led" id="led-mesh"></div>
+    </div>
+  </div>
+  <div class="sb-section">
+    <div class="sb-label">Node Stats</div>
+    <div class="sb-stat-grid">
+      <div class="sb-stat"><div class="sb-stat-v" id="st-jobs">0</div><div class="sb-stat-l">Runs</div></div>
+      <div class="sb-stat"><div class="sb-stat-v" id="st-cache">0</div><div class="sb-stat-l">Cache</div></div>
+      <div class="sb-stat"><div class="sb-stat-v" id="st-peers">0</div><div class="sb-stat-l">Peers</div></div>
+      <div class="sb-stat"><div class="sb-stat-v" id="st-credits" style="color:var(--amber)">0</div><div class="sb-stat-l">Credits</div></div>
+    </div>
+  </div>
+  <div class="sb-section" style="flex:1;overflow:hidden;display:flex;flex-direction:column">
+    <div class="sb-label">Known Peers</div>
+    <div class="sb-peers" id="peer-list">
+      <div style="font-size:8px;color:var(--dim);padding:4px 2px">Boot mesh to discover peers</div>
+    </div>
+  </div>
+</div>
+
+<!-- ── MAIN AREA ── -->
+<div id="main-area">
+
+<!-- NOTEBOOK -->
+<div class="panel on" id="p-notebook">
+  <div id="nb-toolbar">
+    <button class="nb-btn nb-btn-v" onclick="notebook.addCell()">＋ Cell</button>
+    <button class="nb-btn nb-btn-g" onclick="notebook.runAll()">▶▶ Run All</button>
+    <button class="nb-btn nb-btn-a" onclick="notebook.bench()">⏱ Bench</button>
+    <button class="nb-btn nb-btn-n" onclick="notebook.exportNB()">⬇ Export</button>
+    <button class="nb-btn nb-btn-n" onclick="notebook.importNB()">⬆ Import</button>
+    <button class="nb-btn nb-btn-r" onclick="notebook.clearAll()">⌫ Clear</button>
+    <div class="nb-info">
+      <span><span style="color:var(--dim)">Shift+Enter</span> run cell</span>
+      <span><span style="color:var(--dim)">Ctrl+K</span> palette</span>
+    </div>
+  </div>
+  <div id="cell-list">
+    <div id="add-cell-row">
+      <div class="add-cell-btn" onclick="notebook.addCell()">＋ Add Cell</div>
+    </div>
+  </div>
+</div>
+
+<!-- MESH -->
+<div class="panel" id="p-mesh">
+  <div class="mesh-did-card">
+    <div class="mesh-did-label">Your DID</div>
+    <div class="mesh-did-val" id="my-did">generating…</div>
+  </div>
+  <div style="margin-bottom:10px">
+    <div class="mesh-section-title">Network Statistics</div>
+    <div class="mesh-grid-layout">
+      <div class="mesh-stat-card"><div class="msc-val" id="m-pend">0</div><div class="msc-lbl">Pending</div></div>
+      <div class="mesh-stat-card"><div class="msc-val" id="m-done" style="color:var(--green)">0</div><div class="msc-lbl">Completed</div></div>
+      <div class="mesh-stat-card"><div class="msc-val" id="m-claimed" style="color:var(--cyan)">0</div><div class="msc-lbl">Claimed</div></div>
+      <div class="mesh-stat-card"><div class="msc-val" id="m-earned" style="color:var(--amber)">0</div><div class="msc-lbl">Earned</div></div>
+      <div class="mesh-stat-card"><div class="msc-val" id="m-spent">0</div><div class="msc-lbl">Spent</div></div>
+      <div class="mesh-stat-card"><div class="msc-val" id="m-cons" style="color:var(--vl)">0</div><div class="msc-lbl">Consensus</div></div>
+    </div>
+  </div>
+  <div class="mesh-section-title">Activity Feed</div>
+  <div class="mesh-log-list" id="mesh-log"></div>
+</div>
+
+<!-- LEDGER -->
+<div class="panel" id="p-ledger">
+  <div class="led-toolbar">
+    <span class="led-title">Merkle Audit Chain</span>
+    <span class="led-count" id="led-count">0 entries</span>
+    <span class="led-root" id="led-root">root: —</span>
+    <input id="led-search" placeholder="Search events…" oninput="ledger.search(this.value)">
+    <div style="margin-left:auto;display:flex;gap:6px">
+      <button class="nb-btn nb-btn-v" onclick="ledger.verify()" style="font-size:8px;padding:4px 10px">Verify Chain</button>
+      <button class="nb-btn nb-btn-n" onclick="ledger.export()" style="font-size:8px;padding:4px 10px">Export</button>
+      <button class="nb-btn nb-btn-r" onclick="ledger.clear()" style="font-size:8px;padding:4px 10px">Clear</button>
+    </div>
+  </div>
+  <div id="led-list"></div>
+</div>
+
+<!-- MARKET -->
+<div class="panel" id="p-market">
+  <div class="market-title">Plugin Marketplace</div>
+  <div class="market-sub">Install community modules and engines. Plugins load via ESM from the registry URL.<br>All code runs sandboxed in a Web Worker. Review before installing.</div>
+  <div class="plugin-grid" id="plugin-grid"></div>
+  <div style="margin-top:8px">
+    <div class="mesh-section-title">Load Custom Plugin</div>
+    <div class="market-sub">Load any ESM module from a URL (esm.sh, unpkg, or your own registry)</div>
+    <div class="custom-plugin-row">
+      <input id="plugin-url" placeholder="https://esm.sh/lodash or npm:mathjs@12">
+      <button class="nb-btn nb-btn-v" onclick="K.plugins.loadURL(document.getElementById('plugin-url').value)">Load →</button>
+    </div>
+  </div>
+</div>
+
+</div><!-- /main-area -->
+
+<!-- ── AI PANEL (Ollama) ── -->
+<div id="ai-panel">
+  <div id="ai-header">
+    <div class="ai-logo">🦙</div>
+    <div>
+      <div class="ai-title">Ollama Assistant</div>
+      <div class="ai-sub" id="ai-sub-text">Local LLM — no data leaves your machine</div>
+    </div>
+    <div id="ai-collapse" onclick="aiPanel.toggle()" title="Collapse">✕</div>
+  </div>
+
+  <!-- Ollama connection + model selector -->
+  <div id="ai-model-bar">
+    <select id="ai-model-select" title="Select Ollama model">
+      <option value="">— select model —</option>
+    </select>
+    <button id="ai-model-refresh" onclick="aiPanel.loadModels()">⟳ Models</button>
+    <div id="ollama-host-row">
+      <input id="ollama-host" value="http://localhost:11434" placeholder="http://localhost:11434" title="Ollama API host">
+      <button id="ollama-connect" onclick="aiPanel.checkConnection()">Connect</button>
+    </div>
+  </div>
+
+  <!-- Setup instructions banner (shown when Ollama not found) -->
+  <div id="ollama-banner">
+    <strong>Ollama not detected.</strong> To use local AI:<br>
+    1. Install: <code>curl -fsSL https://ollama.com/install.sh | sh</code><br>
+    2. Pull a model: <code>ollama pull llama3.2</code> or <code>ollama pull codellama</code><br>
+    3. Enable CORS: <code>OLLAMA_ORIGINS=* ollama serve</code><br>
+    4. Click <strong>Connect</strong> above ↑
+  </div>
+
+  <div id="ai-context">
+    <span>Context:</span>
+    <span id="ai-ctx-badge" onclick="aiPanel.showContext()">Active Cell</span>
+    <span style="margin-left:auto;color:var(--dim);font-size:7px" id="ai-token-count"></span>
+  </div>
+  <div id="ai-messages">
+    <div class="ai-msg assistant">
+      <strong>🦙 Ollama Local AI</strong><br><br>
+      I run entirely on your machine — no API keys, no cloud, no data leaves your browser.<br><br>
+      Click <strong>Connect</strong> to detect your Ollama instance, then pick a model. Try <em>"generate a Monte Carlo pi estimator"</em> or <em>"explain this code"</em>.
+    </div>
+  </div>
+  <div id="ai-input-area">
+    <div class="ai-presets">
+      <div class="ai-preset" onclick="aiPanel.preset('explain')">Explain</div>
+      <div class="ai-preset" onclick="aiPanel.preset('optimize')">Optimize</div>
+      <div class="ai-preset" onclick="aiPanel.preset('debug')">Debug</div>
+      <div class="ai-preset" onclick="aiPanel.preset('generate')">Generate</div>
+      <div class="ai-preset" onclick="aiPanel.preset('mesh')">Mesh it</div>
+    </div>
+    <div id="ai-input-row">
+      <textarea id="ai-input" placeholder="Ask Ollama about your code…" rows="1"
+        onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();aiPanel.send()}"></textarea>
+      <button id="ai-send" onclick="aiPanel.send()" title="Send (Enter)">↑</button>
+      <button id="ai-stop" onclick="aiPanel.stopStream()" title="Stop generation">■</button>
+    </div>
+  </div>
+</div>
+
+</div><!-- /workspace -->
+
+<!-- STATUS BAR -->
+<div id="statusbar">
+  <div class="sb-item">
+    <div class="sb-dot" id="pool-dot" style="background:var(--dim)"></div>
+    <span id="pool-lbl">IDLE</span>
+  </div>
+  <div class="sb-item">CPU <div class="sb-meter"><div class="sb-meter-fill" id="cpu-m" style="width:0%;background:var(--v)"></div></div></div>
+  <div class="sb-item">MEM <div class="sb-meter"><div class="sb-meter-fill" id="mem-m" style="width:0%;background:var(--vi)"></div></div></div>
+  <div class="sb-item">CACHE <em id="sb-cache">0</em></div>
+  <div id="sb-right">
+    <span id="sb-ollama" style="font-size:7px;color:var(--dim)">🦙 —</span>
+    <span id="sb-cid" style="font-size:7px;color:var(--dim)">—</span>
+    <span id="clock" style="font-size:8px;color:var(--dim)">00:00:00</span>
+  </div>
+</div>
+</div>
+
+<!-- COMMAND PALETTE -->
+<div id="cmd-overlay" onclick="if(event.target===this)cmdPalette.close()">
+  <div id="cmd-box">
+    <div id="cmd-input-wrap">
+      <div class="cmd-icon">⌘</div>
+      <input id="cmd-input" placeholder="Search commands…" oninput="cmdPalette.filter(this.value)"
+        onkeydown="cmdPalette.keydown(event)">
+      <div class="cmd-hint">ESC to close</div>
+    </div>
+    <div id="cmd-results"></div>
+    <div id="cmd-footer">
+      <div class="cmd-footer-key"><span class="kbd">↑↓</span> navigate</div>
+      <div class="cmd-footer-key"><span class="kbd">Enter</span> run</div>
+      <div class="cmd-footer-key"><span class="kbd">Esc</span> close</div>
+    </div>
+  </div>
+</div>
+
+<!-- MODALS -->
+<div class="modal-bg" id="m-sched">
+  <div class="modal">
+    <h3 style="color:var(--amber)">Schedule Job</h3>
+    <div class="mf"><div class="ml">Name</div><input class="mi" id="sn-name" placeholder="my-job"></div>
+    <div class="mf"><div class="ml">Interval (ms, min 1000)</div><input class="mi" id="sn-interval" placeholder="30000"></div>
+    <div class="mf"><div class="ml">Max Runs (blank = ∞)</div><input class="mi" id="sn-max" type="number" placeholder="∞"></div>
+    <div class="mbr">
+      <button class="nb-btn nb-btn-a" onclick="K.sched.create()">Schedule</button>
+      <button class="nb-btn nb-btn-r" onclick="closeModal('m-sched')">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<div id="toasts"></div>
+
+<script>
+// ══════════════════════════════════════════════════════════════
+// SOVEREIGN COMPUTE  v6.0 — "Aether" Community Edition
+//          AI: Ollama Local (no API key, no cloud)
+// ══════════════════════════════════════════════════════════════
+
+const ENC = new TextEncoder(), DEC = new TextDecoder();
+
+// ─── UTILS ──────────────────────────────────────────────────────────────────
+const buf2hex = b => Array.from(new Uint8Array(b)).map(x=>x.toString(16).padStart(2,'0')).join('');
+const hex2buf = h => { const a=new Uint8Array(h.length/2); for(let i=0;i<a.length;i++) a[i]=parseInt(h.slice(i*2,i*2+2),16); return a.buffer; };
+const b64u = s => btoa(unescape(encodeURIComponent(s))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=/g,'');
+const buf2b64u = b => { const u=new Uint8Array(b); let s=''; for(let i=0;i<u.length;i++) s+=String.fromCharCode(u[i]); return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=/g,''); };
+const b64u2buf = s => Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')), c=>c.charCodeAt(0));
+const fnv32 = s => { let h=0x811c9dc5; for(let i=0;i<s.length;i++) h=(Math.imul(h^s.charCodeAt(i),0x01000193))>>>0; return h; };
+const sleep = ms => new Promise(r=>setTimeout(r,ms));
+async function sha256(data) { return buf2hex(await crypto.subtle.digest('SHA-256',typeof data==='string'?ENC.encode(data):data)); }
+async function jobCID(code,inputs,v='1') { return sha256(JSON.stringify({code,inputs,v})); }
+
+// ─── LRU CACHE ──────────────────────────────────────────────────────────────
+class LRUCache {
+  constructor(max=500,ttl=7200000) { this.max=max;this.ttl=ttl;this.map=new Map(); }
+  get(k) { const e=this.map.get(k); if(!e) return undefined; if(Date.now()-e.ts>this.ttl){this.map.delete(k);return undefined;} this.map.delete(k);this.map.set(k,e); return e.val; }
+  set(k,v) { if(this.map.has(k)) this.map.delete(k); else if(this.map.size>=this.max) this.map.delete(this.map.keys().next().value); this.map.set(k,{val:v,ts:Date.now()}); }
+  has(k) { return this.get(k)!==undefined; }
+  get size() { return this.map.size; }
+  clear() { this.map.clear(); }
+}
+const JOB_CACHE = new LRUCache();
+
+// ─── IDENTITY ───────────────────────────────────────────────────────────────
+const ID = { did:null, sigKey:null, ecdhKey:null, masterKey:null, encKey:null };
+let _returning = false;
+async function initIdentity() {
+  try { const s=JSON.parse(localStorage.getItem('sv6_id')); if(s?.masterKey){Object.assign(ID,s);_returning=true;return;} } catch(_){}
+  const ecdh=await crypto.subtle.generateKey({name:'ECDH',namedCurve:'P-256'},true,['deriveKey','deriveBits']);
+  const sig=await crypto.subtle.generateKey({name:'ECDSA',namedCurve:'P-256'},true,['sign','verify']);
+  const ecdhPub=buf2hex(await crypto.subtle.exportKey('spki',ecdh.publicKey));
+  const ecdhPriv=buf2hex(await crypto.subtle.exportKey('pkcs8',ecdh.privateKey));
+  const sigPub=buf2hex(await crypto.subtle.exportKey('spki',sig.publicKey));
+  const sigPriv=buf2hex(await crypto.subtle.exportKey('pkcs8',sig.privateKey));
+  const master=buf2hex(crypto.getRandomValues(new Uint8Array(32)));
+  const mk=await crypto.subtle.importKey('raw',hex2buf(master),{name:'HKDF'},false,['deriveBits']);
+  const enc=buf2hex(await crypto.subtle.deriveBits({name:'HKDF',hash:'SHA-256',salt:ENC.encode('sovereign-v6'),info:ENC.encode('encryption')},mk,256));
+  ID.did='did:sovereign:'+ecdhPub.slice(0,40);
+  ID.sigKey={pub:sigPub,priv:sigPriv};
+  ID.ecdhKey={pub:ecdhPub,priv:ecdhPriv};
+  ID.masterKey=master; ID.encKey=enc;
+  localStorage.setItem('sv6_id',JSON.stringify(ID));
+}
+async function signResult(payload) {
+  const h=b64u(JSON.stringify({alg:'ES256',typ:'SVR6'}));
+  const c=b64u(JSON.stringify(payload));
+  const priv=await crypto.subtle.importKey('pkcs8',hex2buf(ID.sigKey.priv),{name:'ECDSA',namedCurve:'P-256'},false,['sign']);
+  const sig=await crypto.subtle.sign({name:'ECDSA',hash:'SHA-256'},priv,ENC.encode(`${h}.${c}`));
+  return `${h}.${c}.${buf2b64u(sig)}`;
+}
+
+// ─── SANDBOXED EXECUTOR ─────────────────────────────────────────────────────
+function _makeEnv(inputs, seed, onlog) {
+  let _rng = seed >>> 0;
+  const logs = [];
+  const __random = () => { _rng=(_rng*1664525+1013904223)>>>0; return _rng/0xFFFFFFFF; };
+  const __log = (...a) => {
+    const line = a.map(x=>typeof x==='object'?JSON.stringify(x):String(x)).join(' ');
+    logs.push(line);
+    if(onlog) onlog(line);
+  };
+  const ENV = {
+    __inputs: Object.freeze(JSON.parse(JSON.stringify(inputs))),
+    __seed: seed, __random, __now: ()=>1700000000000,
+    __env: 'sovereign-main-v6', __log,
+    JSON:{parse:JSON.parse,stringify:JSON.stringify},
+    Math, Array, Object, String, Number, Boolean, BigInt,
+    Map, Set, WeakMap, WeakSet, Promise,
+    Error, TypeError, RangeError, SyntaxError,
+    parseInt, parseFloat, isNaN, isFinite, btoa, atob,
+    Uint8Array, Int32Array, Float64Array, ArrayBuffer, structuredClone,
+  };
+  return { ENV, logs };
+}
+
+async function _execSandboxed(code, inputs, timeoutMs=5000, onlog=null) {
+  const seed = fnv32(JSON.stringify(inputs)) >>> 0;
+  const { ENV, logs } = _makeEnv(inputs, seed, onlog);
+  const fn = new Function(...Object.keys(ENV), '"use strict";\n' + code);
+  const exec = Promise.resolve().then(async () => {
+    let r = fn(...Object.values(ENV));
+    if (r && typeof r.then === 'function') r = await r;
+    const s = JSON.stringify(r);
+    if (s && s.length > 2_000_000) throw new Error('RESULT_TOO_LARGE: ' + s.length + ' bytes');
+    return { result: r, logs };
+  });
+  const timeout = new Promise((_,rej) =>
+    setTimeout(() => rej(new Error(`TIMEOUT: exceeded ${timeoutMs}ms`)), timeoutMs)
+  );
+  return Promise.race([exec, timeout]);
+}
+
+class WorkerPool {
+  constructor() { this._concurrency=4; this._active=0; this._queue=[]; }
+  resize(n) { this._concurrency=Math.max(1,Math.min(8,parseInt(n)||4)); this._ui(); this._drain(); }
+  run(code, inputs, timeout=5000, onlog=null) {
+    return new Promise((resolve, reject) => {
+      this._queue.push({ code, inputs, timeout, onlog, resolve, reject });
+      this._drain();
+    });
+  }
+  _drain() {
+    while (this._active < this._concurrency && this._queue.length > 0) {
+      const job = this._queue.shift();
+      this._active++;
+      this._ui();
+      _execSandboxed(job.code, job.inputs, job.timeout, job.onlog)
+        .then(job.resolve).catch(job.reject)
+        .finally(() => { this._active--; this._ui(); this._drain(); });
+    }
+  }
+  _ui() {
+    const busy=this._active, total=this._concurrency;
+    const pct=total?Math.round(busy/total*100):0;
+    document.getElementById('ts-workers').innerHTML=`<em>${busy}/${total}</em> WORKERS`;
+    const dot=document.getElementById('pool-dot');
+    document.getElementById('pool-lbl').textContent=busy>0?`${busy}/${total} BUSY`:'IDLE';
+    if(dot){dot.style.background=busy>0?'var(--amber)':'var(--green)';dot.style.boxShadow=busy>0?'0 0 5px var(--amber)':'0 0 4px var(--green)';}
+    const fill=document.getElementById('cpu-m');
+    if(fill){fill.style.width=pct+'%';fill.style.background=pct>80?'var(--red)':pct>50?'var(--amber)':'var(--v)';}
+    updateStats();
+  }
+  get busy() { return this._active; }
+  get workers() { return Array.from({length:this._concurrency},(_,i)=>({busy:i<this._active})); }
+}
+const POOL = new WorkerPool();
+
+// ─── ENGINES ─────────────────────────────────────────────────────────────────
+let PY=null, SQL=null, SQLDB=null;
+function loadScript(src) {
+  return new Promise((res,rej)=>{
+    if(document.querySelector(`script[src="${src}"]`)){res();return;}
+    const s=document.createElement('script');s.src=src;s.onload=res;s.onerror=rej;document.head.appendChild(s);
+  });
+}
+async function ensurePyodide() {
+  if(PY) return PY;
+  setLed('py','boot');
+  await loadScript('https://cdn.jsdelivr.net/pyodide/v0.27.0/full/pyodide.js');
+  PY=await window.loadPyodide({indexURL:'https://cdn.jsdelivr.net/pyodide/v0.27.0/full/',stdout:t=>ledger.add('PY_OUT',t,'engine'),stderr:t=>ledger.add('PY_ERR',t,'engine')});
+  await PY.loadPackage(['micropip']);
+  setLed('py','live'); toast('Python engine ready ✓','ok');
+  return PY;
+}
+async function ensureSQL() {
+  if(SQL) return {SQL,db:SQLDB};
+  setLed('sql','boot');
+  await loadScript('https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.12.0/sql-wasm.js');
+  SQL=await window.initSqlJs({locateFile:f=>`https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.12.0/${f}`});
+  SQLDB=new SQL.Database();
+  try{const saved=localStorage.getItem('sv6_sqldb');if(saved)SQLDB=new SQL.Database(new Uint8Array(JSON.parse(saved)));}catch(_){}
+  setLed('sql','live'); toast('SQLite engine ready ✓','ok');
+  return {SQL,db:SQLDB};
+}
+function sqlExec(sql) {
+  if(!SQLDB) throw new Error('SQL engine not booted — click 🗄 SQL in sidebar');
+  const results=SQLDB.exec(sql);
+  const isDML=/^\s*(INSERT|UPDATE|DELETE|CREATE|DROP|ALTER)/i.test(sql);
+  if(isDML){try{localStorage.setItem('sv6_sqldb',JSON.stringify(Array.from(SQLDB.export())));}catch(_){}}
+  if(!results.length) return isDML?{sql_ok:true,op:sql.trim().split(/\s/)[0].toUpperCase(),rows_affected:0}:[];
+  const out=[];
+  for(const r of results){
+    for(const row of r.values){
+      const obj={};
+      r.columns.forEach((c,i)=>{ obj[c]=row[i]; });
+      out.push(obj);
+    }
+  }
+  return out;
+}
+
+// ─── IPFS SHIM ───────────────────────────────────────────────────────────────
+const ISTORE=new Map();
+async function ipfsAdd(data) {
+  const u8=data instanceof Uint8Array?data:ENC.encode(typeof data==='string'?data:JSON.stringify(data));
+  const cid='bafk'+await sha256(u8); ISTORE.set(cid,u8); return cid;
+}
+
+// ─── LEDGER ──────────────────────────────────────────────────────────────────
+const LED_COLORS = {
+  RUN:'var(--amber)',FAIL:'var(--red)',MESH_TX:'var(--cyan)',MESH_RX:'var(--green)',
+  SIGN:'var(--vl)',VERIFY:'var(--green)',CACHE:'var(--vi)',STORE:'var(--cyan)',
+  SCHED:'var(--amber)',BOOT:'var(--text)',RESUME:'var(--vi)',PEER:'var(--cyan)',
+  TOKEN:'var(--amber)',CONSENSUS:'var(--vl)',PY_OUT:'var(--green)',PY_ERR:'var(--red)',
+  AI:'var(--ollama)',
+};
+const ledger = {
+  entries:[], prevHash:'0'.repeat(64), searchQuery:'',
+  async add(type,soul,detail) {
+    const payload={type,soul,detail,ts:Date.now(),prev_hash:this.prevHash};
+    const hash=await sha256(JSON.stringify(payload));
+    this.prevHash=hash;
+    const entry={...payload,hash}; this.entries.unshift(entry);
+    if(this.entries.length>3000) this.entries.pop();
+    this._renderEntry(entry); this._updateStats();
+    return hash;
+  },
+  _renderEntry(e) {
+    if(this.searchQuery && !JSON.stringify(e).toLowerCase().includes(this.searchQuery)) return;
+    const color=LED_COLORS[e.type]||'var(--text)';
+    const el=document.createElement('div'); el.className='led-entry'; el.dataset.raw=JSON.stringify(e);
+    el.innerHTML=`<span class="led-badge" style="color:${color};border-color:${color}33;background:${color}0d">${e.type}</span>
+      <div class="led-body">
+        <div class="led-soul">${e.soul}</div>
+        <div class="led-detail">${e.detail}</div>
+        <div class="led-chain">⛓ ${e.hash.slice(0,20)}… ← ${e.prev_hash.slice(0,12)}…</div>
+      </div>
+      <div class="led-ts">${new Date(e.ts).toLocaleTimeString()}</div>`;
+    const list=document.getElementById('led-list');
+    list.insertBefore(el,list.firstChild);
+    while(list.children.length>200) list.removeChild(list.lastChild);
+  },
+  search(q) {
+    this.searchQuery=q.toLowerCase();
+    const list=document.getElementById('led-list'); list.innerHTML='';
+    const filtered=q?this.entries.filter(e=>JSON.stringify(e).toLowerCase().includes(this.searchQuery)):this.entries;
+    filtered.slice(0,200).forEach(e=>this._renderEntry(e));
+  },
+  _updateStats() {
+    const n=this.entries.length;
+    document.getElementById('led-count').textContent=n+' entries';
+    document.getElementById('ts-chain').innerHTML=`CHAIN <em>#${n}</em>`;
+    document.getElementById('led-root').textContent='root: '+this.prevHash.slice(0,16)+'…';
+  },
+  async verify() {
+    toast('Verifying chain…','info');
+    let prev='0'.repeat(64); let ok=true;
+    for(const e of [...this.entries].reverse()) {
+      const p={type:e.type,soul:e.soul,detail:e.detail,ts:e.ts,prev_hash:e.prev_hash};
+      const c=await sha256(JSON.stringify(p));
+      if(c!==e.hash||e.prev_hash!==prev){ok=false;break;} prev=e.hash;
+    }
+    toast(ok?`Chain OK — ${this.entries.length} entries verified ✓`:'⚠ CHAIN TAMPERED','ok',5000);
+  },
+  export() {
+    const blob=new Blob([JSON.stringify(this.entries,null,2)],{type:'application/json'});
+    const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=`sovereign-ledger-v6-${Date.now()}.json`;a.click();
+    toast('Ledger exported','ok');
+  },
+  clear() { this.entries=[];this.prevHash='0'.repeat(64);document.getElementById('led-list').innerHTML='';this._updateStats(); }
+};
+
+// ─── VISUALIZER ──────────────────────────────────────────────────────────────
+const charts = new Map();
+function visualize(result, container, cellId) {
+  container.innerHTML='';
+  if(result===null||result===undefined) {
+    container.innerHTML=`<div class="out-result">null</div>`; return;
+  }
+  if(typeof result==='number') {
+    const label=Number.isInteger(result)?'INTEGER':'FLOAT';
+    container.innerHTML=`<div class="out-num">${result.toLocaleString()}</div><div class="out-num-label">${label}</div>`; return;
+  }
+  if(typeof result==='string') {
+    container.innerHTML=`<div class="out-result">${escHtml(result)}</div>`; return;
+  }
+  if(typeof result==='boolean') {
+    container.innerHTML=`<div class="out-num" style="color:${result?'var(--green)':'var(--red)'}">${result}</div><div class="out-num-label">BOOLEAN</div>`; return;
+  }
+  if(Array.isArray(result) && result.length>0 && result.every(v=>typeof v==='number')) {
+    const wrap=document.createElement('div');wrap.className='out-chart-wrap';container.appendChild(wrap);
+    const canvas=document.createElement('canvas');wrap.appendChild(canvas);
+    if(charts.has(cellId)) charts.get(cellId).destroy();
+    const ch=new Chart(canvas,{
+      type:result.length<=2?'bar':'line',
+      data:{labels:result.map((_,i)=>i),datasets:[{data:result,borderColor:'rgba(124,58,237,.8)',backgroundColor:'rgba(124,58,237,.1)',borderWidth:2,pointRadius:result.length>50?0:3,fill:true,tension:.4}]},
+      options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},
+        scales:{x:{grid:{color:'rgba(255,255,255,.05)'},ticks:{color:'#4a5170',font:{size:9}}},
+                y:{grid:{color:'rgba(255,255,255,.05)'},ticks:{color:'#4a5170',font:{size:9}}}}}
+    }); charts.set(cellId,ch);
+    const stats=document.createElement('div');
+    stats.style.cssText='font-size:9px;color:var(--dim);margin-top:8px;display:flex;gap:12px';
+    const mn=Math.min(...result),mx=Math.max(...result),avg=result.reduce((a,b)=>a+b,0)/result.length;
+    stats.innerHTML=`<span>min <em style="color:var(--cyan)">${mn.toFixed(3)}</em></span><span>max <em style="color:var(--amber)">${mx.toFixed(3)}</em></span><span>avg <em style="color:var(--green)">${avg.toFixed(3)}</em></span><span>n <em style="color:var(--text)">${result.length}</em></span>`;
+    container.appendChild(stats); return;
+  }
+  if(Array.isArray(result) && result.length>0 && Array.isArray(result[0]) && result[0].length===2 && result.every(v=>Array.isArray(v)&&v.length===2&&v.every(n=>typeof n==='number'))) {
+    const wrap=document.createElement('div');wrap.className='out-chart-wrap';container.appendChild(wrap);
+    const canvas=document.createElement('canvas');wrap.appendChild(canvas);
+    if(charts.has(cellId)) charts.get(cellId).destroy();
+    const ch=new Chart(canvas,{
+      type:'scatter',
+      data:{datasets:[{data:result.map(([x,y])=>({x,y})),backgroundColor:'rgba(124,58,237,.6)',pointRadius:4}]},
+      options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},
+        scales:{x:{grid:{color:'rgba(255,255,255,.05)'},ticks:{color:'#4a5170',font:{size:9}}},y:{grid:{color:'rgba(255,255,255,.05)'},ticks:{color:'#4a5170',font:{size:9}}}}}
+    }); charts.set(cellId,ch); return;
+  }
+  if(Array.isArray(result) && result.length>0 && typeof result[0]==='object' && result[0]!==null) {
+    const keys=Object.keys(result[0]);
+    const table=document.createElement('table');table.className='out-table';
+    table.innerHTML=`<thead><tr>${keys.map(k=>`<th>${escHtml(k)}</th>`).join('')}</tr></thead>`;
+    const tbody=document.createElement('tbody');
+    result.slice(0,200).forEach(row=>{
+      const tr=document.createElement('tr');
+      keys.forEach(k=>{const td=document.createElement('td');td.textContent=JSON.stringify(row[k]);tbody.appendChild(td);tr.appendChild(td);});
+      tbody.appendChild(tr);
+    });
+    table.appendChild(tbody); container.appendChild(table);
+    if(result.length>200) { const note=document.createElement('div');note.style.cssText='font-size:8px;color:var(--dim);margin-top:6px';note.textContent=`Showing 200 of ${result.length} rows`;container.appendChild(note); }
+    return;
+  }
+  if(typeof result==='object') {
+    const pre=document.createElement('div');pre.className='out-json';
+    pre.innerHTML=syntaxHighlight(JSON.stringify(result,null,2));
+    container.appendChild(pre); return;
+  }
+  container.innerHTML=`<div class="out-result">${escHtml(JSON.stringify(result))}</div>`;
+}
+
+function syntaxHighlight(json) {
+  return json.replace(/("(\\u[a-zA-Z0-9]{4}|\\[^u]|[^\\"])*"(\s*:)?|\b(true|false|null)\b|-?\d+(?:\.\d*)?(?:[eE][+\-]?\d+)?)/g, m=>{
+    if(/^"/.test(m)) return /:$/.test(m)?`<span class="json-key">${escHtml(m)}</span>`:`<span class="json-str">${escHtml(m)}</span>`;
+    if(/true|false/.test(m)) return `<span class="json-bool">${m}</span>`;
+    if(/null/.test(m)) return `<span style="color:var(--dim)">${m}</span>`;
+    return `<span class="json-num">${m}</span>`;
+  });
+}
+function escHtml(s) { return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+// ─── NOTEBOOK ─────────────────────────────────────────────────────────────────
+let CELL_SEQ = 0;
+const CELLS = new Map();
+let ACTIVE_CELL = null;
+
+const notebook = {
+  addCell(code='', engine='js', focus=true) {
+    const id='cell_'+(++CELL_SEQ);
+    const state = { id, code, engine, result:null, error:null, status:'idle', elapsed:null, cid:null, logs:[], pinned:false };
+    CELLS.set(id,state);
+    const el=this._render(state);
+    const list=document.getElementById('cell-list');
+    list.insertBefore(el, document.getElementById('add-cell-row'));
+    if(typeof monaco!=='undefined') this._attachMonaco(id, code, engine);
+    if(focus) { ACTIVE_CELL=id; el.classList.add('focused'); }
+    return id;
+  },
+
+  _render(s) {
+    const el=document.createElement('div');
+    el.className='cell'; el.id='cell-el-'+s.id;
+    el.innerHTML=`
+      <div class="cell-header">
+        <div class="cell-num" id="cn-${s.id}">[${CELL_SEQ}]</div>
+        <div class="cell-eng-sel">
+          ${['js','py','sql'].map(e=>`<div class="cell-eng-btn${e===s.engine?' on':''}" data-eng="${e}" data-cell="${s.id}" onclick="notebook.setEngine('${s.id}','${e}')">${e.toUpperCase()}</div>`).join('')}
+        </div>
+        <span class="cell-status idle" id="cs-${s.id}">idle</span>
+        <span class="cell-elapsed" id="ce-${s.id}"></span>
+        <div class="cell-actions">
+          <div class="cell-btn cell-run-btn" id="cr-${s.id}" onclick="notebook.run('${s.id}')">▶ Run</div>
+          <div class="cell-btn cell-mesh-btn" onclick="notebook.meshRun('${s.id}')" title="Run on mesh">⬡</div>
+          <div class="cell-btn cell-pin-btn" id="cp-${s.id}" onclick="notebook.togglePin('${s.id}')" title="Pin to IPFS">📌</div>
+          <div class="cell-btn" style="background:transparent;border-color:var(--border);color:var(--dim);font-size:8px;padding:3px 6px" onclick="notebook.scheduleCell('${s.id}')" title="Schedule">⏰</div>
+          <div class="cell-btn cell-del-btn" onclick="notebook.deleteCell('${s.id}')">✕</div>
+        </div>
+      </div>
+      <div class="cell-editor-wrap" id="ew-${s.id}" style="height:120px">
+        <textarea id="ta-${s.id}" style="width:100%;height:100%;background:transparent;border:none;outline:none;font-family:'Fira Code',monospace;font-size:12px;color:#eef0fb;padding:12px;resize:none;tab-size:2;line-height:1.7;caret-color:var(--amber)"
+          placeholder="// Write code here…\nconst { a, b } = __inputs;\nreturn a + b;"
+          onkeydown="notebook._taKeydown(event,'${s.id}')"
+          onfocus="ACTIVE_CELL='${s.id}';document.querySelectorAll('.cell').forEach(c=>c.classList.remove('focused'));document.getElementById('cell-el-${s.id}').classList.add('focused');aiPanel.updateContext()"
+        >${escHtml(s.code)}</textarea>
+      </div>`;
+    el.addEventListener('click',()=>{ACTIVE_CELL=s.id;document.querySelectorAll('.cell').forEach(c=>c.classList.remove('focused'));el.classList.add('focused');aiPanel.updateContext();});
+    return el;
+  },
+
+  _attachMonaco(id, code, engine) {
+    const wrap=document.getElementById('ew-'+id);
+    const ta=document.getElementById('ta-'+id);
+    if(!wrap||!ta) return;
+    const lang={js:'javascript',py:'python',sql:'sql'}[engine]||'javascript';
+    wrap.innerHTML=''; wrap.style.height='140px';
+    const editor=monaco.editor.create(wrap,{
+      value:code, language:lang, theme:'aether',
+      minimap:{enabled:false}, fontSize:12, fontFamily:"'Fira Code', monospace",
+      fontLigatures:true, lineHeight:22, scrollBeyondLastLine:false,
+      automaticLayout:true, padding:{top:10,bottom:10},
+      lineNumbers:'on', glyphMargin:false, folding:false,
+      renderLineHighlight:'line', overviewRulerLanes:0,
+      scrollbar:{verticalScrollbarSize:4,horizontalScrollbarSize:4},
+    });
+    const resize=()=>{
+      const lines=editor.getModel().getLineCount();
+      const h=Math.max(120,Math.min(500,lines*22+24));
+      wrap.style.height=h+'px'; editor.layout();
+    };
+    editor.onDidChangeModelContent(resize);
+    editor.addCommand(monaco.KeyMod.Shift|monaco.KeyCode.Enter,()=>this.run(id));
+    editor.addCommand(monaco.KeyMod.CtrlCmd|monaco.KeyCode.KeyK,()=>cmdPalette.open());
+    editor.onDidFocusEditorText(()=>{ACTIVE_CELL=id;document.querySelectorAll('.cell').forEach(c=>c.classList.remove('focused'));document.getElementById('cell-el-'+id)?.classList.add('focused');aiPanel.updateContext();});
+    const s=CELLS.get(id); if(s) s.editor=editor;
+    resize();
+  },
+
+  _taKeydown(e,id) {
+    if(e.key==='Tab'){e.preventDefault();const t=e.target,s=t.selectionStart;t.value=t.value.slice(0,s)+'  '+t.value.slice(t.selectionEnd);t.selectionStart=t.selectionEnd=s+2;}
+    if(e.key==='Enter'&&e.shiftKey){e.preventDefault();this.run(id);}
+  },
+
+  getCode(id) {
+    const s=CELLS.get(id); if(!s) return '';
+    if(s.editor) return s.editor.getValue();
+    return document.getElementById('ta-'+id)?.value||s.code||'';
+  },
+
+  setEngine(id, eng) {
+    const s=CELLS.get(id); if(!s) return;
+    s.engine=eng;
+    document.querySelectorAll(`[data-cell="${id}"]`).forEach(b=>b.classList.toggle('on',b.dataset.eng===eng));
+    if(s.editor) {
+      const lang={js:'javascript',py:'python',sql:'sql'}[eng]||'javascript';
+      monaco.editor.setModelLanguage(s.editor.getModel(),lang);
+    }
+  },
+
+  togglePin(id) {
+    const s=CELLS.get(id); if(!s) return;
+    s.pinned=!s.pinned;
+    const btn=document.getElementById('cp-'+id);
+    if(btn) { btn.classList.toggle('pinned',s.pinned); btn.style.color=s.pinned?'var(--amber)':'var(--dim)'; }
+    toast(s.pinned?'Cell pinned — result will be stored to IPFS on next run':'Cell unpinned','info',2000);
+  },
+
+  setStatus(id, status, elapsed='') {
+    const cs=document.getElementById('cs-'+id);
+    const ce=document.getElementById('ce-'+id);
+    const cr=document.getElementById('cr-'+id);
+    if(cs){cs.className='cell-status '+status;cs.textContent=status;}
+    if(ce){ce.textContent=elapsed?`${elapsed}ms`:''}
+    if(cr){cr.classList.toggle('running',status==='running');cr.textContent=status==='running'?'⏳':'▶ Run';}
+  },
+
+  async run(id) {
+    const s=CELLS.get(id); if(!s) return;
+    const code=this.getCode(id);
+    if(!code.trim()){toast('Empty cell','warn');return;}
+    s.code=code; s.logs=[];
+    this.setStatus(id,'running');
+    const t0=performance.now();
+    let outEl=document.getElementById('co-'+id);
+    if(!outEl) {
+      const cell=document.getElementById('cell-el-'+id);
+      const out=document.createElement('div');out.className='cell-output';
+      out.innerHTML=`<div class="cell-output-hd"><span>▶ Output</span><span id="co-cid-${id}" style="margin-left:auto;font-size:7px;color:var(--dim);cursor:pointer"></span></div><div class="cell-output-body" id="co-${id}"></div><div class="cell-cid" id="co-meta-${id}"></div>`;
+      cell.appendChild(out);
+      outEl=document.getElementById('co-'+id);
+    }
+    outEl.innerHTML='<div style="font-size:9px;color:var(--dim);padding:4px 0">⏳ executing…</div>';
+    TOTAL_JOBS++;
+    try {
+      let result, source;
+      if(s.engine==='py') {
+        const py=await ensurePyodide();
+        const r=await py.runPythonAsync(code);
+        result=r?.toJs?r.toJs({dict_converter:Object.fromEntries}):r; source='pyodide';
+      } else if(s.engine==='sql') {
+        await ensureSQL(); result=sqlExec(code); source='sql';
+      } else {
+        const {result:r}=await POOL.run(code,s.inputs||{},5000,log=>{s.logs.push(log);});
+        result=r; source='worker';
+      }
+      const elapsed=Math.round(performance.now()-t0);
+      s.result=result; s.error=null; s.elapsed=elapsed; s.status='done';
+      s.cid=await jobCID(code,s.inputs||{});
+      if(s.pinned) { s.resultCID=await ipfsAdd({cid:s.cid,result,ts:Date.now(),by:ID.did}); }
+      JOB_CACHE.set(s.cid,result);
+      this.setStatus(id,'done',elapsed);
+      visualize(result,outEl,id);
+      const meta=document.getElementById('co-meta-'+id);
+      if(meta) {
+        meta.innerHTML=`<span style="color:var(--dim)">CID</span> <span class="cid-val" onclick="navigator.clipboard.writeText('${s.cid}').then(()=>toast('CID copied','ok'))">${s.cid.slice(0,28)}…</span>`;
+        if(s.resultCID) meta.innerHTML+=` <span class="cell-ipfs" title="${s.resultCID}">📌 pinned</span>`;
+        if(s.signature) meta.innerHTML+=` <span class="cell-sig">✍ signed</span>`;
+      }
+      ledger.add('RUN',s.cid.slice(0,24)+'…',`${s.engine.toUpperCase()} ${elapsed}ms · cell:${id}`);
+      updateStats();
+    } catch(e) {
+      const elapsed=Math.round(performance.now()-t0);
+      s.error=e.message; s.status='error'; s.elapsed=elapsed;
+      this.setStatus(id,'error',elapsed);
+      outEl.innerHTML=`<div class="out-error">✗ ${escHtml(e.message)}</div>`;
+      ledger.add('FAIL',id,e.message);
+      toast('Error: '+e.message,'err');
+    }
+  },
+
+  async meshRun(id) {
+    const s=CELLS.get(id); if(!s) return;
+    const code=this.getCode(id);
+    if(!GUN) { toast('Boot mesh first — click ⬡ in sidebar','warn'); return; }
+    this.setStatus(id,'running');
+    try {
+      const out=await submitMeshJob(code,s.inputs||{},15000);
+      s.result=out.result; s.status='done'; s.cid=out.cid;
+      this.setStatus(id,'done',out.elapsed||0);
+      let outEl=document.getElementById('co-'+id);
+      if(!outEl){const cell=document.getElementById('cell-el-'+id);const o=document.createElement('div');o.className='cell-output';o.innerHTML=`<div class="cell-output-hd"><span>▶ MESH Output</span></div><div class="cell-output-body" id="co-${id}"></div>`;cell.appendChild(o);outEl=document.getElementById('co-'+id);}
+      visualize(out.result,outEl,id);
+      toast('Mesh result received ✓','ok');
+    } catch(e) { this.setStatus(id,'error'); toast('Mesh error: '+e.message,'err'); }
+  },
+
+  scheduleCell(id) {
+    const s=CELLS.get(id); if(!s) return;
+    SCHED_TARGET_CELL=id;
+    document.getElementById('sn-name').value='cell-'+id;
+    document.getElementById('m-sched').classList.add('on');
+  },
+
+  deleteCell(id) {
+    const s=CELLS.get(id);
+    try{s?.editor?.dispose();}catch(_){}
+    if(charts.has(id)){try{charts.get(id).destroy();}catch(_){} charts.delete(id);}
+    CELLS.delete(id);
+    if(ACTIVE_CELL===id) ACTIVE_CELL=null;
+    const el=document.getElementById('cell-el-'+id);
+    if(el){el.style.opacity='0';el.style.transform='translateY(-4px)';el.style.transition='all .15s';setTimeout(()=>el.remove(),150);}
+    updateStats();
+  },
+
+  async runAll() {
+    const ids=[...CELLS.keys()];
+    for(const id of ids) { await this.run(id); await sleep(100); }
+    toast(`Ran ${ids.length} cells`,'ok');
+  },
+
+  async bench() {
+    if(!ACTIVE_CELL){toast('Focus a cell first','warn');return;}
+    const id=ACTIVE_CELL;
+    const s=CELLS.get(id); if(!s) return;
+    const code=this.getCode(id);
+    toast('Benchmarking 10 runs…','info',5000);
+    const times=[];
+    for(let i=0;i<10;i++){JOB_CACHE.clear();const t0=performance.now();try{await POOL.run(code,s.inputs||{},8000);}catch(e){toast('Bench error: '+e.message,'err');return;}times.push(Math.round(performance.now()-t0));TOTAL_JOBS++;}
+    const avg=Math.round(times.reduce((a,b)=>a+b)/10),mn=Math.min(...times),mx=Math.max(...times);
+    let outEl=document.getElementById('co-'+id);
+    if(!outEl){
+      const cell=document.getElementById('cell-el-'+id);
+      const o=document.createElement('div');o.className='cell-output';
+      o.innerHTML=`<div class="cell-output-hd"><span>⏱ Benchmark</span></div><div class="cell-output-body" id="co-${id}"></div><div class="cell-cid" id="co-meta-${id}"></div>`;
+      cell.appendChild(o);outEl=document.getElementById('co-'+id);
+    }
+    if(!document.getElementById('co-meta-'+id)){
+      const md=document.createElement('div');md.className='cell-cid';md.id='co-meta-'+id;
+      outEl.parentElement.appendChild(md);
+    }
+    const sorted=[...times].sort((a,b)=>a-b);
+    const p95idx=Math.max(0,Math.ceil(sorted.length*0.95)-1);
+    visualize({avg_ms:avg,min_ms:mn,max_ms:mx,p95_ms:sorted[p95idx],runs:10,all_ms:sorted},outEl,id);
+    toast(`Bench: avg=${avg}ms min=${mn}ms max=${mx}ms`,'ok',5000);
+    updateStats();
+  },
+
+  clearAll() {
+    for(const [,s] of CELLS){ try{s.editor?.dispose();}catch(_){} }
+    charts.forEach(c=>{try{c.destroy();}catch(_){}});
+    charts.clear();
+    CELLS.clear();
+    TOTAL_JOBS=0;
+    const list=document.getElementById('cell-list');
+    list.innerHTML='';
+    const addRow=document.createElement('div'); addRow.id='add-cell-row';
+    addRow.innerHTML='<div class="add-cell-btn" onclick="notebook.addCell()">＋ Add Cell</div>';
+    list.appendChild(addRow);
+    updateStats();
+  },
+
+  exportNB() {
+    const nb={v:6,ts:Date.now(),did:ID.did,cells:[]};
+    for(const [id,s] of CELLS) nb.cells.push({id,code:this.getCode(id),engine:s.engine,inputs:s.inputs||{},result:s.result,error:s.error});
+    const blob=new Blob([JSON.stringify(nb,null,2)],{type:'application/json'});
+    const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=`sovereign-nb-${Date.now()}.json`;a.click();
+    toast(`Exported ${nb.cells.length} cells`,'ok');
+  },
+
+  importNB() {
+    const inp=document.createElement('input');inp.type='file';inp.accept='.json';
+    inp.onchange=async e=>{
+      try{const text=await e.target.files[0].text();const nb=JSON.parse(text);
+        if(nb.v!==6&&!confirm('This notebook is from a different version. Import anyway?')) return;
+        this.clearAll();
+        for(const c of nb.cells) this.addCell(c.code,c.engine||'js',false);
+        toast(`Imported ${nb.cells.length} cells`,'ok');
+      }catch(err){toast('Import failed: '+err.message,'err');}
+    };
+    inp.click();
+  },
+};
+
+// ─── MESH ─────────────────────────────────────────────────────────────────────
+let GUN=null,GUN_PEERS=0;
+const MESH_PENDING=new Map(),MESH_CLAIMED=new Set();
+let MESH_DONE=0,MESH_PEND=0,MESH_CLAIMED_C=0,MESH_EARNED=0,MESH_SPENT=0;
+const KNOWN_PEERS=new Map();
+const GUN_RELAYS=['https://peer.wallie.io/gun','https://plankton.school/gun','https://gun-us.gundb.io/gun'];
+
+async function bootGun() {
+  if(GUN) return GUN;
+  setLed('mesh','boot');
+  await loadScript('https://cdn.jsdelivr.net/npm/gun/gun.js');
+  GUN=window.Gun({peers:GUN_RELAYS,localStorage:false,axe:false});
+  setInterval(()=>{const n=Object.keys(GUN?._.opt?.peers||{}).length;if(n!==GUN_PEERS){GUN_PEERS=n;document.getElementById('ts-mesh').innerHTML=`MESH <em>${n}P</em>`;document.getElementById('st-peers').textContent=KNOWN_PEERS.size+n;}},2000);
+  GUN.get('sovereign/registry/v6').get(ID.did.slice(-32)).put({did:ID.did,sigPub:ID.sigKey.pub,ecdhPub:ID.ecdhKey.pub,ts:Date.now(),v:'6'});
+  GUN.get('sovereign/registry/v6').map().on((p,k)=>{
+    if(!p?.did||p.did===ID.did||KNOWN_PEERS.has(p.did)) return;
+    KNOWN_PEERS.set(p.did,{...p,lastSeen:Date.now()});
+    setLed('mesh','live');
+    ledger.add('PEER',p.did.slice(0,30)+'…','Discovered');
+    renderPeer(p);
+    document.getElementById('st-peers').textContent=KNOWN_PEERS.size+GUN_PEERS;
+  });
+  GUN.get('sovereign/mesh/jobs/v6').map().on(async(job,key)=>{if(!job?.cid||MESH_CLAIMED.has(job.cid)||job.by===ID.did) return;MESH_CLAIMED.add(job.cid);MESH_CLAIMED_C++;updateMeshUI();addMeshLog(job.cid,'CLAIMED','var(--cyan)');try{const inp=typeof job.inputs==='string'?JSON.parse(job.inputs):(job.inputs||{});const {result}=await POOL.run(job.code,inp,parseInt(job.timeout)||5000);const sig=await signResult({cid:job.cid,resultHash:await sha256(JSON.stringify(result)),by:ID.did,ts:Date.now()});GUN.get(`sovereign/mesh/results/v6/${job.cid}`).put({result:JSON.stringify(result),by:ID.did,ts:Date.now(),sig,sigPub:ID.sigKey.pub});MESH_DONE++;MESH_EARNED++;updateMeshUI();addMeshLog(job.cid,'DONE','var(--green)');ledger.add('MESH_RX',job.cid.slice(0,24)+'…',`+1 credit · peer:${job.by?.slice(0,20)}`);document.getElementById('st-credits').textContent=parseInt(document.getElementById('st-credits').textContent||0)+1;}catch(err){GUN.get(`sovereign/mesh/results/v6/${job.cid}`).put({error:err.message,by:ID.did,ts:Date.now()});addMeshLog(job.cid,'ERROR','var(--red)');ledger.add('FAIL',job.cid.slice(0,24)+'…',err.message);}});
+  setLed('mesh','boot');
+  ledger.add('BOOT','mesh-v6','GunDB P2P mesh — connecting…');
+  toast('Mesh online ✓','ok');
+  return GUN;
+}
+
+async function submitMeshJob(code,inputs,timeout=15000) {
+  const cid=await jobCID(code,inputs,'1');
+  const cached=JOB_CACHE.get(cid); if(cached!==undefined) return {cid,result:cached,source:'cache',elapsed:0};
+  if(!GUN) throw new Error('Mesh not booted');
+  const job={cid,code,inputs:JSON.stringify(inputs),by:ID.did,timeout,ts:Date.now()};
+  GUN.get(`sovereign/mesh/jobs/v6/${cid}`).put(job);
+  MESH_PEND++;MESH_SPENT++;updateMeshUI();addMeshLog(cid,'SENT','var(--amber)');
+  ledger.add('MESH_TX',cid.slice(0,24)+'…',`Submitted · timeout:${timeout}ms`);
+  return new Promise((resolve,reject)=>{
+    const timer=setTimeout(()=>{MESH_PENDING.delete(cid);MESH_PEND=Math.max(0,MESH_PEND-1);updateMeshUI();reject(new Error('MESH_TIMEOUT: no peer responded'));},timeout);
+    MESH_PENDING.set(cid,{resolve,reject,timer});
+    GUN.get(`sovereign/mesh/results/v6/${cid}`).on(res=>{if(!res?.result&&!res?.error) return;const p=MESH_PENDING.get(cid);if(!p) return;clearTimeout(p.timer);MESH_PENDING.delete(cid);MESH_PEND=Math.max(0,MESH_PEND-1);MESH_DONE++;updateMeshUI();if(res.error){reject(new Error(res.error));return;}let result;try{result=JSON.parse(res.result);}catch{result=res.result;}JOB_CACHE.set(cid,result);resolve({cid,result,source:'mesh:'+res.by,elapsed:Date.now()-job.ts});});
+  });
+}
+
+function addMeshLog(cid, status, color, detail='') {
+  const feed=document.getElementById('mesh-log'); if(!feed) return;
+  const el=document.createElement('div'); el.className='mesh-log-item';
+  el.innerHTML=`<div class="mesh-log-cid">${(cid||'').slice(0,32)}…</div>
+    <span class="mesh-log-status" style="color:${color};background:${color}15">${status}</span>
+    ${detail?`<span style="font-size:8px;color:var(--dim)">${detail}</span>`:''}
+    <span class="mesh-log-ts">${new Date().toLocaleTimeString()}</span>`;
+  feed.insertBefore(el,feed.firstChild);
+  while(feed.children.length>30) feed.removeChild(feed.lastChild);
+}
+
+function updateMeshUI() {
+  ['pend','done','claimed','earned','spent','cons'].forEach(k=>{const el=document.getElementById('m-'+k);if(el)el.textContent={pend:MESH_PEND,done:MESH_DONE,claimed:MESH_CLAIMED_C,earned:MESH_EARNED,spent:MESH_SPENT,cons:0}[k];});
+}
+
+function renderPeer(p) {
+  const list=document.getElementById('peer-list'); if(!list) return;
+  if(list.querySelector('div[style]')) list.innerHTML='';
+  const id='pr-'+p.did.slice(-16); if(document.getElementById(id)) return;
+  const rep=0.7, el=document.createElement('div'); el.className='peer-card'; el.id=id;
+  el.innerHTML=`<div class="peer-did">${p.did.slice(0,32)}…</div>
+    <div class="peer-rep-row"><span class="peer-rep-pct">${Math.round(rep*100)}%</span>
+    <div class="peer-rep-bar"><div class="peer-rep-fill" style="width:${rep*100}%;background:var(--green)"></div></div></div>`;
+  list.appendChild(el);
+}
+
+// ─── PLUGINS ─────────────────────────────────────────────────────────────────
+const LOADED_PLUGINS = new Map();
+const COMMUNITY_PLUGINS = [
+  {id:'mathjs',icon:'🔢',name:'Math.js',desc:'Comprehensive mathematics library. Adds `math` to the global scope for advanced calculations.',tags:['math','algebra'],url:'https://esm.sh/mathjs@12'},
+  {id:'lodash',icon:'🔧',name:'Lodash',desc:'Modern JavaScript utility library delivering modularity, performance & extras.',tags:['utils','array'],url:'https://esm.sh/lodash'},
+  {id:'papaparse',icon:'📊',name:'PapaParse',desc:'Powerful CSV parser and writer. Handles streaming and web workers natively.',tags:['csv','data'],url:'https://esm.sh/papaparse'},
+  {id:'fflate',icon:'🗜',name:'fflate',desc:'High-performance compression library. Supports gzip, zlib, deflate, and zstd.',tags:['compression','binary'],url:'https://esm.sh/fflate'},
+  {id:'ml-matrix',icon:'🧮',name:'ML-Matrix',desc:'Matrix operations and linear algebra for machine learning in JavaScript.',tags:['ml','math','matrix'],url:'https://esm.sh/ml-matrix'},
+  {id:'simple-statistics',icon:'📈',name:'Simple Statistics',desc:'Statistical methods for node.js and the browser — mean, std, regression, etc.',tags:['stats','math'],url:'https://esm.sh/simple-statistics'},
+];
+
+const plugins = {
+  render() {
+    const grid=document.getElementById('plugin-grid'); if(!grid) return;
+    grid.innerHTML='';
+    COMMUNITY_PLUGINS.forEach(p=>{
+      const loaded=LOADED_PLUGINS.has(p.id);
+      const el=document.createElement('div'); el.className='plugin-card';
+      el.innerHTML=`<div class="plugin-icon">${p.icon}</div>
+        <div class="plugin-name">${p.name}</div>
+        <div class="plugin-desc">${p.desc}</div>
+        <div class="plugin-meta">
+          ${p.tags.map(t=>`<span class="plugin-tag">${t}</span>`).join('')}
+          <button class="plugin-install-btn" style="${loaded?'color:var(--green);border-color:rgba(52,211,153,.4)':''}" onclick="K.plugins.loadURL('${p.url}','${p.id}')">${loaded?'✓ Loaded':'Install'}</button>
+        </div>`;
+      grid.appendChild(el);
+    });
+  },
+  async loadURL(url, id=null) {
+    if(!url) { toast('Enter a URL','warn'); return; }
+    try {
+      toast('Loading plugin…','info',3000);
+      const cleanUrl=url.startsWith('npm:')?`https://esm.sh/${url.slice(4)}`:url.startsWith('https://')?url:`https://esm.sh/${url}`;
+      const mod=await import(cleanUrl);
+      const name=id||url.split('/').pop();
+      LOADED_PLUGINS.set(name,mod);
+      toast(`Plugin loaded: ${name} ✓`,'ok');
+      ledger.add('STORE',`plugin:${name}`,`Loaded from ${cleanUrl}`);
+      plugins.render();
+    } catch(e) { toast('Plugin load failed: '+e.message,'err'); }
+  }
+};
+
+// ─── COMMAND PALETTE ──────────────────────────────────────────────────────────
+const COMMANDS = [
+  {icon:'＋',label:'New Cell',sub:'Add a new notebook cell',kbd:'N',action:()=>notebook.addCell()},
+  {icon:'▶',label:'Run Active Cell',sub:'Execute the focused cell',kbd:'Shift+Enter',action:()=>ACTIVE_CELL&&notebook.run(ACTIVE_CELL)},
+  {icon:'▶▶',label:'Run All Cells',sub:'Execute all cells in order',action:()=>notebook.runAll()},
+  {icon:'⏱',label:'Benchmark',sub:'Run active cell 10 times and report stats',action:()=>notebook.bench()},
+  {icon:'⬡',label:'Mesh Run',sub:'Send active cell to P2P mesh',action:()=>ACTIVE_CELL&&notebook.meshRun(ACTIVE_CELL)},
+  {icon:'⬇',label:'Export Notebook',sub:'Download all cells as JSON',action:()=>notebook.exportNB()},
+  {icon:'⬆',label:'Import Notebook',sub:'Load cells from a JSON file',action:()=>notebook.importNB()},
+  {icon:'⌫',label:'Clear All Cells',sub:'Remove all notebook cells',action:()=>notebook.clearAll()},
+  {icon:'⚡',label:'Boot JS Workers',sub:'Initialize sandboxed worker pool',action:()=>K.engines.boot('js')},
+  {icon:'🐍',label:'Boot Python (Pyodide)',sub:'Load CPython WASM runtime ~12MB',action:()=>K.engines.boot('py')},
+  {icon:'🗄',label:'Boot SQLite',sub:'Initialize in-browser database',action:()=>K.engines.boot('sql')},
+  {icon:'⬡',label:'Boot Mesh P2P',sub:'Connect to GunDB relay network',action:()=>K.engines.boot('mesh')},
+  {icon:'🦙',label:'Connect Ollama',sub:'Check local Ollama connection & load models',action:()=>aiPanel.checkConnection()},
+  {icon:'🦙',label:'Toggle AI Assistant',sub:'Show/hide Ollama assistant panel',action:()=>aiPanel.toggle()},
+  {icon:'⛓',label:'Verify Ledger Chain',sub:'Check Merkle chain integrity',action:()=>ledger.verify()},
+  {icon:'⬇',label:'Export Ledger',sub:'Download audit chain as JSON',action:()=>ledger.export()},
+  {icon:'⌫',label:'Clear Cache',sub:'Evict all LRU cache entries',action:()=>{JOB_CACHE.clear();updateStats();toast('Cache cleared','ok');}},
+  {icon:'📦',label:'Plugin Marketplace',sub:'Browse and install community modules',action:()=>switchPanel('market')},
+  {icon:'📒',label:'Go to Notebook',action:()=>switchPanel('notebook')},
+  {icon:'⬡',label:'Go to Mesh',action:()=>switchPanel('mesh')},
+  {icon:'⛓',label:'Go to Ledger',action:()=>switchPanel('ledger')},
+];
+
+let CMD_SEL=0, CMD_FILTERED=[];
+const cmdPalette = {
+  open() {
+    document.getElementById('cmd-overlay').classList.add('on');
+    const inp=document.getElementById('cmd-input');inp.value='';inp.focus();
+    this.filter('');
+  },
+  close() { document.getElementById('cmd-overlay').classList.remove('on'); },
+  filter(q) {
+    q=q.toLowerCase();
+    CMD_FILTERED=q?COMMANDS.filter(c=>c.label.toLowerCase().includes(q)||c.sub?.toLowerCase().includes(q)):COMMANDS;
+    CMD_SEL=0; this.render();
+  },
+  render() {
+    const el=document.getElementById('cmd-results'); if(!el) return;
+    el.innerHTML='';
+    CMD_FILTERED.slice(0,12).forEach((c,i)=>{
+      const div=document.createElement('div'); div.className='cmd-item'+(i===CMD_SEL?' selected':'');
+      div.innerHTML=`<div class="cmd-item-icon">${c.icon||'•'}</div><div class="cmd-item-label">${c.label}</div>${c.sub?`<div class="cmd-item-sub">${c.sub}</div>`:''} ${c.kbd?`<div class="cmd-item-kbd">${c.kbd}</div>`:''}`;
+      div.onclick=()=>{this.close();c.action();};
+      el.appendChild(div);
+    });
+  },
+  keydown(e) {
+    if(e.key==='Escape'){this.close();return;}
+    if(e.key==='ArrowDown'){CMD_SEL=Math.min(CMD_SEL+1,(CMD_FILTERED.length||1)-1);this.render();}
+    if(e.key==='ArrowUp'){CMD_SEL=Math.max(CMD_SEL-1,0);this.render();}
+    if(e.key==='Enter'){if(CMD_FILTERED[CMD_SEL]){this.close();CMD_FILTERED[CMD_SEL].action();}}
+  }
+};
+
+// ─── OLLAMA AI ASSISTANT ──────────────────────────────────────────────────────
+// All requests go to http://localhost:11434 (or user-configured host).
+// Uses the Ollama /api/chat endpoint with streaming (NDJSON).
+// No API keys. No external servers. 100% local.
+
+const AI_HISTORY = [];
+let _ollamaConnected = false;
+let _ollamaAbortCtrl = null;
+
+const OLLAMA_SYSTEM = `You are an expert coding assistant embedded in Sovereign Compute v6 "Aether", a browser-based distributed computing platform.
+
+The user writes code that runs in sandboxed environments: JavaScript (Web Workers), Python (Pyodide WASM), or SQLite (in-browser DB).
+
+Available JS globals in cells:
+- __inputs: frozen JSON object of user-provided inputs
+- __random(): seeded deterministic PRNG (returns 0-1)
+- __now(): returns fixed timestamp 1700000000000 (for determinism)
+- __log(...args): send log message to the cell console
+- Standard JS: Math, Array, Object, JSON, Promise, TypedArrays, structuredClone
+
+Important: Cell code must be deterministic — same code + inputs → same result always. No Date.now(), Math.random(), or fetch().
+
+When showing code, always use triple backticks with the language tag (javascript, python, or sql). Keep responses concise and technical. Produce complete runnable code when asked.`;
+
+const aiPanel = {
+  collapsed: false,
+
+  toggle() {
+    this.collapsed=!this.collapsed;
+    document.getElementById('ai-panel').classList.toggle('collapsed',this.collapsed);
+  },
+
+  updateContext() {
+    const badge=document.getElementById('ai-ctx-badge');
+    const s=ACTIVE_CELL?CELLS.get(ACTIVE_CELL):null;
+    if(badge) badge.textContent=s?`Cell [${[...CELLS.keys()].indexOf(ACTIVE_CELL)+1}]`:'No Cell';
+  },
+
+  getHost() {
+    return (document.getElementById('ollama-host')?.value||'http://localhost:11434').replace(/\/$/,'');
+  },
+
+  getModel() {
+    const sel=document.getElementById('ai-model-select');
+    return sel?.value||'';
+  },
+
+  setStatus(connected, label) {
+    _ollamaConnected=connected;
+    const pill=document.getElementById('ollama-status-pill');
+    const text=document.getElementById('ollama-status-text');
+    const sbOllama=document.getElementById('sb-ollama');
+    if(pill) { pill.className=connected?'ollama-status-pill connected':'ollama-status-pill disconnected'; }
+    if(text) text.textContent=label;
+    if(sbOllama) sbOllama.textContent=`🦙 ${label}`;
+    const banner=document.getElementById('ollama-banner');
+    if(banner) banner.classList.toggle('hidden', connected);
+    const subText=document.getElementById('ai-sub-text');
+    if(subText) subText.textContent=connected?`${label} · local only`:'Local LLM — no data leaves your machine';
+  },
+
+  async checkConnection() {
+    const host=this.getHost();
+    const pill=document.getElementById('ollama-status-pill');
+    if(pill) pill.className='ollama-status-pill checking';
+    document.getElementById('ollama-status-text').textContent='checking…';
+    try {
+      const resp=await fetch(`${host}/api/tags`,{signal:AbortSignal.timeout(5000)});
+      if(!resp.ok) throw new Error('HTTP '+resp.status);
+      const data=await resp.json();
+      const models=(data.models||[]).map(m=>m.name||m.model||String(m)).filter(Boolean);
+      this._populateModels(models);
+      const count=models.length;
+      this.setStatus(true,`${count} model${count!==1?'s':''} loaded`);
+      toast(`Ollama connected — ${count} model${count!==1?'s':''} available ✓`,'ok');
+      ledger.add('AI','ollama-connect',`${host} · ${count} models`);
+      if(count===0) toast('No models found. Run: ollama pull llama3.2','warn',6000);
+    } catch(e) {
+      this.setStatus(false,'Ollama offline');
+      // Provide helpful CORS guidance
+      const isCors=e.message.includes('fetch')||e.message.includes('network')||e.message.includes('Failed');
+      if(isCors) {
+        toast('Cannot reach Ollama. Make sure you start it with: OLLAMA_ORIGINS=* ollama serve','warn',8000);
+      } else {
+        toast('Ollama not reachable: '+e.message,'err');
+      }
+    }
+  },
+
+  async loadModels() {
+    await this.checkConnection();
+  },
+
+  _populateModels(models) {
+    const sel=document.getElementById('ai-model-select'); if(!sel) return;
+    const prev=sel.value;
+    sel.innerHTML='<option value="">— select model —</option>';
+    models.forEach(m=>{
+      const opt=document.createElement('option');
+      opt.value=m; opt.textContent=m;
+      if(m===prev) opt.selected=true;
+      sel.appendChild(opt);
+    });
+    // Auto-select first model if none previously chosen
+    if(!prev && models.length>0) sel.value=models[0];
+  },
+
+  preset(type) {
+    const s=ACTIVE_CELL?CELLS.get(ACTIVE_CELL):null;
+    const presets={
+      explain:'Explain what this code does and how it works.',
+      optimize:'How can I optimize this code for better performance?',
+      debug:`I'm getting this error: "${s?.error||'unknown error'}". How do I fix it?`,
+      generate:'Generate a useful, interesting example for this engine. Show off something unique.',
+      mesh:'How would I restructure this code to run well across multiple mesh peers? What should I think about for determinism?',
+    };
+    document.getElementById('ai-input').value=presets[type]||'';
+    this.send();
+  },
+
+  showContext() {
+    const s=ACTIVE_CELL?CELLS.get(ACTIVE_CELL):null;
+    if(!s){toast('No active cell','warn');return;}
+    toast(`Context: ${s.engine.toUpperCase()} · ${s.status} · ${s.cid?.slice(0,16)||'no CID'}…`,'info');
+  },
+
+  stopStream() {
+    if(_ollamaAbortCtrl) { _ollamaAbortCtrl.abort(); _ollamaAbortCtrl=null; }
+    document.getElementById('ai-send').disabled=false;
+    const stopBtn=document.getElementById('ai-stop');
+    if(stopBtn) stopBtn.classList.remove('visible');
+    // Remove stream cursor if present
+    document.querySelectorAll('.ai-stream-cursor').forEach(c=>c.remove());
+  },
+
+  async send() {
+    const inp=document.getElementById('ai-input');
+    const msg=inp.value.trim(); if(!msg) return;
+
+    if(!_ollamaConnected) {
+      toast('Ollama not connected. Click "Connect" first.','warn');
+      return;
+    }
+    const model=this.getModel();
+    if(!model) { toast('Select a model first','warn'); return; }
+
+    inp.value='';
+    const s=ACTIVE_CELL?CELLS.get(ACTIVE_CELL):null;
+    const code=s?notebook.getCode(ACTIVE_CELL):'';
+    const userContent=code
+      ?`${msg}\n\n[Active cell — Engine: ${s.engine.toUpperCase()}]\n\`\`\`${s.engine==='py'?'python':s.engine}\n${code}\n\`\`\`${s.result!==null&&s.result!==undefined?`\n\n[Last result: ${JSON.stringify(s.result).slice(0,200)}]`:''}${s.error?`\n\n[Error: ${s.error}]`:''}`
+      :msg;
+
+    AI_HISTORY.push({role:'user',content:userContent});
+    this._addMsg('user',msg);
+
+    const assistantEl=this._addMsg('assistant','');
+    const cursor=document.createElement('span'); cursor.className='ai-stream-cursor'; assistantEl.appendChild(cursor);
+
+    document.getElementById('ai-send').disabled=true;
+    const stopBtn=document.getElementById('ai-stop'); if(stopBtn) stopBtn.classList.add('visible');
+
+    _ollamaAbortCtrl=new AbortController();
+    const host=this.getHost();
+    let fullText='';
+
+    try {
+      const resp=await fetch(`${host}/api/chat`,{
+        method:'POST',
+        headers:{'Content-Type':'application/json'},
+        signal:_ollamaAbortCtrl.signal,
+        body:JSON.stringify({
+          model,
+          stream:true,
+          messages:[
+            {role:'system',content:OLLAMA_SYSTEM},
+            ...AI_HISTORY.slice(-20) // keep last 20 msgs for context window
+          ],
+        })
+      });
+
+      if(!resp.ok) {
+        const errText=await resp.text().catch(()=>'');
+        throw new Error(`Ollama API error ${resp.status}: ${errText||resp.statusText}`);
+      }
+
+      const reader=resp.body.getReader();
+      const decoder=new TextDecoder();
+      let buf='';
+
+      // Stream NDJSON from Ollama
+      while(true) {
+        const {done,value}=await reader.read();
+        if(done) break;
+        buf+=decoder.decode(value,{stream:true});
+        const lines=buf.split('\n');
+        buf=lines.pop()||''; // keep partial line in buf
+        for(const line of lines) {
+          if(!line.trim()) continue;
+          try {
+            const chunk=JSON.parse(line);
+            const delta=chunk?.message?.content||'';
+            if(delta) {
+              fullText+=delta;
+              cursor.remove();
+              this._updateMsg(assistantEl, fullText);
+              assistantEl.appendChild(cursor);
+              // auto-scroll
+              const msgs=document.getElementById('ai-messages');
+              msgs.scrollTop=msgs.scrollHeight;
+            }
+            if(chunk.done) {
+              const evalCount=chunk.eval_count||0;
+              const promptCount=chunk.prompt_eval_count||0;
+              document.getElementById('ai-token-count').textContent=
+                evalCount?`${promptCount}+${evalCount} tokens`:'';
+            }
+          } catch(_) { /* ignore parse errors on partial lines */ }
+        }
+      }
+
+      cursor.remove();
+      AI_HISTORY.push({role:'assistant',content:fullText});
+      ledger.add('AI',`model:${model}`,`${msg.slice(0,60)}… → ${fullText.length} chars`);
+
+    } catch(e) {
+      cursor.remove();
+      if(e.name==='AbortError') {
+        this._updateMsg(assistantEl, fullText + '\n\n*[generation stopped]*');
+        if(fullText) AI_HISTORY.push({role:'assistant',content:fullText});
+      } else {
+        this._updateMsg(assistantEl,
+          `⚠ Ollama error: ${escHtml(e.message)}\n\nMake sure Ollama is running with CORS enabled:\n\`OLLAMA_ORIGINS=* ollama serve\``);
+        AI_HISTORY.pop();
+      }
+    }
+
+    _ollamaAbortCtrl=null;
+    document.getElementById('ai-send').disabled=false;
+    if(stopBtn) stopBtn.classList.remove('visible');
+  },
+
+  _addMsg(role, text) {
+    const msgs=document.getElementById('ai-messages');
+    const el=document.createElement('div');
+    el.className='ai-msg '+role;
+    if(text) this._updateMsg(el, text);
+    msgs.appendChild(el);
+    msgs.scrollTop=msgs.scrollHeight;
+    return el;
+  },
+
+  _updateMsg(el, text) {
+    // Render markdown-ish: fenced code blocks, inline code, bold, newlines
+    const html=text
+      .replace(/```(\w*)\n?([\s\S]*?)```/g,(_,lang,code)=>`\x00PRE\x00${escHtml(code.trim())}\x00/PRE\x00`)
+      .replace(/\*\*(.+?)\*\*/g,'<strong>$1</strong>')
+      .replace(/`([^`]+)`/g,(m,c)=>`<code>${escHtml(c)}</code>`)
+      .replace(/\n/g,'<br>')
+      .replace(/\x00PRE\x00/g,'<pre><code>').replace(/\x00\/PRE\x00/g,'</code></pre>');
+    el.innerHTML=html;
+  }
+};
+
+// ─── SCHEDULER ────────────────────────────────────────────────────────────────
+const SCHEDULES=new Map();
+let SCHED_TARGET_CELL=null;
+const K_sched = {
+  create() {
+    const name=document.getElementById('sn-name')?.value?.trim();
+    const intervalMs=parseInt(document.getElementById('sn-interval')?.value||0);
+    const maxRuns=parseInt(document.getElementById('sn-max')?.value)||Infinity;
+    if(!name||intervalMs<1000){toast('Name and interval (≥1000ms) required','err');return;}
+    const id='sched_'+Date.now();
+    const s=CELLS.get(SCHED_TARGET_CELL); if(!s){toast('No target cell','err');return;}
+    const job={id,name,cellId:SCHED_TARGET_CELL,intervalMs,maxRuns:isFinite(maxRuns)?maxRuns:null,runs:0,active:true,nextRun:Date.now()+intervalMs};
+    SCHEDULES.set(id,job);
+    this._arm(job);
+    closeModal('m-sched');
+    toast(`Scheduled: ${name} every ${intervalMs}ms`,'ok');
+    ledger.add('SCHED',name,`Every ${intervalMs}ms · max:${maxRuns||'∞'}`);
+  },
+  _arm(job) {
+    if(!job.active) return;
+    const delay=Math.max(0,job.nextRun-Date.now());
+    job.timerId=setTimeout(async()=>{
+      if(!job.active) return;
+      job.runs++; job.nextRun=Date.now()+job.intervalMs;
+      ledger.add('SCHED',job.name,'Run #'+job.runs);
+      if(job.cellId) await notebook.run(job.cellId);
+      if(job.maxRuns&&job.runs>=job.maxRuns){job.active=false;toast(`Scheduler "${job.name}" done (${job.runs} runs)`,'info');}
+      else this._arm(job);
+    },delay);
+  }
+};
+
+// ─── STATS / UI HELPERS ──────────────────────────────────────────────────────
+let TOTAL_JOBS=0;
+function updateStats() {
+  document.getElementById('st-jobs').textContent=TOTAL_JOBS;
+  document.getElementById('st-cache').textContent=JOB_CACHE.size;
+  document.getElementById('sb-cache').textContent=JOB_CACHE.size;
+}
+function setLed(eng,state) { const el=document.getElementById('led-'+eng); if(el){el.className='eng-led '+state;} }
+function switchPanel(name) {
+  document.querySelectorAll('.tnav').forEach(t=>t.classList.toggle('on',t.dataset.panel===name));
+  document.querySelectorAll('.panel').forEach(p=>p.classList.toggle('on',p.id==='p-'+name));
+  if(name==='market') plugins.render();
+}
+function startMemPoller() {
+  setInterval(()=>{const fill=document.getElementById('mem-m');if(!fill) return;const m=performance.memory;if(m){const p=Math.round(m.usedJSHeapSize/m.jsHeapSizeLimit*100);fill.style.width=p+'%';fill.style.background=p>80?'var(--red)':p>60?'var(--amber)':'var(--vi)';}},2000);
+}
+
+// ─── PUBLIC API ───────────────────────────────────────────────────────────────
+window.K = {
+  engines: {
+    async boot(name) {
+      if(name==='js') {
+        setLed('js','boot');
+        POOL.resize(4);
+        setLed('js','live');
+        ledger.add('BOOT','js-workers','4 workers initialized');
+        toast('JS workers ready ✓','ok');
+      } else if(name==='py') { await ensurePyodide(); }
+      else if(name==='sql') { await ensureSQL(); }
+      else if(name==='mesh') { await bootGun(); }
+    }
+  },
+  plugins,
+  sched: K_sched,
+  mesh: { boot: bootGun },
+  notebook, ledger,
+};
+
+// ─── EVENTS ───────────────────────────────────────────────────────────────────
+document.querySelectorAll('.tnav').forEach(t=>t.addEventListener('click',()=>switchPanel(t.dataset.panel)));
+document.addEventListener('keydown',e=>{
+  if((e.ctrlKey||e.metaKey)&&e.key==='k'){e.preventDefault();cmdPalette.open();}
+  if(e.key==='Escape'&&document.getElementById('cmd-overlay').classList.contains('on')) cmdPalette.close();
+});
+document.querySelectorAll('.modal-bg').forEach(m=>m.addEventListener('click',e=>{if(e.target===m) m.classList.remove('on');}));
+window.closeModal=id=>document.getElementById(id).classList.remove('on');
+window.toast=(msg,type='info',ms=3500)=>{
+  const t=document.createElement('div');t.className=`toast ${type}`;
+  const icon={ok:'✓',err:'✗',info:'◆',warn:'⚠'}[type]||'◆';
+  t.innerHTML=`<span>${icon}</span><span>${msg}</span>`;
+  document.getElementById('toasts').appendChild(t);
+  setTimeout(()=>{t.style.opacity='0';t.style.transform='translateX(16px)';t.style.transition='all .2s';setTimeout(()=>t.remove(),200);},ms);
+};
+window.ACTIVE_CELL=null;
+
+// ─── BOOT ─────────────────────────────────────────────────────────────────────
+async function boot() {
+  setInterval(()=>document.getElementById('clock').textContent=new Date().toTimeString().slice(0,8),1000);
+  await initIdentity();
+  document.getElementById('my-did').textContent=ID.did;
+  document.getElementById('top-did').textContent=ID.did.slice(0,24)+'…';
+  startMemPoller();
+
+  // Probe Ollama on load (non-blocking)
+  setTimeout(()=>aiPanel.checkConnection().catch(()=>{}), 1000);
+
+  await loadScript('https://cdn.jsdelivr.net/npm/monaco-editor@0.45.0/min/vs/loader.js');
+  require.config({paths:{vs:'https://cdn.jsdelivr.net/npm/monaco-editor@0.45.0/min/vs'}});
+  require(['vs/editor/editor.main'],()=>{
+    monaco.editor.defineTheme('aether',{
+      base:'vs-dark',inherit:true,
+      rules:[
+        {token:'comment',foreground:'3d4260',fontStyle:'italic'},
+        {token:'keyword',foreground:'a78bfa'},
+        {token:'string',foreground:'34d399'},
+        {token:'number',foreground:'f59e0b'},
+        {token:'type',foreground:'22d3ee'},
+        {token:'function',foreground:'eef0fb'},
+        {token:'variable',foreground:'c4c9e0'},
+        {token:'operator',foreground:'7c3aed'},
+      ],
+      colors:{
+        'editor.background':'#0d0e1c',
+        'editor.foreground':'#eef0fb',
+        'editor.lineHighlightBackground':'#ffffff08',
+        'editor.selectionBackground':'#7c3aed30',
+        'editorCursor.foreground':'#f59e0b',
+        'editorLineNumber.foreground':'#2a2d45',
+        'editorLineNumber.activeForeground':'#4a5170',
+        'editor.inactiveSelectionBackground':'#7c3aed15',
+        'editorGutter.background':'#0d0e1c',
+        'scrollbar.shadow':'#00000000',
+        'scrollbarSlider.background':'#7c3aed30',
+        'scrollbarSlider.hoverBackground':'#7c3aed50',
+      }
+    });
+
+    notebook.addCell(`// Welcome to Sovereign Compute v6 — Aether (Ollama Edition)
+// Shift+Enter to run  ·  Ctrl+K for commands  ·  🦙 for local AI help
+
+const { n = 1000 } = __inputs;
+
+// Monte Carlo π estimation
+let inside = 0;
+for (let i = 0; i < n; i++) {
+  const x = __random(), y = __random();
+  if (x*x + y*y <= 1) inside++;
+}
+
+const pi = (inside / n) * 4;
+return pi;`, 'js', true);
+
+    notebook.addCell(`// Visualizer demo — returns an array → renders as chart
+const n = 50;
+const wave = Array.from({ length: n }, (_, i) => {
+  const t = (i / n) * Math.PI * 4;
+  return Math.sin(t) + 0.5 * Math.sin(t * 3) + __random() * 0.1;
+});
+return wave;`, 'js', false);
+
+    setTimeout(()=>{
+      setLed('js','boot');
+      POOL.resize(4);
+      setLed('js','live');
+    }, 200);
+
+    setTimeout(()=>bootGun().catch(()=>setLed('mesh','err')), 1800);
+
+    ledger.add(_returning?'RESUME':'BOOT','sovereign-v6-aether-ollama',`DID:${ID.did.slice(0,40)} · ${_returning?'session restored':'new identity'}`);
+    updateStats();
+
+    toast('Sovereign Compute v6 — Aether (Ollama) ready ✓  Ctrl+K for commands','ok',5000);
+  });
+}
+
+boot();
+</script>
+</body>
+</html>

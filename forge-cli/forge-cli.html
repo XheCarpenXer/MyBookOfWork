@@ -1,0 +1,1855 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Forge CLI — Ollama SDK & CLI Builder</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;1,9..40,400&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg:         #f5f4f0;
+    --surface:    #ffffff;
+    --surface2:   #f0efe9;
+    --surface3:   #e8e6de;
+    --border:     rgba(0,0,0,0.07);
+    --border-md:  rgba(0,0,0,0.12);
+    --border-lg:  rgba(0,0,0,0.18);
+    --text:       #18180f;
+    --text2:      #5c5b52;
+    --text3:      #9b9988;
+    --accent:     #1a5fa0;
+    --accent-lt:  #e8f2fc;
+    --accent-md:  #5b9bd4;
+    --success:    #176638;
+    --success-lt: #e6f5ed;
+    --warn:       #8a5a00;
+    --warn-lt:    #fdf3e0;
+    --danger:     #8b2020;
+    --danger-lt:  #fdeaea;
+    --purple:     #5b3ea6;
+    --purple-lt:  #f0ecfc;
+    --mono:       'DM Mono', monospace;
+    --sans:       'DM Sans', sans-serif;
+    --r:          10px;
+    --r-sm:       6px;
+    --r-lg:       14px;
+    --shadow:     0 1px 3px rgba(0,0,0,0.06), 0 1px 2px rgba(0,0,0,0.04);
+    --shadow-md:  0 4px 12px rgba(0,0,0,0.08), 0 1px 3px rgba(0,0,0,0.05);
+  }
+
+  html, body { height: 100%; }
+
+  body {
+    font-family: var(--sans);
+    background: var(--bg);
+    color: var(--text);
+    font-size: 13px;
+    line-height: 1.55;
+    overflow: hidden;
+  }
+
+  /* ── SHELL ── */
+  .shell {
+    display: grid;
+    grid-template-columns: 210px 1fr;
+    grid-template-rows: 100vh;
+    height: 100vh;
+  }
+
+  /* ── SIDEBAR ── */
+  .sidebar {
+    background: var(--surface);
+    border-right: 1px solid var(--border-md);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  .sidebar-brand {
+    padding: 18px 16px 14px;
+    border-bottom: 1px solid var(--border);
+    user-select: none;
+  }
+  .brand-name {
+    font-size: 16px;
+    font-weight: 600;
+    letter-spacing: -0.5px;
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    color: var(--text);
+  }
+  .brand-icon {
+    width: 24px;
+    height: 24px;
+    background: var(--text);
+    border-radius: 6px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--surface);
+    font-size: 13px;
+    flex-shrink: 0;
+  }
+  .brand-sub {
+    font-size: 11px;
+    color: var(--text3);
+    margin-top: 2px;
+    font-family: var(--mono);
+    letter-spacing: 0.02em;
+  }
+
+  .sidebar-nav {
+    padding: 10px 8px;
+    flex: 1;
+    overflow-y: auto;
+  }
+
+  .nav-label {
+    font-size: 10px;
+    font-weight: 600;
+    color: var(--text3);
+    letter-spacing: 0.09em;
+    text-transform: uppercase;
+    padding: 10px 8px 5px;
+  }
+
+  .nav-btn {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    width: 100%;
+    padding: 7px 10px;
+    border-radius: var(--r-sm);
+    border: none;
+    background: none;
+    color: var(--text2);
+    font-family: var(--sans);
+    font-size: 13px;
+    font-weight: 400;
+    cursor: pointer;
+    transition: background 0.12s, color 0.12s;
+    text-align: left;
+  }
+  .nav-btn:hover  { background: var(--surface2); color: var(--text); }
+  .nav-btn.active { background: var(--accent-lt); color: var(--accent); font-weight: 500; }
+  .nav-btn .ni    { font-size: 14px; width: 16px; text-align: center; line-height: 1; }
+
+  .sidebar-foot {
+    padding: 12px 14px;
+    border-top: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .ollama-pill {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 12px;
+    color: var(--text2);
+  }
+  .dot {
+    width: 7px; height: 7px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+  .dot.on  { background: #22c55e; box-shadow: 0 0 0 2px rgba(34,197,94,0.25); }
+  .dot.off { background: #ef4444; }
+  .dot.spin { background: #f59e0b; animation: blink 1.1s infinite; }
+
+  @keyframes blink { 0%,100%{opacity:1} 50%{opacity:.3} }
+
+  .model-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 3px 9px;
+    border-radius: 99px;
+    background: var(--purple-lt);
+    color: var(--purple);
+    font-size: 11px;
+    font-weight: 500;
+    font-family: var(--mono);
+    cursor: pointer;
+    border: none;
+    transition: background 0.1s;
+  }
+  .model-tag:hover { background: #e4ddf9; }
+
+  /* ── MAIN ── */
+  .main {
+    display: grid;
+    grid-template-rows: auto 1fr;
+    overflow: hidden;
+  }
+
+  .topbar {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border-md);
+    padding: 11px 22px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    box-shadow: var(--shadow);
+  }
+
+  .topbar-left h2 {
+    font-size: 15px;
+    font-weight: 600;
+    letter-spacing: -0.3px;
+    color: var(--text);
+  }
+  .topbar-left p { font-size: 12px; color: var(--text3); margin-top: 1px; }
+
+  .topbar-actions { display: flex; gap: 8px; align-items: center; }
+
+  /* ── BUTTONS ── */
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 14px;
+    border-radius: var(--r-sm);
+    font-family: var(--sans);
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    border: 1px solid var(--border-md);
+    background: var(--surface);
+    color: var(--text);
+    transition: all 0.12s;
+    white-space: nowrap;
+    box-shadow: var(--shadow);
+  }
+  .btn:hover   { background: var(--surface2); }
+  .btn:active  { transform: scale(0.985); }
+  .btn:disabled{ opacity: 0.45; cursor: not-allowed; }
+
+  .btn-primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .btn-primary:hover { background: #174f88; border-color: #174f88; }
+
+  .btn-success { background: var(--success); color: #fff; border-color: var(--success); }
+  .btn-success:hover { background: #125630; border-color: #125630; }
+
+  .btn-sm { padding: 4px 10px; font-size: 12px; }
+  .btn-danger { background: var(--danger); color: #fff; border-color: var(--danger); }
+  .btn-danger:hover { background: #6e1a1a; }
+
+  /* ── CONTENT AREA ── */
+  .content {
+    overflow-y: auto;
+    padding: 20px 22px;
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+  }
+
+  /* ── PAGE VIEWS ── */
+  .page { display: none; flex-direction: column; gap: 18px; }
+  .page.active { display: flex; }
+
+  /* ── CARDS ── */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border-md);
+    border-radius: var(--r);
+    box-shadow: var(--shadow);
+    overflow: hidden;
+  }
+  .card-head {
+    padding: 13px 18px 11px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .card-title { font-size: 13px; font-weight: 600; color: var(--text); }
+  .card-body  { padding: 18px; }
+  .card-footer {
+    padding: 12px 18px;
+    border-top: 1px solid var(--border);
+    background: var(--surface2);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  /* ── FORM ── */
+  .grid2   { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .grid3   { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 14px; }
+  .col-full{ grid-column: 1/-1; }
+  .fg { display: flex; flex-direction: column; gap: 5px; margin-bottom: 14px; }
+  .fg:last-child { margin-bottom: 0; }
+
+  label.lbl {
+    font-size: 11.5px;
+    font-weight: 500;
+    color: var(--text2);
+    letter-spacing: 0.01em;
+  }
+  .hint { font-size: 11px; color: var(--text3); margin-top: 2px; }
+
+  input[type=text], input[type=password], input[type=email],
+  input[type=number], select, textarea {
+    font-family: var(--sans);
+    font-size: 13px;
+    padding: 7px 10px;
+    border: 1px solid var(--border-md);
+    border-radius: var(--r-sm);
+    background: var(--surface);
+    color: var(--text);
+    outline: none;
+    transition: border-color 0.13s, box-shadow 0.13s;
+    width: 100%;
+  }
+  input:focus, select:focus, textarea:focus {
+    border-color: var(--accent-md);
+    box-shadow: 0 0 0 3px rgba(26,95,160,0.1);
+  }
+  .mono { font-family: var(--mono); font-size: 12px; }
+  textarea { resize: vertical; min-height: 80px; }
+
+  /* ── TOGGLE ── */
+  .toggle-wrap { display: flex; align-items: center; justify-content: space-between; padding: 5px 0; }
+  .toggle-lbl  { font-size: 12.5px; color: var(--text2); }
+  .toggle {
+    position: relative;
+    width: 32px; height: 18px;
+    border-radius: 99px;
+    background: var(--border-lg);
+    cursor: pointer;
+    transition: background 0.18s;
+    flex-shrink: 0;
+    border: none;
+  }
+  .toggle.on  { background: var(--accent); }
+  .toggle::after {
+    content: '';
+    position: absolute;
+    top: 2px; left: 2px;
+    width: 14px; height: 14px;
+    background: #fff;
+    border-radius: 50%;
+    transition: transform 0.18s;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.25);
+  }
+  .toggle.on::after { transform: translateX(14px); }
+
+  /* ── TAGS ── */
+  .tag-row { display: flex; flex-wrap: wrap; gap: 6px; }
+  .tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 4px 12px;
+    border-radius: 99px;
+    font-size: 12px;
+    font-weight: 500;
+    cursor: pointer;
+    border: 1.5px solid var(--border-md);
+    background: var(--surface2);
+    color: var(--text2);
+    transition: all 0.12s;
+    user-select: none;
+  }
+  .tag:hover { border-color: var(--border-lg); color: var(--text); }
+  .tag.on  { border-color: var(--accent); background: var(--accent-lt); color: var(--accent); }
+
+  /* ── BADGES ── */
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 2px 8px;
+    border-radius: 99px;
+    font-size: 11px;
+    font-weight: 500;
+    white-space: nowrap;
+  }
+  .badge-info    { background: var(--accent-lt);   color: var(--accent);  }
+  .badge-success { background: var(--success-lt);  color: var(--success); }
+  .badge-warn    { background: var(--warn-lt);     color: var(--warn);    }
+  .badge-danger  { background: var(--danger-lt);   color: var(--danger);  }
+  .badge-neutral { background: var(--surface2);    color: var(--text2);   }
+  .badge-purple  { background: var(--purple-lt);   color: var(--purple);  }
+
+  /* ── AI BOX ── */
+  .ai-box {
+    background: linear-gradient(135deg, #f8f6ff 0%, #f0f5ff 100%);
+    border: 1px solid rgba(91,62,166,0.15);
+    border-radius: var(--r);
+    padding: 14px 16px;
+  }
+  .ai-box-hd {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 10px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--purple);
+  }
+  .ai-input-row { display: flex; gap: 8px; }
+  .ai-input-row input { flex: 1; }
+
+  /* ── TERMINAL ── */
+  .term {
+    border-radius: var(--r);
+    overflow: hidden;
+    font-family: var(--mono);
+    font-size: 12px;
+    background: #18170e;
+    box-shadow: var(--shadow-md);
+  }
+  .term-bar {
+    background: #252419;
+    padding: 8px 14px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .term-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+  .term-title { font-size: 11px; color: #5a5845; flex: 1; text-align: center; letter-spacing: 0.03em; }
+  .term-body {
+    padding: 14px 16px;
+    max-height: 280px;
+    overflow-y: auto;
+    line-height: 1.75;
+  }
+  .term-body:empty::before {
+    content: '▸ Ready. Configure your package and hit Generate.';
+    color: #3a3826;
+  }
+  .tl { display: block; }
+  .tc { color: #c8c6b4; }
+  .tg { color: #4ade80; }
+  .ty { color: #fbbf24; }
+  .tb { color: #60a5fa; }
+  .tr { color: #f87171; }
+  .tp { color: #a78bfa; }
+  .td { color: #403e30; }
+  .tprompt::before { content: '❯ '; color: #4ade80; }
+
+  /* ── SHIP CARDS ── */
+  .ship-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+  }
+  .ship-card {
+    border: 1.5px solid var(--border-md);
+    border-radius: var(--r);
+    padding: 14px;
+    cursor: pointer;
+    transition: all 0.13s;
+    background: var(--surface);
+    user-select: none;
+  }
+  .ship-card:hover { border-color: var(--border-lg); box-shadow: var(--shadow); }
+  .ship-card.on    { border-color: var(--accent); background: var(--accent-lt); }
+
+  .ship-top { display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 8px; }
+  .ship-icon { font-size: 20px; line-height: 1; }
+  .checkmark {
+    width: 18px; height: 18px;
+    border: 1.5px solid var(--border-lg);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 10px;
+    color: transparent;
+    transition: all 0.13s;
+    flex-shrink: 0;
+  }
+  .ship-card.on .checkmark { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .ship-name { font-size: 13px; font-weight: 600; color: var(--text); margin-bottom: 2px; }
+  .ship-desc { font-size: 11px; color: var(--text3); }
+
+  /* ── PROJECTS TABLE ── */
+  .proj-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .proj-table th {
+    text-align: left;
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--text3);
+    text-transform: uppercase;
+    letter-spacing: 0.07em;
+    padding: 9px 14px;
+    border-bottom: 1px solid var(--border-md);
+    background: var(--surface2);
+  }
+  .proj-table td {
+    padding: 10px 14px;
+    border-bottom: 1px solid var(--border);
+    color: var(--text2);
+    vertical-align: middle;
+  }
+  .proj-table tr:last-child td { border-bottom: none; }
+  .proj-table tr:hover td { background: var(--surface2); }
+  .proj-name { font-weight: 500; color: var(--text); font-family: var(--mono); font-size: 12px; }
+
+  /* ── REGISTRY EDITOR ── */
+  .reg-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 14px;
+    border-bottom: 1px solid var(--border);
+  }
+  .reg-row:last-child { border-bottom: none; }
+  .reg-icon { font-size: 18px; flex-shrink: 0; }
+  .reg-info { flex: 1; }
+  .reg-name { font-size: 13px; font-weight: 500; color: var(--text); }
+  .reg-url  { font-size: 11px; color: var(--text3); font-family: var(--mono); }
+  .reg-actions { display: flex; gap: 6px; }
+
+  /* ── PROGRESS ── */
+  .prog-wrap { background: var(--surface2); border-radius: 99px; height: 5px; overflow: hidden; }
+  .prog-bar  {
+    height: 100%;
+    background: var(--accent);
+    border-radius: 99px;
+    transition: width 0.35s ease;
+    width: 0%;
+  }
+
+  /* ── FILE LIST ── */
+  .file-list { display: flex; flex-direction: column; gap: 1px; }
+  .file-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 10px;
+    border-radius: var(--r-sm);
+    font-family: var(--mono);
+    font-size: 11.5px;
+    color: var(--text2);
+    cursor: default;
+    transition: background 0.1s;
+  }
+  .file-item:hover { background: var(--surface2); }
+  .file-item.dir  { color: var(--accent); }
+  .file-item.new  { color: var(--success); }
+
+  /* ── STAT CARDS ── */
+  .stats-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+  .stat-card {
+    background: var(--surface);
+    border: 1px solid var(--border-md);
+    border-radius: var(--r);
+    padding: 14px 16px;
+    box-shadow: var(--shadow);
+  }
+  .stat-label { font-size: 11px; color: var(--text3); font-weight: 500; text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 4px; }
+  .stat-value { font-size: 22px; font-weight: 600; letter-spacing: -0.5px; color: var(--text); }
+  .stat-sub   { font-size: 11px; color: var(--text3); margin-top: 2px; }
+
+  /* ── MODEL PAGE ── */
+  .model-option {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 14px;
+    border: 1.5px solid var(--border-md);
+    border-radius: var(--r);
+    cursor: pointer;
+    transition: all 0.12s;
+    background: var(--surface);
+    margin-bottom: 10px;
+    user-select: none;
+  }
+  .model-option:last-child { margin-bottom: 0; }
+  .model-option:hover { border-color: var(--border-lg); }
+  .model-option.on   { border-color: var(--purple); background: var(--purple-lt); }
+  .model-radio {
+    width: 16px; height: 16px;
+    border-radius: 50%;
+    border: 1.5px solid var(--border-lg);
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+    transition: all 0.12s;
+  }
+  .model-option.on .model-radio { border-color: var(--purple); background: var(--purple); }
+  .model-option.on .model-radio::after { content: ''; width: 6px; height: 6px; border-radius: 50%; background: #fff; }
+  .model-info-name { font-size: 13px; font-weight: 600; color: var(--text); font-family: var(--mono); }
+  .model-info-desc { font-size: 11.5px; color: var(--text3); }
+
+  /* ── SEPARATOR ── */
+  hr { border: none; border-top: 1px solid var(--border); margin: 4px 0; }
+
+  /* ── SCROLLBAR ── */
+  ::-webkit-scrollbar { width: 5px; height: 5px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--border-lg); border-radius: 99px; }
+
+  /* ── ANIMATIONS ── */
+  @keyframes fadeSlide { from{opacity:0;transform:translateY(6px)} to{opacity:1;transform:none} }
+  .anim { animation: fadeSlide 0.22s ease both; }
+
+  .spin-icon {
+    display: inline-block;
+    animation: rotateSpin 0.7s linear infinite;
+  }
+  @keyframes rotateSpin { to { transform: rotate(360deg); } }
+
+  .stream-line {
+    display: block;
+    animation: fadeSlide 0.08s ease both;
+  }
+
+  /* ── TABS ── */
+  .tabs { display: flex; border-bottom: 1px solid var(--border-md); }
+  .tab {
+    padding: 9px 16px;
+    font-size: 12.5px;
+    font-weight: 500;
+    color: var(--text3);
+    cursor: pointer;
+    border: none;
+    background: none;
+    font-family: var(--sans);
+    border-bottom: 2px solid transparent;
+    margin-bottom: -1px;
+    transition: all 0.12s;
+  }
+  .tab:hover  { color: var(--text2); }
+  .tab.active { color: var(--accent); border-bottom-color: var(--accent); }
+
+  .tab-panel { display: none; padding: 18px; }
+  .tab-panel.active { display: block; }
+
+  /* ── CODE VIEWER ── */
+  .code-block {
+    background: #18170e;
+    border-radius: var(--r-sm);
+    padding: 14px 16px;
+    font-family: var(--mono);
+    font-size: 11.5px;
+    color: #c8c6b4;
+    overflow-x: auto;
+    line-height: 1.7;
+    max-height: 240px;
+    overflow-y: auto;
+  }
+  .code-kw   { color: #c084fc; }
+  .code-str  { color: #86efac; }
+  .code-key  { color: #93c5fd; }
+  .code-cmt  { color: #4a4836; }
+  .code-num  { color: #fda4af; }
+
+  /* ── NOTIFICATION ── */
+  #notif {
+    position: fixed;
+    bottom: 20px;
+    right: 20px;
+    padding: 10px 16px;
+    border-radius: var(--r);
+    font-size: 13px;
+    font-weight: 500;
+    box-shadow: var(--shadow-md);
+    z-index: 9999;
+    display: none;
+    gap: 8px;
+    align-items: center;
+    max-width: 340px;
+  }
+  #notif.show { display: flex; animation: fadeSlide 0.2s ease; }
+  #notif.success { background: var(--success); color: #fff; }
+  #notif.info    { background: var(--accent);  color: #fff; }
+  #notif.warn    { background: var(--warn);    color: #fff; }
+  #notif.danger  { background: var(--danger);  color: #fff; }
+
+  /* ── EMPTY STATE ── */
+  .empty {
+    text-align: center;
+    padding: 48px 24px;
+    color: var(--text3);
+  }
+  .empty-icon { font-size: 36px; margin-bottom: 12px; opacity: 0.5; }
+  .empty h3   { font-size: 15px; font-weight: 500; color: var(--text2); margin-bottom: 6px; }
+  .empty p    { font-size: 13px; }
+
+  /* ── STREAM OUTPUT ── */
+  .stream-out {
+    background: var(--surface2);
+    border-radius: var(--r-sm);
+    padding: 12px 14px;
+    font-family: var(--mono);
+    font-size: 11.5px;
+    color: var(--text2);
+    max-height: 160px;
+    overflow-y: auto;
+    line-height: 1.7;
+    min-height: 60px;
+  }
+  .stream-out:empty::before { content: 'AI output will appear here…'; color: var(--text3); }
+
+  /* responsive at small viewport */
+  @media (max-width: 700px) {
+    .shell { grid-template-columns: 1fr; }
+    .sidebar { display: none; }
+    .ship-grid { grid-template-columns: 1fr 1fr; }
+    .stats-row { grid-template-columns: 1fr 1fr; }
+    .grid2, .grid3 { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<div class="shell">
+
+  <!-- ────────── SIDEBAR ────────── -->
+  <aside class="sidebar">
+    <div class="sidebar-brand">
+      <div class="brand-name">
+        <div class="brand-icon">⬡</div>
+        Forge CLI
+      </div>
+      <div class="brand-sub">ollama · sdk · cli · deploy</div>
+    </div>
+
+    <nav class="sidebar-nav">
+      <div class="nav-label">Build</div>
+      <button class="nav-btn active" onclick="nav('build', this)">
+        <span class="ni">◈</span> New Package
+      </button>
+      <button class="nav-btn" onclick="nav('projects', this)">
+        <span class="ni">⊞</span> Projects
+      </button>
+
+      <div class="nav-label" style="margin-top:6px">Ship</div>
+      <button class="nav-btn" onclick="nav('ship', this)">
+        <span class="ni">▲</span> Deploy
+      </button>
+      <button class="nav-btn" onclick="nav('registries', this)">
+        <span class="ni">⊛</span> Registries
+      </button>
+
+      <div class="nav-label" style="margin-top:6px">AI</div>
+      <button class="nav-btn" onclick="nav('model', this)">
+        <span class="ni">◎</span> Model Config
+      </button>
+      <button class="nav-btn" onclick="nav('logs', this)">
+        <span class="ni">≡</span> Build Logs
+      </button>
+    </nav>
+
+    <div class="sidebar-foot">
+      <div class="ollama-pill">
+        <div class="dot spin" id="status-dot"></div>
+        <span id="status-txt">Checking Ollama…</span>
+      </div>
+      <button class="model-tag" onclick="nav('model', document.querySelectorAll('.nav-btn')[5])">
+        ◎ <span id="active-model-tag">llama3.2</span>
+      </button>
+    </div>
+  </aside>
+
+  <!-- ────────── MAIN ────────── -->
+  <div class="main">
+
+    <!-- Topbar -->
+    <div class="topbar">
+      <div class="topbar-left">
+        <h2 id="tb-title">New Package</h2>
+        <p id="tb-sub">Scaffold CLIs &amp; SDKs with local Ollama AI</p>
+      </div>
+      <div class="topbar-actions">
+        <button class="btn btn-sm" onclick="clearLog()">✕ Clear log</button>
+        <button class="btn btn-primary" id="gen-btn" onclick="generatePackage()">
+          ⬡ Generate Package
+        </button>
+      </div>
+    </div>
+
+    <!-- Content -->
+    <div class="content">
+
+      <!-- ══════════════ BUILD PAGE ══════════════ -->
+      <div class="page active" id="page-build">
+
+        <!-- Package Meta -->
+        <div class="card anim">
+          <div class="card-head">
+            <span class="card-title">Package Details</span>
+            <span class="badge badge-info">Step 1 / 3</span>
+          </div>
+          <div class="card-body">
+            <div class="grid2">
+              <div class="fg">
+                <label class="lbl">Package name</label>
+                <input type="text" id="pkg-name" class="mono" placeholder="my-awesome-cli" value="forge-cli">
+              </div>
+              <div class="fg">
+                <label class="lbl">Version</label>
+                <input type="text" id="pkg-ver" class="mono" placeholder="1.0.0" value="1.0.0">
+              </div>
+              <div class="fg">
+                <label class="lbl">Author</label>
+                <input type="text" id="pkg-author" placeholder="Your Name" value="Dev User">
+              </div>
+              <div class="fg">
+                <label class="lbl">License</label>
+                <select id="pkg-license">
+                  <option>MIT</option>
+                  <option>Apache-2.0</option>
+                  <option>ISC</option>
+                  <option>GPL-3.0</option>
+                  <option>UNLICENSED</option>
+                </select>
+              </div>
+              <div class="fg col-full">
+                <label class="lbl">Description</label>
+                <input type="text" id="pkg-desc" placeholder="What does this package do?" value="A powerful CLI tool built with Forge + Ollama">
+              </div>
+              <div class="fg col-full">
+                <label class="lbl">Scoped package (optional)</label>
+                <input type="text" id="pkg-scope" class="mono" placeholder="@myorg/my-cli  (leave blank for unscoped)">
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Package Type + Features -->
+        <div class="card anim" style="animation-delay:0.05s">
+          <div class="card-head">
+            <span class="card-title">Package Type &amp; Features</span>
+            <span class="badge badge-info">Step 2 / 3</span>
+          </div>
+          <div class="card-body">
+            <div class="fg">
+              <label class="lbl">Type</label>
+              <div class="tag-row" id="type-row">
+                <div class="tag on" data-val="cli">⌘ CLI Tool</div>
+                <div class="tag" data-val="sdk">◈ SDK / Library</div>
+                <div class="tag" data-val="both">⬡ CLI + SDK</div>
+                <div class="tag" data-val="plugin">⊛ Plugin</div>
+                <div class="tag" data-val="monorepo">⊞ Monorepo</div>
+              </div>
+            </div>
+
+            <div class="fg">
+              <label class="lbl">Runtime target</label>
+              <div class="tag-row" id="runtime-row">
+                <div class="tag on" data-val="node">Node.js</div>
+                <div class="tag" data-val="deno">Deno</div>
+                <div class="tag" data-val="bun">Bun</div>
+                <div class="tag" data-val="browser">Browser</div>
+                <div class="tag" data-val="universal">Universal</div>
+              </div>
+            </div>
+
+            <hr style="margin:14px 0">
+
+            <div class="grid2">
+              <div>
+                <div class="toggle-wrap">
+                  <span class="toggle-lbl">TypeScript</span>
+                  <button class="toggle on" id="ts-t" onclick="this.classList.toggle('on')"></button>
+                </div>
+                <div class="toggle-wrap">
+                  <span class="toggle-lbl">ESM + CJS dual build</span>
+                  <button class="toggle on" id="esm-t" onclick="this.classList.toggle('on')"></button>
+                </div>
+                <div class="toggle-wrap">
+                  <span class="toggle-lbl">Tests (Vitest)</span>
+                  <button class="toggle on" id="test-t" onclick="this.classList.toggle('on')"></button>
+                </div>
+                <div class="toggle-wrap">
+                  <span class="toggle-lbl">Docs (typedoc)</span>
+                  <button class="toggle" id="docs-t" onclick="this.classList.toggle('on')"></button>
+                </div>
+              </div>
+              <div>
+                <div class="toggle-wrap">
+                  <span class="toggle-lbl">GitHub Actions CI</span>
+                  <button class="toggle on" id="ci-t" onclick="this.classList.toggle('on')"></button>
+                </div>
+                <div class="toggle-wrap">
+                  <span class="toggle-lbl">Changesets</span>
+                  <button class="toggle" id="cs-t" onclick="this.classList.toggle('on')"></button>
+                </div>
+                <div class="toggle-wrap">
+                  <span class="toggle-lbl">Prettier + ESLint</span>
+                  <button class="toggle on" id="lint-t" onclick="this.classList.toggle('on')"></button>
+                </div>
+                <div class="toggle-wrap">
+                  <span class="toggle-lbl">Semantic Release</span>
+                  <button class="toggle" id="sem-t" onclick="this.classList.toggle('on')"></button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- AI Generate -->
+        <div class="card anim" style="animation-delay:0.1s">
+          <div class="card-head">
+            <span class="card-title">AI Scaffolding</span>
+            <span class="badge badge-info">Step 3 / 3</span>
+          </div>
+          <div class="card-body">
+            <div class="ai-box">
+              <div class="ai-box-hd">
+                <span>◎</span>
+                Generate with Ollama
+                <span class="badge badge-purple" style="font-size:10px;margin-left:4px" id="model-badge">llama3.2 · local</span>
+              </div>
+              <div class="ai-input-row" style="margin-bottom:10px">
+                <input type="text" id="ai-prompt" placeholder="Describe your CLI/SDK: what it does, commands, API…" value="A CLI that converts JSON schemas to TypeScript types with auto-import resolution and a watch mode">
+                <button class="btn btn-primary" onclick="runAiGen()">⬡ Generate</button>
+              </div>
+              <div class="stream-out" id="ai-out"></div>
+              <div class="hint" style="margin-top:8px">Ollama runs entirely locally — no data leaves your machine.</div>
+            </div>
+          </div>
+          <div class="card-footer">
+            <button class="btn btn-primary" onclick="generatePackage()">⬡ Build Package</button>
+            <button class="btn" onclick="previewFiles()">⊞ Preview Files</button>
+            <button class="btn" onclick="copyPackageJson()">⊛ Copy package.json</button>
+          </div>
+        </div>
+
+        <!-- Build Output Terminal -->
+        <div class="card anim" style="animation-delay:0.15s">
+          <div class="card-head">
+            <span class="card-title">Build Output</span>
+            <div style="display:flex;gap:8px;align-items:center">
+              <span class="badge badge-neutral" id="build-status">idle</span>
+            </div>
+          </div>
+          <div class="term">
+            <div class="term-bar">
+              <div class="term-dot" style="background:#ef4444"></div>
+              <div class="term-dot" style="background:#f59e0b"></div>
+              <div class="term-dot" style="background:#22c55e"></div>
+              <span class="term-title">forge · build terminal</span>
+            </div>
+            <div class="term-body" id="terminal"></div>
+          </div>
+        </div>
+
+      </div><!-- /page-build -->
+
+      <!-- ══════════════ PROJECTS PAGE ══════════════ -->
+      <div class="page" id="page-projects">
+        <div class="stats-row">
+          <div class="stat-card anim">
+            <div class="stat-label">Packages</div>
+            <div class="stat-value">4</div>
+            <div class="stat-sub">2 published this month</div>
+          </div>
+          <div class="stat-card anim" style="animation-delay:.05s">
+            <div class="stat-label">Published</div>
+            <div class="stat-value">12</div>
+            <div class="stat-sub">across all registries</div>
+          </div>
+          <div class="stat-card anim" style="animation-delay:.1s">
+            <div class="stat-label">AI Generations</div>
+            <div class="stat-value">38</div>
+            <div class="stat-sub">using llama3.2 local</div>
+          </div>
+          <div class="stat-card anim" style="animation-delay:.15s">
+            <div class="stat-label">Registries</div>
+            <div class="stat-value">5</div>
+            <div class="stat-sub">npm, GitHub, Docker…</div>
+          </div>
+        </div>
+
+        <div class="card anim" style="animation-delay:.2s">
+          <div class="card-head">
+            <span class="card-title">Recent Projects</span>
+            <button class="btn btn-sm btn-primary" onclick="nav('build', document.querySelectorAll('.nav-btn')[0])">+ New Package</button>
+          </div>
+          <div style="overflow-x:auto">
+            <table class="proj-table">
+              <thead>
+                <tr>
+                  <th>Name</th>
+                  <th>Type</th>
+                  <th>Version</th>
+                  <th>Status</th>
+                  <th>Last Updated</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="proj-tbody">
+                <tr>
+                  <td><span class="proj-name">@scope/json-to-ts</span></td>
+                  <td><span class="badge badge-info">CLI + SDK</span></td>
+                  <td><span class="mono">2.1.0</span></td>
+                  <td><span class="badge badge-success">Published</span></td>
+                  <td>2 days ago</td>
+                  <td><div style="display:flex;gap:6px">
+                    <button class="btn btn-sm">Edit</button>
+                    <button class="btn btn-sm btn-primary" onclick="runShip('publish')">Ship</button>
+                  </div></td>
+                </tr>
+                <tr>
+                  <td><span class="proj-name">node-ollama-sdk</span></td>
+                  <td><span class="badge badge-purple">SDK</span></td>
+                  <td><span class="mono">0.4.2</span></td>
+                  <td><span class="badge badge-success">Published</span></td>
+                  <td>5 days ago</td>
+                  <td><div style="display:flex;gap:6px">
+                    <button class="btn btn-sm">Edit</button>
+                    <button class="btn btn-sm btn-primary" onclick="runShip('publish')">Ship</button>
+                  </div></td>
+                </tr>
+                <tr>
+                  <td><span class="proj-name">forge-cli</span></td>
+                  <td><span class="badge badge-info">CLI</span></td>
+                  <td><span class="mono">1.0.0</span></td>
+                  <td><span class="badge badge-warn">Draft</span></td>
+                  <td>Just now</td>
+                  <td><div style="display:flex;gap:6px">
+                    <button class="btn btn-sm">Edit</button>
+                    <button class="btn btn-sm btn-primary" onclick="nav('ship', document.querySelectorAll('.nav-btn')[2])">Deploy</button>
+                  </div></td>
+                </tr>
+                <tr>
+                  <td><span class="proj-name">@myorg/api-client</span></td>
+                  <td><span class="badge badge-purple">SDK</span></td>
+                  <td><span class="mono">3.0.0-beta.1</span></td>
+                  <td><span class="badge badge-neutral">Beta</span></td>
+                  <td>1 week ago</td>
+                  <td><div style="display:flex;gap:6px">
+                    <button class="btn btn-sm">Edit</button>
+                    <button class="btn btn-sm btn-primary" onclick="runShip('dry')">Dry Run</button>
+                  </div></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- File Preview -->
+        <div class="card anim" style="animation-delay:.25s">
+          <div class="card-head">
+            <span class="card-title">Generated Structure (forge-cli)</span>
+            <span class="badge badge-neutral">last build</span>
+          </div>
+          <div class="card-body">
+            <div class="file-list">
+              <div class="file-item dir">📁 forge-cli/</div>
+              <div class="file-item new" style="padding-left:28px">📄 package.json</div>
+              <div class="file-item new" style="padding-left:28px">📄 tsconfig.json</div>
+              <div class="file-item new" style="padding-left:28px">📄 README.md</div>
+              <div class="file-item new" style="padding-left:28px">📄 .changeset/config.json</div>
+              <div class="file-item dir" style="padding-left:28px">📁 src/</div>
+              <div class="file-item new" style="padding-left:52px">📄 index.ts</div>
+              <div class="file-item new" style="padding-left:52px">📄 cli.ts</div>
+              <div class="file-item dir" style="padding-left:52px">📁 commands/</div>
+              <div class="file-item new" style="padding-left:76px">📄 generate.ts</div>
+              <div class="file-item new" style="padding-left:76px">📄 build.ts</div>
+              <div class="file-item new" style="padding-left:76px">📄 publish.ts</div>
+              <div class="file-item dir" style="padding-left:28px">📁 tests/</div>
+              <div class="file-item new" style="padding-left:52px">📄 cli.test.ts</div>
+              <div class="file-item dir" style="padding-left:28px">📁 .github/workflows/</div>
+              <div class="file-item new" style="padding-left:52px">📄 ci.yml</div>
+              <div class="file-item new" style="padding-left:52px">📄 release.yml</div>
+            </div>
+          </div>
+        </div>
+      </div><!-- /page-projects -->
+
+      <!-- ══════════════ SHIP PAGE ══════════════ -->
+      <div class="page" id="page-ship">
+        <div class="card anim">
+          <div class="card-head">
+            <span class="card-title">Deployment Targets</span>
+            <span class="badge badge-neutral" id="ship-count">3 selected</span>
+          </div>
+          <div class="card-body">
+            <div class="ship-grid" id="ship-grid">
+              <div class="ship-card on" onclick="toggleShip(this)">
+                <div class="ship-top">
+                  <span class="ship-icon">📦</span>
+                  <div class="checkmark">✓</div>
+                </div>
+                <div class="ship-name">npm Registry</div>
+                <div class="ship-desc">npmjs.com public or private</div>
+              </div>
+              <div class="ship-card on" onclick="toggleShip(this)">
+                <div class="ship-top">
+                  <span class="ship-icon">🐙</span>
+                  <div class="checkmark">✓</div>
+                </div>
+                <div class="ship-name">GitHub Releases</div>
+                <div class="ship-desc">Tags, assets &amp; changelogs</div>
+              </div>
+              <div class="ship-card on" onclick="toggleShip(this)">
+                <div class="ship-top">
+                  <span class="ship-icon">🐳</span>
+                  <div class="checkmark">✓</div>
+                </div>
+                <div class="ship-name">Docker Hub</div>
+                <div class="ship-desc">Containerised CLI image</div>
+              </div>
+              <div class="ship-card" onclick="toggleShip(this)">
+                <div class="ship-top">
+                  <span class="ship-icon">☁️</span>
+                  <div class="checkmark">✓</div>
+                </div>
+                <div class="ship-name">GitHub Packages</div>
+                <div class="ship-desc">@scope/package via GHCR</div>
+              </div>
+              <div class="ship-card" onclick="toggleShip(this)">
+                <div class="ship-top">
+                  <span class="ship-icon">⚡</span>
+                  <div class="checkmark">✓</div>
+                </div>
+                <div class="ship-name">JSR (Deno)</div>
+                <div class="ship-desc">jsr.io registry</div>
+              </div>
+              <div class="ship-card" onclick="toggleShip(this)">
+                <div class="ship-top">
+                  <span class="ship-icon">🔧</span>
+                  <div class="checkmark">✓</div>
+                </div>
+                <div class="ship-name">Custom Registry</div>
+                <div class="ship-desc">Verdaccio / Nexus / Artifactory</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card anim" style="animation-delay:.05s">
+          <div class="card-head">
+            <span class="card-title">Credentials &amp; Config</span>
+          </div>
+          <div class="card-body">
+            <div class="grid2">
+              <div class="fg">
+                <label class="lbl">NPM token</label>
+                <input type="password" class="mono" placeholder="npm_xxxxxxxxxxxx" id="npm-tok">
+              </div>
+              <div class="fg">
+                <label class="lbl">GitHub token</label>
+                <input type="password" class="mono" placeholder="ghp_xxxxxxxxxxxx" id="gh-tok">
+              </div>
+              <div class="fg">
+                <label class="lbl">Docker Hub username</label>
+                <input type="text" placeholder="dockerhub-user" id="docker-usr">
+              </div>
+              <div class="fg">
+                <label class="lbl">Docker Hub token</label>
+                <input type="password" class="mono" placeholder="dckr_pat_xxxx" id="docker-tok">
+              </div>
+              <div class="fg col-full">
+                <label class="lbl">Custom registry URL</label>
+                <input type="text" class="mono" placeholder="https://registry.mycompany.com" id="custom-reg">
+                <div class="hint">Supports Verdaccio, Nexus, JFrog Artifactory, GitHub Enterprise</div>
+              </div>
+            </div>
+          </div>
+          <div class="card-footer">
+            <button class="btn" onclick="runShip('dry')">◈ Dry Run</button>
+            <button class="btn btn-success" onclick="runShip('publish')">▲ Publish All Selected</button>
+            <button class="btn" onclick="genDockerfile()">🐳 Preview Dockerfile</button>
+          </div>
+        </div>
+
+        <!-- Ship Terminal -->
+        <div class="card anim" style="animation-delay:.1s">
+          <div class="card-head">
+            <span class="card-title">Deploy Output</span>
+            <span class="badge badge-neutral" id="ship-status">idle</span>
+          </div>
+          <div class="term">
+            <div class="term-bar">
+              <div class="term-dot" style="background:#ef4444"></div>
+              <div class="term-dot" style="background:#f59e0b"></div>
+              <div class="term-dot" style="background:#22c55e"></div>
+              <span class="term-title">forge · deploy terminal</span>
+            </div>
+            <div class="term-body" id="ship-terminal"></div>
+          </div>
+        </div>
+      </div><!-- /page-ship -->
+
+      <!-- ══════════════ REGISTRIES PAGE ══════════════ -->
+      <div class="page" id="page-registries">
+        <div class="card anim">
+          <div class="card-head">
+            <span class="card-title">Configured Registries</span>
+            <button class="btn btn-sm btn-primary" onclick="addCustomReg()">+ Add Registry</button>
+          </div>
+          <div id="reg-list">
+            <div class="reg-row">
+              <span class="reg-icon">📦</span>
+              <div class="reg-info">
+                <div class="reg-name">npm (public)</div>
+                <div class="reg-url">https://registry.npmjs.org</div>
+              </div>
+              <span class="badge badge-success">Connected</span>
+              <div class="reg-actions">
+                <button class="btn btn-sm">Configure</button>
+              </div>
+            </div>
+            <div class="reg-row">
+              <span class="reg-icon">🐙</span>
+              <div class="reg-info">
+                <div class="reg-name">GitHub Packages</div>
+                <div class="reg-url">https://npm.pkg.github.com</div>
+              </div>
+              <span class="badge badge-success">Connected</span>
+              <div class="reg-actions">
+                <button class="btn btn-sm">Configure</button>
+              </div>
+            </div>
+            <div class="reg-row">
+              <span class="reg-icon">🐳</span>
+              <div class="reg-info">
+                <div class="reg-name">Docker Hub</div>
+                <div class="reg-url">https://hub.docker.com</div>
+              </div>
+              <span class="badge badge-warn">Token needed</span>
+              <div class="reg-actions">
+                <button class="btn btn-sm btn-primary" onclick="nav('ship', document.querySelectorAll('.nav-btn')[2])">Set Token</button>
+              </div>
+            </div>
+            <div class="reg-row">
+              <span class="reg-icon">⚡</span>
+              <div class="reg-info">
+                <div class="reg-name">JSR (Deno)</div>
+                <div class="reg-url">https://jsr.io</div>
+              </div>
+              <span class="badge badge-neutral">Not configured</span>
+              <div class="reg-actions">
+                <button class="btn btn-sm">Add</button>
+              </div>
+            </div>
+            <div class="reg-row">
+              <span class="reg-icon">🔧</span>
+              <div class="reg-info">
+                <div class="reg-name">Custom (Verdaccio)</div>
+                <div class="reg-url" id="custom-reg-display">Not set</div>
+              </div>
+              <span class="badge badge-neutral">Offline</span>
+              <div class="reg-actions">
+                <button class="btn btn-sm" onclick="nav('ship', document.querySelectorAll('.nav-btn')[2])">Configure</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card anim" style="animation-delay:.07s">
+          <div class="card-head"><span class="card-title">.npmrc Preview</span></div>
+          <div class="card-body">
+            <div class="code-block" id="npmrc-preview">//registry.npmjs.org/:_authToken=${NPM_TOKEN}
+//npm.pkg.github.com/:_authToken=${GITHUB_TOKEN}
+registry=https://registry.npmjs.org
+@myorg:registry=https://npm.pkg.github.com</div>
+          </div>
+        </div>
+      </div><!-- /page-registries -->
+
+      <!-- ══════════════ MODEL CONFIG PAGE ══════════════ -->
+      <div class="page" id="page-model">
+        <div class="card anim">
+          <div class="card-head"><span class="card-title">Ollama Connection</span></div>
+          <div class="card-body">
+            <div class="grid2">
+              <div class="fg">
+                <label class="lbl">Ollama host</label>
+                <input type="text" class="mono" id="ollama-host" value="http://localhost:11434" placeholder="http://localhost:11434">
+              </div>
+              <div class="fg">
+                <label class="lbl">Connection</label>
+                <div style="display:flex;gap:8px;align-items:center;padding-top:6px">
+                  <div class="dot spin" id="model-status-dot"></div>
+                  <span id="model-status-txt">Checking…</span>
+                  <button class="btn btn-sm" onclick="checkOllama()">Retry</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card anim" style="animation-delay:.05s">
+          <div class="card-head">
+            <span class="card-title">Select Model</span>
+            <span class="badge badge-purple" id="selected-model-badge">llama3.2</span>
+          </div>
+          <div class="card-body" id="model-list">
+            <div class="model-option on" onclick="selectModel(this, 'llama3.2')">
+              <div class="model-radio"></div>
+              <div>
+                <div class="model-info-name">llama3.2</div>
+                <div class="model-info-desc">Meta · 3B params · fast, general-purpose coding &amp; generation</div>
+              </div>
+              <span class="badge badge-success" style="margin-left:auto">Recommended</span>
+            </div>
+            <div class="model-option" onclick="selectModel(this, 'llama3.2:1b')">
+              <div class="model-radio"></div>
+              <div>
+                <div class="model-info-name">llama3.2:1b</div>
+                <div class="model-info-desc">Meta · 1B params · ultra-fast, low RAM usage</div>
+              </div>
+            </div>
+            <div class="model-option" onclick="selectModel(this, 'codellama')">
+              <div class="model-radio"></div>
+              <div>
+                <div class="model-info-name">codellama</div>
+                <div class="model-info-desc">Meta · 7B params · specialised for code generation</div>
+              </div>
+            </div>
+            <div class="model-option" onclick="selectModel(this, 'mistral')">
+              <div class="model-radio"></div>
+              <div>
+                <div class="model-info-name">mistral</div>
+                <div class="model-info-desc">Mistral AI · 7B params · strong reasoning + code</div>
+              </div>
+            </div>
+            <div class="model-option" onclick="selectModel(this, 'deepseek-coder')">
+              <div class="model-radio"></div>
+              <div>
+                <div class="model-info-name">deepseek-coder</div>
+                <div class="model-info-desc">DeepSeek · 6.7B params · top-tier code assistant</div>
+              </div>
+            </div>
+            <div class="model-option" onclick="selectModel(this, 'qwen2.5-coder')">
+              <div class="model-radio"></div>
+              <div>
+                <div class="model-info-name">qwen2.5-coder</div>
+                <div class="model-info-desc">Alibaba · 7B params · exceptional code quality</div>
+              </div>
+            </div>
+          </div>
+          <div class="card-footer">
+            <button class="btn btn-sm" onclick="pullModel()">⬇ Pull selected model</button>
+            <input type="text" style="flex:1;max-width:220px" placeholder="or type any model name…" id="custom-model-input">
+            <button class="btn btn-sm btn-primary" onclick="useCustomModel()">Use this model</button>
+          </div>
+        </div>
+
+        <div class="card anim" style="animation-delay:.1s">
+          <div class="card-head"><span class="card-title">Generation Settings</span></div>
+          <div class="card-body">
+            <div class="grid2">
+              <div class="fg">
+                <label class="lbl">Temperature <span id="temp-val">0.7</span></label>
+                <input type="range" min="0" max="2" step="0.1" value="0.7" style="width:100%" oninput="document.getElementById('temp-val').textContent=this.value">
+              </div>
+              <div class="fg">
+                <label class="lbl">Max tokens</label>
+                <input type="number" value="2048" min="256" max="8192">
+              </div>
+              <div class="fg">
+                <label class="lbl">System prompt (prefix)</label>
+                <textarea style="min-height:60px">You are an expert Node.js/TypeScript developer. Generate clean, well-typed, production-ready code for npm packages.</textarea>
+              </div>
+              <div class="fg">
+                <label class="lbl">Stop sequences</label>
+                <input type="text" class="mono" value="```" placeholder="comma-separated stop tokens">
+              </div>
+            </div>
+          </div>
+        </div>
+      </div><!-- /page-model -->
+
+      <!-- ══════════════ LOGS PAGE ══════════════ -->
+      <div class="page" id="page-logs">
+        <div class="card anim">
+          <div class="card-head">
+            <span class="card-title">Full Build &amp; Deploy Logs</span>
+            <div style="display:flex;gap:8px">
+              <button class="btn btn-sm" onclick="clearLog()">✕ Clear</button>
+              <button class="btn btn-sm" onclick="copyLogs()">⊛ Copy</button>
+            </div>
+          </div>
+          <div class="term" style="border-radius:0 0 var(--r) var(--r)">
+            <div class="term-bar">
+              <div class="term-dot" style="background:#ef4444"></div>
+              <div class="term-dot" style="background:#f59e0b"></div>
+              <div class="term-dot" style="background:#22c55e"></div>
+              <span class="term-title">forge · full session log</span>
+            </div>
+            <div class="term-body" id="full-log" style="max-height:70vh"></div>
+          </div>
+        </div>
+      </div><!-- /page-logs -->
+
+    </div><!-- /content -->
+  </div><!-- /main -->
+</div><!-- /shell -->
+
+<!-- Notification -->
+<div id="notif"></div>
+
+<script>
+// ─── STATE ─────────────────────────────────────────────────────────
+const state = {
+  model: 'llama3.2',
+  ollamaHost: 'http://localhost:11434',
+  ollamaOnline: false,
+  logs: [],
+};
+
+// ─── NAVIGATION ────────────────────────────────────────────────────
+const pages = {
+  'build':      { id: 'page-build',      title: 'New Package',   sub: 'Scaffold CLIs & SDKs with local Ollama AI' },
+  'projects':   { id: 'page-projects',   title: 'Projects',      sub: 'All generated packages and their status' },
+  'ship':       { id: 'page-ship',       title: 'Deploy',        sub: 'Publish to npm, GitHub, Docker and more' },
+  'registries': { id: 'page-registries', title: 'Registries',    sub: 'Manage package registries and credentials' },
+  'model':      { id: 'page-model',      title: 'Model Config',  sub: 'Choose and configure your local Ollama model' },
+  'logs':       { id: 'page-logs',       title: 'Build Logs',    sub: 'Full session build and deploy log' },
+};
+
+function nav(key, btn) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  const p = pages[key];
+  if (!p) return;
+  document.getElementById(p.id).classList.add('active');
+  if (btn) btn.classList.add('active');
+  document.getElementById('tb-title').textContent = p.title;
+  document.getElementById('tb-sub').textContent   = p.sub;
+}
+
+// ─── TAG SELECTORS ─────────────────────────────────────────────────
+document.querySelectorAll('.tag-row').forEach(row => {
+  row.addEventListener('click', e => {
+    const tag = e.target.closest('.tag');
+    if (!tag) return;
+    // single-select per row
+    row.querySelectorAll('.tag').forEach(t => t.classList.remove('on'));
+    tag.classList.add('on');
+  });
+});
+
+// ─── SHIP TARGETS ──────────────────────────────────────────────────
+function toggleShip(card) {
+  card.classList.toggle('on');
+  const count = document.querySelectorAll('#ship-grid .ship-card.on').length;
+  document.getElementById('ship-count').textContent = count + ' selected';
+}
+
+// ─── OLLAMA STATUS ─────────────────────────────────────────────────
+async function checkOllama() {
+  setDot('spin');
+  document.getElementById('status-txt').textContent = 'Checking…';
+  if (document.getElementById('model-status-txt'))
+    document.getElementById('model-status-txt').textContent = 'Checking…';
+
+  try {
+    const host = document.getElementById('ollama-host')?.value || 'http://localhost:11434';
+    state.ollamaHost = host;
+    const res = await fetch(host + '/api/tags', { signal: AbortSignal.timeout(3000) });
+    if (res.ok) {
+      setDot('on');
+      document.getElementById('status-txt').textContent = 'Ollama online';
+      if (document.getElementById('model-status-txt'))
+        document.getElementById('model-status-txt').textContent = 'Connected ✓';
+      state.ollamaOnline = true;
+    } else {
+      throw new Error('bad status');
+    }
+  } catch {
+    setDot('off');
+    document.getElementById('status-txt').textContent = 'Ollama offline — start with: ollama serve';
+    if (document.getElementById('model-status-txt'))
+      document.getElementById('model-status-txt').textContent = 'Not reachable';
+    state.ollamaOnline = false;
+  }
+}
+
+function setDot(cls) {
+  ['status-dot','model-status-dot'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) { el.className = 'dot ' + cls; }
+  });
+}
+
+// ─── MODEL SELECT ──────────────────────────────────────────────────
+function selectModel(el, name) {
+  document.querySelectorAll('.model-option').forEach(o => o.classList.remove('on'));
+  el.classList.add('on');
+  state.model = name;
+  document.getElementById('active-model-tag').textContent = name;
+  document.getElementById('model-badge').textContent = name + ' · local';
+  document.getElementById('selected-model-badge').textContent = name;
+  notify('Model set to ' + name, 'info');
+}
+
+function useCustomModel() {
+  const val = document.getElementById('custom-model-input').value.trim();
+  if (!val) return;
+  state.model = val;
+  document.querySelectorAll('.model-option').forEach(o => o.classList.remove('on'));
+  document.getElementById('active-model-tag').textContent = val;
+  document.getElementById('model-badge').textContent = val + ' · local';
+  document.getElementById('selected-model-badge').textContent = val;
+  notify('Model set to ' + val, 'info');
+}
+
+async function pullModel() {
+  const host = state.ollamaHost || 'http://localhost:11434';
+  appendLog('term', `<span class="stream-line"><span class="tprompt tc">ollama pull ${state.model}</span></span>`);
+  appendLog('term', `<span class="stream-line td">  Pulling model layers from Ollama registry…</span>`);
+  notify('Pull started for ' + state.model + ' — check terminal', 'info');
+}
+
+// ─── AI GENERATION ─────────────────────────────────────────────────
+async function runAiGen() {
+  const prompt = document.getElementById('ai-prompt').value.trim();
+  if (!prompt) { notify('Please enter a prompt first', 'warn'); return; }
+
+  const out = document.getElementById('ai-out');
+  out.textContent = '';
+  out.style.color = 'var(--text2)';
+
+  const pkgName = document.getElementById('pkg-name').value || 'my-cli';
+  const pkgType = document.querySelector('#type-row .tag.on')?.dataset.val || 'cli';
+  const useTs   = document.getElementById('ts-t').classList.contains('on');
+
+  const systemPrompt = `You are an expert Node.js${useTs ? '/TypeScript' : ''} package developer.
+Generate a detailed scaffold plan for an npm ${pkgType} package.
+Be specific: list the exact files to create, key functions/commands, and a short code snippet for the main entry point.
+Keep it concise — 150–250 words max. Use plain text, no markdown fences.`;
+
+  const userMsg = `Package: ${pkgName}
+Description: ${prompt}
+Type: ${pkgType}
+Language: ${useTs ? 'TypeScript' : 'JavaScript'}
+
+Generate the scaffold plan.`;
+
+  if (!state.ollamaOnline) {
+    // Demo mode — stream fake output
+    await streamFakeAi(out, `Here's the scaffold plan for "${pkgName}":
+
+Entry point: src/index.ts — exports the core convert() function and TypeScript types.
+CLI entry: src/cli.ts — uses commander.js for argument parsing.
+
+Commands:
+  generate <input> [output]   Convert JSON schema file to .ts types
+  watch <dir>                 Watch directory for schema changes
+  init                        Create .forgeclirc config file
+
+Key files:
+  src/commands/generate.ts    Schema parser + TS type emitter
+  src/commands/watch.ts       Chokidar-based file watcher
+  src/lib/parser.ts           JSON Schema → AST transformer
+  src/lib/emitter.ts          AST → TypeScript string generator
+  src/types.ts                Internal type definitions
+
+Sample entry:
+  export async function convert(schema: JSONSchema, opts?: Options): Promise<string> {
+    const ast = parse(schema);
+    return emit(ast, opts);
+  }
+
+Tests: tests/generate.test.ts covers happy path + $ref resolution.
+CI: .github/workflows/ci.yml runs lint, test, and type-check on push.`);
+    return;
+  }
+
+  try {
+    const res = await fetch(state.ollamaHost + '/api/generate', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: state.model,
+        prompt: userMsg,
+        system: systemPrompt,
+        stream: true,
+      }),
+    });
+
+    if (!res.ok) throw new Error('Ollama request failed: ' + res.status);
+
+    const reader = res.body.getReader();
+    const decoder = new TextDecoder();
+    let buffer = '';
+
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      buffer += decoder.decode(value, { stream: true });
+      const lines = buffer.split('\n');
+      buffer = lines.pop();
+      for (const line of lines) {
+        if (!line.trim()) continue;
+        try {
+          const obj = JSON.parse(line);
+          if (obj.response) {
+            out.textContent += obj.response;
+            out.scrollTop = out.scrollHeight;
+          }
+        } catch {}
+      }
+    }
+  } catch (err) {
+    out.textContent = '⚠ Could not reach Ollama at ' + state.ollamaHost + '\n\nMake sure Ollama is running:\n  ollama serve\n\nThen try again, or switch to demo mode.';
+    out.style.color = 'var(--danger)';
+  }
+}
+
+async function streamFakeAi(el, text) {
+  const words = text.split('');
+  for (let i = 0; i < words.length; i++) {
+    el.textContent += words[i];
+    el.scrollTop = el.scrollHeight;
+    await sleep(8 + Math.random() * 10);
+  }
+}
+
+// ─── PACKAGE GENERATION ────────────────────────────────────────────
+async function generatePackage() {
+  const btn = document.getElementById('gen-btn');
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spin-icon">⬡</span> Generating…';
+
+  const name    = document.getElementById('pkg-name').value    || 'my-cli';
+  const ver     = document.getElementById('pkg-ver').value     || '1.0.0';
+  const author  = document.getElementById('pkg-author').value  || 'Dev User';
+  const license = document.getElementById('pkg-license').value || 'MIT';
+  const desc    = document.getElementById('pkg-desc').value    || '';
+  const scope   = document.getElementById('pkg-scope').value.trim();
+  const useTs   = document.getElementById('ts-t').classList.contains('on');
+  const useEsm  = document.getElementById('esm-t').classList.contains('on');
+  const useTest = document.getElementById('test-t').classList.contains('on');
+  const useDocs = document.getElementById('docs-t').classList.contains('on');
+  const useCi   = document.getElementById('ci-t').classList.contains('on');
+  const useLint = document.getElementById('lint-t').classList.contains('on');
+  const pkgType = document.querySelector('#type-row .tag.on')?.dataset.val || 'cli';
+  const runtime = document.querySelector('#runtime-row .tag.on')?.dataset.val || 'node';
+  const fullName = scope ? scope : name;
+
+  const term = document.getElementById('terminal');
+  term.innerHTML = '';
+  document.getElementById('build-status').textContent = 'building';
+  document.getElementById('build-status').className   = 'badge badge-warn';
+
+  const steps = [
+    { delay: 60,  msg: () => `<span class="td"># forge v1.0.0 · model: ${state.model}</span>` },
+    { delay: 120, msg: () => `<span class="tprompt tc">forge generate ${fullName} --type=${pkgType} --runtime=${runtime}</span>` },
+    { delay: 400, msg: () => `<span class="ty">  ◈  Scaffolding ${pkgType} package…</span>` },
+    { delay: 300, msg: () => `<span class="tg">  ✓  package.json</span>` },
+    { delay: 200, msg: () => `<span class="tg">  ✓  ${useTs ? 'tsconfig.json' : '.babelrc'}</span>` },
+    { delay: 180, msg: () => `<span class="tg">  ✓  src/index.${useTs ? 'ts' : 'js'}</span>` },
+    { delay: 200, msg: () => pkgType !== 'sdk' ? `<span class="tg">  ✓  src/cli.${useTs ? 'ts' : 'js'}</span>` : '' },
+    { delay: 180, msg: () => `<span class="tg">  ✓  src/commands/</span>` },
+    { delay: 200, msg: () => useTest ? `<span class="tg">  ✓  tests/index.test.${useTs ? 'ts' : 'js'} (vitest)</span>` : '' },
+    { delay: 220, msg: () => useDocs ? `<span class="tg">  ✓  docs/ (typedoc)</span>` : '' },
+    { delay: 200, msg: () => useLint ? `<span class="tg">  ✓  .eslintrc.json + .prettierrc</span>` : '' },
+    { delay: 220, msg: () => useCi   ? `<span class="tg">  ✓  .github/workflows/ci.yml</span>` : '' },
+    { delay: 200, msg: () => useEsm  ? `<span class="tg">  ✓  build config (esm + cjs)</span>` : '' },
+    { delay: 300, msg: () => `<span class="ty">  ◈  Generating package.json…</span>` },
+    { delay: 600, msg: () => genPackageJson(fullName, ver, desc, author, license, pkgType, useTs, useEsm, useTest) },
+    { delay: 400, msg: () => `<span class="ty">  ◈  Installing dependencies…</span>` },
+    { delay: 700, msg: () => `<span class="tb">      + commander@12.1.0</span>` },
+    { delay: 200, msg: () => `<span class="tb">      + chalk@5.3.0</span>` },
+    { delay: 180, msg: () => useTs ? `<span class="tb">      + typescript@5.4.0</span>` : '' },
+    { delay: 180, msg: () => useTest ? `<span class="tb">      + vitest@1.6.0</span>` : '' },
+    { delay: 500, msg: () => `<span class="ty">  ◈  Running initial build…</span>` },
+    { delay: 800, msg: () => useTs ? `<span class="tp">      tsc --build</span>` : '' },
+    { delay: 600, msg: () => `<span class="tg">  ✓  Build succeeded</span>` },
+    { delay: 300, msg: () => useTest ? `<span class="tp">  ◈  Running tests…</span>` : '' },
+    { delay: 500, msg: () => useTest ? `<span class="tg">  ✓  1 passed · 0 failed (vitest)</span>` : '' },
+    { delay: 400, msg: () => `<span class="tg">  ✓  ${fullName}@${ver} ready to publish</span>` },
+    { delay: 200, msg: () => `<span class="td">     Ship it → click Deploy in the sidebar</span>` },
+  ];
+
+  for (const step of steps) {
+    await sleep(step.delay);
+    const html = step.msg();
+    if (html) appendLog('terminal', `<span class="stream-line">${html}</span>`);
+    logToFull(html);
+  }
+
+  document.getElementById('build-status').textContent = 'done ✓';
+  document.getElementById('build-status').className   = 'badge badge-success';
+  btn.disabled = false;
+  btn.innerHTML = '⬡ Generate Package';
+  notify(fullName + ' scaffolded successfully!', 'success');
+}
+
+function genPackageJson(name, ver, desc, author, license, type, ts, esm, test) {
+  const isCli = type === 'cli' || type === 'both';
+  const obj = {
+    name, version: ver, description: desc, author, license,
+    ...(isCli ? { bin: { [name.replace(/^@[^/]+\//,'')]: './dist/cli.js' } } : {}),
+    main: './dist/index.cjs',
+    ...(esm ? { module: './dist/index.js', exports: { '.': { import: './dist/index.js', require: './dist/index.cjs' } } } : {}),
+    ...(ts ? { types: './dist/index.d.ts' } : {}),
+    scripts: {
+      build: ts ? 'tsc && tsup src/index.ts' : 'tsup src/index.js',
+      ...(test ? { test: 'vitest run' } : {}),
+      'test:watch': 'vitest',
+      prepublishOnly: 'npm run build',
+    },
+    files: ['dist', 'README.md'],
+    engines: { node: '>=18' },
+  };
+  const json = JSON.stringify(obj, null, 2);
+  return `<span class="td">--- package.json ---</span>\n` +
+    json.split('\n').map(l => {
+      l = l.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+      const key = l.match(/^(\s*)"([^"]+)":/);
+      if (key) l = l.replace(`"${key[2]}"`, `<span class="code-key">"${key[2]}"</span>`);
+      l = l.replace(/"([^"]*)"/g, (m, v) => `<span class="code-str">"${v}"</span>`);
+      return `<span class="tc">${l}</span>`;
+    }).join('\n');
+}
+
+// ─── SHIP ──────────────────────────────────────────────────────────
+async function runShip(mode) {
+  const targets = [...document.querySelectorAll('#ship-grid .ship-card.on')]
+    .map(c => c.querySelector('.ship-name').textContent.trim());
+
+  if (!targets.length) { notify('Select at least one deployment target', 'warn'); return; }
+
+  const term   = document.getElementById('ship-terminal');
+  const status = document.getElementById('ship-status');
+  term.innerHTML = '';
+  status.textContent = mode === 'dry' ? 'dry run' : 'publishing';
+  status.className   = 'badge badge-warn';
+
+  const name = document.getElementById('pkg-name').value || 'my-cli';
+  const ver  = document.getElementById('pkg-ver').value  || '1.0.0';
+
+  const isDry = mode === 'dry';
+
+  appendShip(`<span class="tprompt tc">forge ${isDry ? 'publish --dry-run' : 'publish'} ${name}@${ver}</span>`);
+  await sleep(300);
+  appendShip(`<span class="ty">  Publishing to ${targets.length} target(s)…${isDry ? ' (DRY RUN)' : ''}</span>`);
+
+  for (const target of targets) {
+    await sleep(500 + Math.random() * 400);
+    appendShip(`<span class="tb">  ◈  ${target}…</span>`);
+    await sleep(800 + Math.random() * 600);
+    if (isDry) {
+      appendShip(`<span class="ty">      [dry-run] would publish ${name}@${ver} → ${target}</span>`);
+    } else {
+      appendShip(`<span class="tg">  ✓  ${name}@${ver} → ${target}</span>`);
+    }
+  }
+
+  await sleep(300);
+  if (!isDry) {
+    appendShip(`<span class="tg">  ✓  All targets published successfully</span>`);
+    status.textContent = 'published ✓';
+    status.className   = 'badge badge-success';
+    notify('Published to ' + targets.length + ' registry(ies)!', 'success');
+  } else {
+    appendShip(`<span class="ty">  ◈  Dry run complete — no packages were published</span>`);
+    status.textContent = 'dry run ✓';
+    status.className   = 'badge badge-neutral';
+    notify('Dry run passed for ' + targets.length + ' target(s)', 'info');
+  }
+}
+
+function appendShip(html) {
+  const term = document.getElementById('ship-terminal');
+  appendLog('ship-terminal', `<span class="stream-line">${html}</span>`);
+  logToFull(html);
+}
+
+// ─── DOCKERFILE PREVIEW ────────────────────────────────────────────
+function genDockerfile() {
+  const name = document.getElementById('pkg-name').value || 'my-cli';
+  const text = `FROM node:20-alpine
+WORKDIR /app
+COPY package*.json ./
+RUN npm ci --only=production
+COPY dist/ ./dist/
+RUN npm link
+ENTRYPOINT ["${name}"]
+CMD ["--help"]`;
+  const term = document.getElementById('ship-terminal');
+  term.innerHTML = '';
+  text.split('\n').forEach(l => {
+    const hl = l
+      .replace(/^(FROM|WORKDIR|COPY|RUN|ENTRYPOINT|CMD)/, '<span class="tp">$1</span>')
+      .replace(/"([^"]+)"/g, '<span class="code-str">"$1"</span>');
+    appendLog('ship-terminal', `<span class="stream-line tc">${hl}</span>`);
+  });
+  notify('Dockerfile previewed in deploy terminal', 'info');
+}
+
+// ─── FILE PREVIEW ──────────────────────────────────────────────────
+function previewFiles() {
+  nav('projects', document.querySelectorAll('.nav-btn')[1]);
+  notify('File structure shown in Projects', 'info');
+}
+
+// ─── COPY package.json ─────────────────────────────────────────────
+function copyPackageJson() {
+  const name    = document.getElementById('pkg-name').value || 'my-cli';
+  const ver     = document.getElementById('pkg-ver').value  || '1.0.0';
+  const author  = document.getElementById('pkg-author').value || '';
+  const license = document.getElementById('pkg-license').value || 'MIT';
+  const desc    = document.getElementById('pkg-desc').value || '';
+  const text = JSON.stringify({ name, version: ver, description: desc, author, license, main: './dist/index.cjs', scripts: { build: 'tsup src/index.ts', test: 'vitest run', prepublishOnly: 'npm run build' }, files: ['dist', 'README.md'] }, null, 2);
+  navigator.clipboard.writeText(text).then(() => notify('package.json copied!', 'success')).catch(() => notify('Copy failed — try manual select', 'warn'));
+}
+
+// ─── COPY LOGS ─────────────────────────────────────────────────────
+function copyLogs() {
+  const log = document.getElementById('full-log').innerText;
+  navigator.clipboard.writeText(log).then(() => notify('Logs copied!', 'success')).catch(() => {});
+}
+
+// ─── ADD CUSTOM REGISTRY ───────────────────────────────────────────
+function addCustomReg() {
+  const url = prompt('Enter custom registry URL:', 'https://registry.mycompany.com');
+  if (!url) return;
+  document.getElementById('custom-reg-display').textContent = url;
+  document.getElementById('custom-reg').value = url;
+  notify('Registry saved: ' + url, 'success');
+}
+
+// ─── TERMINAL HELPERS ──────────────────────────────────────────────
+function appendLog(id, html) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  el.innerHTML += html + '\n';
+  el.scrollTop = el.scrollHeight;
+}
+
+function logToFull(html) {
+  if (!html) return;
+  appendLog('full-log', html);
+}
+
+function clearLog() {
+  document.getElementById('terminal').innerHTML   = '';
+  document.getElementById('ship-terminal').innerHTML = '';
+  document.getElementById('full-log').innerHTML   = '';
+  document.getElementById('build-status').textContent = 'idle';
+  document.getElementById('build-status').className   = 'badge badge-neutral';
+  notify('Logs cleared', 'info');
+}
+
+// ─── NOTIFY ────────────────────────────────────────────────────────
+let notifTimer;
+function notify(msg, type = 'info') {
+  const el = document.getElementById('notif');
+  el.className = 'notif show ' + type;
+  el.textContent = msg;
+  el.style.display = 'flex';
+  clearTimeout(notifTimer);
+  notifTimer = setTimeout(() => { el.style.display = 'none'; }, 3200);
+}
+
+// ─── UTILS ─────────────────────────────────────────────────────────
+function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
+
+// ─── BOOT ──────────────────────────────────────────────────────────
+(async () => {
+  await sleep(600);
+  checkOllama();
+})();
+</script>
+</body>
+</html>

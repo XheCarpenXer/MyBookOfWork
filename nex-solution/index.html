@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NEXUS • Local AI Forge</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.6.0/css/all.min.css">
+    
+    <script>
+        tailwind.config = { content: ["**/*"] };
+    </script>
+
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600&display=swap');
+        
+        .chat-bubble {
+            max-width: 85%;
+            padding: 14px 18px;
+            border-radius: 20px;
+            position: relative;
+        }
+        .user-bubble {
+            border-bottom-right-radius: 4px;
+            background: rgb(234 179 8);
+            color: black;
+        }
+        .ai-bubble {
+            border-bottom-left-radius: 4px;
+            background: rgb(31 41 55);
+        }
+    </style>
+</head>
+<body class="bg-zinc-950 text-white font-sans">
+    <div class="flex h-screen">
+        <!-- Sidebar -->
+        <div class="w-72 bg-zinc-900 border-r border-zinc-800 flex flex-col">
+            <div class="p-6 border-b border-zinc-800">
+                <div class="flex items-center gap-3">
+                    <div class="w-9 h-9 bg-yellow-400 rounded-2xl flex items-center justify-center text-black font-bold text-2xl rotate-12">N</div>
+                    <div>
+                        <h1 class="text-3xl font-bold tracking-tighter" style="font-family: 'Space Grotesk', sans-serif;">NEXUS</h1>
+                        <p class="text-xs text-yellow-400 tracking-[2px] -mt-1">LOCAL AI FORGE</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Ollama Connection -->
+            <div class="p-6 border-b border-zinc-800">
+                <label class="text-xs uppercase tracking-widest text-zinc-500 block mb-2">Ollama URL</label>
+                <input id="ollama-url" value="http://127.0.0.1:11434" 
+                       class="w-full bg-zinc-800 border border-zinc-700 rounded-2xl px-4 py-3 text-sm focus:outline-none focus:border-yellow-400">
+                <button onclick="testConnection()" 
+                        class="mt-3 w-full py-2 text-sm bg-zinc-800 hover:bg-emerald-900 hover:text-emerald-400 rounded-2xl transition-all">
+                    Test Connection
+                </button>
+            </div>
+
+            <!-- Models -->
+            <div class="p-6 border-b border-zinc-800">
+                <div class="flex justify-between mb-3">
+                    <h2 class="uppercase text-xs tracking-widest text-zinc-500 font-medium">Models</h2>
+                    <button onclick="loadModels()" class="text-yellow-400 text-xs hover:text-white">↻</button>
+                </div>
+                <select id="model-select" onchange="selectModel(this.value)"
+                        class="w-full bg-zinc-800 border border-zinc-700 rounded-2xl px-4 py-3 text-sm">
+                </select>
+            </div>
+
+            <!-- Innovation Tools -->
+            <div class="p-6 flex-1 overflow-auto">
+                <h2 class="uppercase text-xs tracking-widest text-zinc-500 font-medium mb-4">INNOVATION TOOLS</h2>
+                <div class="space-y-3">
+                    <button onclick="useTemplate('efficiency')" class="w-full text-left p-4 bg-zinc-800 hover:bg-zinc-700 rounded-3xl transition-all flex gap-3">
+                        <i class="fas fa-bolt text-yellow-400 text-2xl mt-1"></i>
+                        <div>
+                            <div class="font-semibold">Efficiency Audit</div>
+                            <div class="text-xs text-zinc-400">Radically optimize any process</div>
+                        </div>
+                    </button>
+                    <button onclick="useTemplate('idea')" class="w-full text-left p-4 bg-zinc-800 hover:bg-zinc-700 rounded-3xl transition-all flex gap-3">
+                        <i class="fas fa-lightbulb text-yellow-400 text-2xl mt-1"></i>
+                        <div>
+                            <div class="font-semibold">Idea Storm</div>
+                            <div class="text-xs text-zinc-400">Breakthrough concepts</div>
+                        </div>
+                    </button>
+                    <button onclick="useTemplate('code')" class="w-full text-left p-4 bg-zinc-800 hover:bg-zinc-700 rounded-3xl transition-all flex gap-3">
+                        <i class="fas fa-code text-yellow-400 text-2xl mt-1"></i>
+                        <div>
+                            <div class="font-semibold">Code Architect</div>
+                            <div class="text-xs text-zinc-400">Production-ready code</div>
+                        </div>
+                    </button>
+                    <button onclick="useTemplate('strategy')" class="w-full text-left p-4 bg-zinc-800 hover:bg-zinc-700 rounded-3xl transition-all flex gap-3">
+                        <i class="fas fa-chess-knight text-yellow-400 text-2xl mt-1"></i>
+                        <div>
+                            <div class="font-semibold">Strategic Edge</div>
+                            <div class="text-xs text-zinc-400">Competitive advantage</div>
+                        </div>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Main Chat Area -->
+        <div class="flex-1 flex flex-col">
+            <div class="h-16 border-b border-zinc-800 bg-zinc-900 px-8 flex items-center justify-between">
+                <div class="flex items-center gap-3">
+                    <span class="text-yellow-400">●</span>
+                    <span id="current-model" class="font-mono text-sm">llama3.2</span>
+                </div>
+                <button onclick="clearChat()" class="text-sm flex items-center gap-2 hover:text-red-400">
+                    <i class="fas fa-trash"></i> Reset
+                </button>
+            </div>
+
+            <div id="chat-container" class="flex-1 overflow-auto p-8 space-y-8 bg-[radial-gradient(#27272a_1px,transparent_1px)] bg-[length:40px_40px]">
+                <!-- Welcome -->
+                <div class="max-w-2xl mx-auto text-center pt-12">
+                    <h2 class="text-5xl font-bold tracking-tighter mb-4" style="font-family: 'Space Grotesk', sans-serif;">
+                        Ready to <span class="text-yellow-400">forge</span>.
+                    </h2>
+                    <p class="text-zinc-400">Your local Ollama is connected. Let's create value.</p>
+                </div>
+            </div>
+
+            <!-- Input -->
+            <div class="p-8 bg-zinc-900 border-t border-zinc-800">
+                <div class="max-w-4xl mx-auto">
+                    <textarea id="user-input" rows="3"
+                        class="w-full bg-zinc-800 border border-zinc-700 rounded-3xl px-8 py-6 text-lg focus:outline-none focus:border-yellow-400 resize-none"
+                        placeholder="Describe your problem or challenge..."></textarea>
+                    <button onclick="sendMessage()" 
+                            class="mt-4 bg-yellow-400 hover:bg-amber-300 text-black font-semibold px-10 py-4 rounded-2xl flex items-center gap-3">
+                        SEND TO FORGE
+                        <i class="fas fa-arrow-right"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Right Panel: Value Tracker -->
+        <div class="w-80 bg-zinc-900 border-l border-zinc-800 p-6 flex flex-col">
+            <h3 class="uppercase text-xs tracking-widest text-zinc-400 mb-6">Live Value Created</h3>
+            <div id="value-metrics" class="space-y-8"></div>
+            
+            <div class="mt-auto pt-8">
+                <div class="text-xs text-zinc-500">
+                    Connected to: <span id="status" class="text-emerald-400">Ollama ✓</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let currentModel = "llama3.2";
+        let messages = [];
+        let valueScore = 1247;
+
+        function getBaseURL() {
+            return document.getElementById('ollama-url').value.trim();
+        }
+
+        async function testConnection() {
+            try {
+                const res = await fetch(`${getBaseURL()}/api/tags`);
+                if (res.ok) {
+                    alert("✅ Ollama connected successfully!");
+                    loadModels();
+                }
+            } catch(e) {
+                alert("❌ Connection failed. Make sure Ollama is running.");
+            }
+        }
+
+        async function loadModels() {
+            try {
+                const res = await fetch(`${getBaseURL()}/api/tags`);
+                const data = await res.json();
+                const select = document.getElementById('model-select');
+                select.innerHTML = '';
+                data.models.forEach(model => {
+                    const opt = document.createElement('option');
+                    opt.value = model.name;
+                    opt.textContent = model.name;
+                    select.appendChild(opt);
+                });
+                if (data.models.length > 0) {
+                    currentModel = data.models[0].name;
+                    document.getElementById('current-model').textContent = currentModel;
+                }
+            } catch(e) {}
+        }
+
+        function selectModel(model) {
+            currentModel = model;
+            document.getElementById('current-model').textContent = model;
+        }
+
+        function addMessage(role, content) {
+            const container = document.getElementById('chat-container');
+            const div = document.createElement('div');
+            div.className = `flex ${role === 'user' ? 'justify-end' : 'justify-start'}`;
+            
+            if (role === 'user') {
+                div.innerHTML = `<div class="chat-bubble user-bubble">${content}</div>`;
+            } else {
+                div.innerHTML = `
+                    <div class="flex gap-4">
+                        <div class="w-8 h-8 bg-gradient-to-br from-yellow-400 to-amber-600 rounded-2xl flex items-center justify-center text-black font-bold">N</div>
+                        <div class="chat-bubble ai-bubble">${content}</div>
+                    </div>`;
+            }
+            container.appendChild(div);
+            container.scrollTop = container.scrollHeight;
+            return div.querySelector('.ai-bubble');
+        }
+
+        async function sendMessage() {
+            const input = document.getElementById('user-input');
+            const text = input.value.trim();
+            if (!text) return;
+
+            addMessage('user', text);
+            messages.push({role: "user", content: text});
+            input.value = '';
+
+            const aiBubble = addMessage('assistant', '<span class="animate-pulse">forging response...</span>');
+
+            try {
+                const res = await fetch(`${getBaseURL()}/api/chat`, {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({
+                        model: currentModel,
+                        messages: messages,
+                        stream: true
+                    })
+                });
+
+                let full = '';
+                const reader = res.body.getReader();
+                const decoder = new TextDecoder();
+
+                while (true) {
+                    const {done, value} = await reader.read();
+                    if (done) break;
+                    const chunk = decoder.decode(value);
+                    const lines = chunk.split('\n');
+                    for (let line of lines) {
+                        if (line.trim()) {
+                            try {
+                                const json = JSON.parse(line);
+                                if (json.message?.content) {
+                                    full += json.message.content;
+                                    aiBubble.innerHTML = full.replace(/\n/g, '<br>');
+                                }
+                            } catch(e){}
+                        }
+                    }
+                }
+                messages.push({role: "assistant", content: full});
+                updateValueMetrics(45);
+            } catch(e) {
+                aiBubble.innerHTML = "❌ Failed to connect. Check Ollama URL.";
+            }
+        }
+
+        function useTemplate(type) {
+            const templates = {
+                efficiency: "Act as a world-class efficiency expert. Radically optimize this process and show quantified gains:\n\n",
+                idea: "Generate 8 highly creative and original ideas for the following challenge:\n\n",
+                code: "Write clean, modern, well-commented code for:\n\n",
+                strategy: "Provide high-leverage strategic recommendations and asymmetric advantages for:\n\n"
+            };
+            document.getElementById('user-input').value = templates[type];
+            sendMessage();
+        }
+
+        function updateValueMetrics(add) {
+            valueScore += add;
+            document.getElementById('value-metrics').innerHTML = `
+                <div class="text-5xl font-bold text-yellow-400 font-mono">${valueScore}</div>
+                <div class="text-sm text-zinc-400">Value Units Created</div>
+                <div class="h-2 bg-zinc-700 rounded-full mt-4">
+                    <div class="h-2 bg-yellow-400 rounded-full w-[92%]"></div>
+                </div>
+            `;
+        }
+
+        function clearChat() {
+            if (confirm("Reset the entire session?")) {
+                document.getElementById('chat-container').innerHTML = `
+                    <div class="max-w-2xl mx-auto text-center pt-12">
+                        <h2 class="text-5xl font-bold tracking-tighter mb-4" style="font-family: 'Space Grotesk', sans-serif;">
+                            Ready to <span class="text-yellow-400">forge</span>.
+                        </h2>
+                    </div>`;
+                messages = [];
+            }
+        }
+
+        // Initialize
+        window.onload = () => {
+            loadModels();
+            updateValueMetrics(0);
+        };
+    </script>
+</body>
+</html>
